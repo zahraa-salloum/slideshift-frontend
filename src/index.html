@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SlideShift</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="SlideShift turns old lecture slides into clean slides and interactive lectures that work on phones. You approve every change before it is shared."
+    />
+    <meta name="theme-color" content="#0b6e85" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1214" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <!-- Apply the saved theme before the first paint (no flash of the wrong theme).
+         server.ts gives this script the per request CSP nonce. -->
+    <script>
+      try {
+        var t = localStorage.getItem('ss_theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <ss-root></ss-root>
+    <noscript>SlideShift needs JavaScript to run. Please turn it on and reload the page.</noscript>
+  </body>
+</html>

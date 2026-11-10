@@ -1,0 +1,122 @@
+<header class="bar">
+  <button
+    ssIconButton
+    class="bar__menu"
+    icon="menu"
+    label="Menu"
+    aria-controls="app-nav"
+    [attr.aria-expanded]="navOpen()"
+    (click)="toggleNav.emit()"
+  ></button>
+
+  <form class="search" role="search" (ngSubmit)="search()">
+    <label for="global-search" class="sr-only">Search projects, courses and help</label>
+    <ss-icon name="search" [size]="20" />
+    <input
+      id="global-search"
+      name="q"
+      type="search"
+      [(ngModel)]="query"
+      maxlength="100"
+      autocomplete="off"
+      placeholder="Search projects, courses and help"
+    />
+  </form>
+
+  <div class="bar__actions">
+    <button type="button" class="switcher" [cdkMenuTriggerFor]="courseMenu" aria-label="Course">
+      <ss-icon name="course" [size]="20" />
+      <span>{{ store.selectedCourse()?.code ?? 'All courses' }}</span>
+      <ss-icon name="chevron-down" [size]="16" />
+    </button>
+
+    <button
+      ssIconButton
+      [icon]="theme.effective() === 'dark' ? 'sun' : 'moon'"
+      [label]="theme.effective() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+      (click)="toggleTheme()"
+    ></button>
+
+    @if (auth.user(); as user) {
+      <button
+        type="button"
+        class="account"
+        [cdkMenuTriggerFor]="accountMenu"
+        aria-label="Account menu"
+      >
+        <ss-avatar [name]="user.full_name" [size]="32" />
+      </button>
+
+      <ng-template #accountMenu>
+        <div class="menu menu--account" cdkMenu>
+          <div class="menu__head">
+            <ss-avatar [name]="user.full_name" [size]="40" />
+            <div>
+              <p class="menu__name">{{ user.full_name }}</p>
+              <p class="menu__meta">{{ user.email }}</p>
+            </div>
+          </div>
+          <a class="menu__item" cdkMenuItem routerLink="/profile">
+            <span class="menu__icon"><ss-icon name="user" [size]="20" /></span>
+            <span
+              ><span class="menu__label">Profile and settings</span
+              ><span class="menu__meta">Name, password and appearance</span></span
+            >
+          </a>
+          <a class="menu__item" cdkMenuItem routerLink="/help">
+            <span class="menu__icon"><ss-icon name="help" [size]="20" /></span>
+            <span
+              ><span class="menu__label">Help and guide</span
+              ><span class="menu__meta">How SlideShift works</span></span
+            >
+          </a>
+          <hr />
+          <button
+            type="button"
+            class="menu__item"
+            cdkMenuItem
+            (cdkMenuItemTriggered)="auth.logout()"
+          >
+            <span class="menu__icon"><ss-icon name="logout" [size]="20" /></span>
+            <span
+              ><span class="menu__label">Log out</span
+              ><span class="menu__meta">You can sign back in any time</span></span
+            >
+          </button>
+        </div>
+      </ng-template>
+    }
+  </div>
+</header>
+
+<ng-template #courseMenu>
+  <div class="menu menu--courses" cdkMenu>
+    <button
+      type="button"
+      class="menu__item menu__item--compact"
+      cdkMenuItem
+      [attr.aria-current]="store.selectedCourseId() === null ? 'true' : null"
+      (cdkMenuItemTriggered)="store.selectCourse(null)"
+    >
+      <span class="menu__label">All courses</span>
+    </button>
+    @for (course of store.courses() ?? []; track course.id) {
+      <button
+        type="button"
+        class="menu__item menu__item--compact"
+        cdkMenuItem
+        [attr.aria-current]="store.selectedCourseId() === course.id ? 'true' : null"
+        (cdkMenuItemTriggered)="store.selectCourse(course.id)"
+      >
+        <span
+          ><span class="menu__label">{{ course.code }}</span
+          ><span class="menu__meta">{{ course.name }}</span></span
+        >
+      </button>
+    }
+    <hr />
+    <a class="menu__item menu__item--compact" cdkMenuItem routerLink="/courses">
+      <span class="menu__label">Manage courses</span>
+    </a>
+  </div>
+</ng-template>

@@ -1,0 +1,110 @@
+<header class="page-header">
+  <div>
+    <h1 class="text-h1">{{ title() }}</h1>
+    <p>{{ subtitle() }}</p>
+  </div>
+  <a ssButton variant="primary" routerLink="/projects/new"
+    ><ss-icon name="plus" [size]="20" /> New project</a
+  >
+</header>
+
+@if (error(); as message) {
+  <ss-alert tone="error" class="spaced">{{ message }}</ss-alert>
+}
+
+<section class="modes" aria-label="Start something new">
+  <article class="mode">
+    <span class="mode__icon" aria-hidden="true"><ss-icon name="monitor" [size]="24" /></span>
+    <div>
+      <h2 class="text-h2">Enhance my slides</h2>
+      <p class="mode__text">
+        Turn an old deck into clean, consistent slides. Every slide stays a slide.
+      </p>
+      <p class="mode__tags">Template mode · download as PDF or PowerPoint</p>
+      <a ssButton routerLink="/projects/new" [queryParams]="{ mode: 'slides' }"
+        >Start with slides</a
+      >
+    </div>
+  </article>
+  <article class="mode">
+    <span class="mode__icon" aria-hidden="true"><ss-icon name="sparkle" [size]="24" /></span>
+    <div>
+      <h2 class="text-h2">Make an interactive lecture</h2>
+      <p class="mode__text">
+        Turn a deck into one web page with steps, cards, charts and quizzes that students can click.
+      </p>
+      <p class="mode__tags">Lesson mode · download as HTML · works on phones</p>
+      <a ssButton routerLink="/projects/new" [queryParams]="{ mode: 'lesson' }">Start a lecture</a>
+    </div>
+  </article>
+</section>
+
+<section aria-labelledby="continue-title" class="block">
+  <div class="section-header">
+    <h2 id="continue-title" class="text-h2">Continue where you stopped</h2>
+    @if (total() > 4) {
+      <a routerLink="/projects">See all projects</a>
+    }
+  </div>
+  @if (projects(); as list) {
+    @if (list.length) {
+      <ul class="card-grid" role="list">
+        @for (project of list; track project.id) {
+          <li>
+            <ss-project-card
+              [project]="project"
+              (rename)="rename($event)"
+              (remove)="remove($event)"
+            />
+          </li>
+        }
+      </ul>
+    } @else {
+      <ss-empty-state
+        icon="folder"
+        title="No projects yet"
+        text="Your projects show up here after your first upload."
+      />
+    }
+  } @else {
+    <div class="card-grid" aria-busy="true" aria-label="Loading projects">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="skeleton"></div>
+      }
+    </div>
+  }
+</section>
+
+<section aria-labelledby="courses-title" class="block">
+  <div class="section-header">
+    <h2 id="courses-title" class="text-h2">Your courses</h2>
+    @if ((store.courses()?.length ?? 0) > 0) {
+      <a routerLink="/courses">See all courses</a>
+    }
+  </div>
+  @if (store.courses(); as all) {
+    @if (all.length) {
+      <ul class="card-grid" role="list">
+        @for (course of courses(); track course.id) {
+          <li><ss-course-card [course]="course" /></li>
+        }
+        <li>
+          <button
+            ssNewCard
+            title="New course"
+            text="Brand colours and defaults"
+            (click)="newCourse()"
+          ></button>
+        </li>
+      </ul>
+    } @else {
+      <ss-empty-state
+        icon="course"
+        title="No courses yet"
+        text="A course keeps its colours and default settings for every project in it."
+      >
+        <button ssButton size="sm" type="button" (click)="newCourse()">Create a course</button>
+      </ss-empty-state>
+    }
+  }
+</section>

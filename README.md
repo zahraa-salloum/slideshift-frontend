@@ -1,0 +1,93 @@
+# SlideShift frontend
+
+The web app for SlideShift, built from the Figma design (file `jD4CyCuAAI0oDQA3Ooa2mX`). Angular 21 with standalone components, signals, zoneless change detection, server side rendering and the Angular CDK.
+
+Course 503N / 798S Agentic Systems, Fall 2026. Zahraa Salloum and Razan Al Moughrabi.
+
+## Run it
+
+Start the backend first (see `slideshift-backend/README.md`). It listens on port 8000.
+
+```bash
+npm ci
+```
+
+```bash
+npm start
+```
+
+Open http://localhost:4200. The dev server forwards `/api` to the backend (`proxy.conf.json`), so the browser only ever talks to one origin.
+
+Production build and server:
+
+```bash
+npm run build
+```
+
+```bash
+npm run serve:ssr
+```
+
+## Check it
+
+```bash
+npm run lint
+```
+
+```bash
+npm run test:ci
+```
+
+```bash
+npm run format:check
+```
+
+## Layout
+
+```
+src/
+  styles/tokens.css    design tokens from Figma (light and dark), the only place colours live
+  styles/base.css      element defaults and the few shared utilities (menus, selects, grids)
+  server.ts            Express server for SSR, security headers and the per request CSP nonce
+  app/
+    core/              app wide singletons
+      auth/            AuthService, interceptor, guards, safe return URLs
+      http/            API base path, error interceptor, ApiError
+      data/            thin API clients and the WorkspaceStore (courses, usage, course switcher)
+      models/          TypeScript types that mirror the API schemas
+      seo/             page titles, meta description, robots, canonical, Open Graph
+      theme/           Light, Dark, Match my system
+    layout/            auth layout (split screen) and app shell (sidebar, top bar)
+    shared/
+      ui/              one component per Figma component (button, input, badge, cards, dialogs...)
+      forms/           validators and error messages
+      utils/           pure formatting helpers
+    features/          one folder per screen, lazy loaded
+```
+
+Conventions: every component is standalone and `OnPush`, inputs and outputs use the signal APIs, templates use the built in control flow, and every colour, space and radius comes from `tokens.css`. Component selectors start with `ss`. Buttons are attribute components on native elements (`<button ssButton>`), so keyboard and screen reader behaviour stays native.
+
+## Design system
+
+`tokens.css` is copied from the design folder with three changes: fonts are self hosted through Fontsource instead of Google Fonts (no third party request, works under a strict CSP), the body rule moved to `base.css`, and a few app tokens were added (overlay, focus ring, surface, skeleton, logo colours). Lecturer content (course colour swatches, later the slide previews) sits inside `.lecturer-content` and keeps its own colours in both themes.
+
+## Security
+
+* The access token lives in memory only, never in localStorage. The session itself is an HttpOnly refresh cookie the app can not read. A reload restores the session with one refresh call.
+* One interceptor adds the bearer token and the CSRF header to API calls only, refreshes once on a 401 (parallel calls share one refresh) and signs out if that fails.
+* Return URLs after log in are checked, so the log in page can not be used as an open redirect.
+* The reset token is read from the URL fragment and removed from the address bar straight away.
+* The Express server sends a strict Content Security Policy with a fresh nonce on every page (`script-src 'nonce-…' 'strict-dynamic'`), plus nosniff, no framing, no referrer, a permissions policy and HSTS in production. Allowed hosts are fixed in `angular.json` to stop host header attacks during SSR.
+* Angular escapes everything bound in templates. Nothing uses `innerHTML` or bypasses the sanitizer.
+* Every API error reaches the screen as a readable message. Server errors never show internals.
+
+## SEO and accessibility
+
+* Public pages (log in, sign up, forgot password) are prerendered at build time with a unique title, description, canonical link and Open Graph tags, and are indexable.
+* Pages behind log in render in the browser and are `noindex`. `robots.txt` and `sitemap.xml` only list public pages.
+* Unknown URLs are rendered on the server with a real 404 status.
+* Semantic landmarks, a skip link, one `h1` per page, labelled fields with linked hints and errors, visible keyboard focus, status shown with an icon and a word (never colour alone), reduced motion respected, and native controls wherever possible.
+
+## Built so far
+
+Log in, sign up, forgot password, set a new password, the app shell with course switcher, theme toggle and account menu, Home (with empty state), My projects (status tabs, mode and sort filters, grid and list, paging, rename, delete), Courses, the new course dialog, a course page and search results. Screens designed in Figma but not built yet show a "Coming soon" page so navigation never dead ends: the new project wizard, editors, templates, usage, help, profile and admin.

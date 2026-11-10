@@ -1,0 +1,186 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { map } from 'rxjs';
+
+import { ProjectsApi } from '../../core/data/projects.api';
+import { WorkspaceStore } from '../../core/data/workspace.store';
+import { toApiError } from '../../core/http/api-error';
+import {
+  Project,
+  ProjectMode,
+  ProjectSort,
+  ProjectStatus,
+  StatusCounts,
+} from '../../core/models/project.model';
+import { plural } from '../../shared/utils/format';
+import { Alert } from '../../shared/ui/alert/alert';
+import { Button } from '../../shared/ui/button/button';
+import { EmptyState } from '../../shared/ui/empty-state/empty-state';
+import { Icon } from '../../shared/ui/icon/icon';
+import { ProjectCard } from '../../shared/ui/project-card/project-card';
+import { ProjectActions } from './project-actions.service';
+
+const PAGE_SIZE = 12;
+const STATUSES: ProjectStatus[] = ['needs_review', 'processing', 'ready', 'failed'];
+const MODES: ProjectMode[] = ['slides', 'lesson'];
+const SORTS: ProjectSort[] = ['last_edited', 'created', 'title'];
+
+interface Filters {
+  status: ProjectStatus | null;
+  mode: ProjectMode | null;
+  sort: ProjectSort;
+  view: 'grid' | 'list';
+}
+
+function pick<T extends string>(value: string | null, allowed: readonly T[]): T | null {
+  return allowed.includes(value as T) ? (value as T) : null;
+}
+
+/**
+ * Figma "My projects". Filters live in the URL (?status=ready&mode=lesson&view=list), so
+ * the back button, reloads and shared links keep them. Unknown values are ignored.
+ */
+@Component({
+  selector: 'ss-projects-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, Alert, Button, EmptyState, Icon, ProjectCard],
+  templateUrl: './projects-page.html',
+  styleUrl: './projects-page.css',
+})
+export class ProjectsPage {
+  private readonly api = inject(ProjectsApi);
+  private readonly actions = inject(ProjectActions);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  protected readonly store = inject(WorkspaceStore);
+
+  protected readonly filters = toSignal(
+    this.route.queryParamMap.pipe(
+      map((q): Filters => ({
+        status: pick(q.get('status'), STATUSES),
+        mode: pick(q.get('mode'), MODES),
+        sort: pick(q.get('sort'), SORTS) ?? 'last_edited',
+        view: q.get('view') === 'list' ? 'list' : 'grid',
+      })),
+    ),
+    { requireSync: true },
+  );
+
+  protected readonly items = signal<Project[] | null>(null);
+  protected readonly total = signal(0);
+  protected readonly counts = signal<StatusCounts | null>(null);
+  protected readonly courseCount = signal(0);
+  protected readonly loadingMore = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  protected readonly tabs = computed(() => {
+    const c = this.counts();
+    const n = (k: keyof StatusCounts) => c?.[k] ?? 0;
+    return [
+      { status: null, label: 'All', count: n('all') },
+      { status: 'needs_review' as const, label: 'Needs review', count: n('needs_review') },
+      { status: 'processing' as const, label: 'Processing', count: n('processing') },
+      { status: 'ready' as const, label: 'Ready', count: n('ready') },
+      { status: 'failed' as const, label: 'Failed', count: n('failed') },
+    ];
+  });
+  protected readonly subtitle = computed(() => {
+    const all = this.counts()?.all ?? 0;
+    if (!all) return 'No projects yet';
+    return `${plural(all, 'project')} in ${plural(this.courseCount(), 'course')}`;
+  });
+  protected readonly hasProjects = computed(() => (this.counts()?.all ?? 0) > 0);
+
+  constructor() {
+    // Reload whenever the URL filters or the course switcher change.
+    effect(() => {
+      this.filters();
+      this.store.selectedCourseId();
+      untracked(() => this.reload());
+    });
+  }
+
+  protected setFilter(change: Partial<Filters>): void {
+    const next = { ...this.filters(), ...change };
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        status: next.status,
+        mode: next.mode,
+        sort: next.sort === 'last_edited' ? null : next.sort,
+        view: next.view === 'grid' ? null : next.view,
+      },
+    });
+  }
+
+  protected onSelect(kind: 'mode' | 'sort', event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (kind === 'mode') this.setFilter({ mode: pick(value, MODES) });
+    else this.setFilter({ sort: pick(value, SORTS) ?? 'last_edited' });
+  }
+
+  protected showMore(): void {
+    this.loadingMore.set(true);
+    this.fetch(this.items()?.length ?? 0, true);
+  }
+
+  protected rename(project: Project): void {
+    this.actions.rename(project).subscribe({
+      next: (updated) =>
+        this.items.update((list) => list?.map((p) => (p.id === updated.id ? updated : p)) ?? null),
+      error: (e: unknown) => this.error.set(toApiError(e).message),
+    });
+  }
+
+  protected remove(project: Project): void {
+    this.actions.remove(project).subscribe({
+      next: () => {
+        this.reload();
+        this.store.loadCourses();
+      },
+      error: (e: unknown) => this.error.set(toApiError(e).message),
+    });
+  }
+
+  private reload(): void {
+    this.items.set(null);
+    this.fetch(0, false);
+  }
+
+  private fetch(offset: number, append: boolean): void {
+    const f = this.filters();
+    this.api
+      .list({
+        course_id: this.store.selectedCourseId(),
+        status: f.status,
+        mode: f.mode,
+        sort: f.sort,
+        limit: PAGE_SIZE,
+        offset,
+      })
+      .subscribe({
+        next: (page) => {
+          this.items.update((list) => (append ? [...(list ?? []), ...page.items] : page.items));
+          this.total.set(page.total);
+          this.counts.set(page.counts);
+          this.courseCount.set(page.course_count);
+          this.error.set(null);
+          this.loadingMore.set(false);
+        },
+        error: (e: unknown) => {
+          this.error.set(toApiError(e).message);
+          this.items.update((list) => list ?? []);
+          this.loadingMore.set(false);
+        },
+      });
+  }
+}

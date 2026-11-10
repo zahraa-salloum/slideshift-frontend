@@ -1,0 +1,48 @@
+<h1 class="title text-h1">Log in</h1>
+<p class="subtitle">Welcome back. Continue where you stopped.</p>
+
+<form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  @if (error()) {
+    <ss-alert tone="error">{{ error() }}</ss-alert>
+  }
+
+  <ss-text-field
+    label="Email"
+    type="email"
+    formControlName="email"
+    autocomplete="username"
+    inputmode="email"
+    placeholder="name@mail.aub.edu"
+    [required]="true"
+    [error]="errorFor(form.controls.email, 'Email')"
+  />
+
+  <ss-text-field
+    label="Password"
+    type="password"
+    formControlName="password"
+    autocomplete="current-password"
+    [required]="true"
+    [error]="errorFor(form.controls.password, 'Password')"
+  />
+  <a class="forgot" routerLink="/forgot-password">Forgot password?</a>
+
+  <button
+    ssButton
+    variant="primary"
+    type="submit"
+    [block]="true"
+    [disabled]="pending()"
+    [attr.aria-busy]="pending()"
+  >
+    {{ pending() ? 'Logging in…' : 'Log in' }}
+  </button>
+
+  <p class="divider">or</p>
+  <button ssButton type="button" [block]="true" disabled aria-describedby="google-later">
+    Continue with Google
+  </button>
+  <p id="google-later" class="later">Google sign in is coming later.</p>
+</form>
+
+<p class="switch">New to SlideShift? <a routerLink="/signup">Create an account</a></p>

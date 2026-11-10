@@ -1,0 +1,60 @@
+<h2 class="text-h1">New course</h2>
+<p class="text">
+  Give the course a code and a name. You can set its colours and defaults now or later.
+</p>
+
+<form [formGroup]="form" (ngSubmit)="create(false)" novalidate>
+  <div class="fields">
+    @if (error(); as message) {
+      <ss-alert tone="error">{{ message }}</ss-alert>
+    }
+    <div class="row">
+      <ss-text-field
+        label="Course code"
+        formControlName="code"
+        placeholder="CMPS 270"
+        autocomplete="off"
+        [maxlength]="32"
+        [required]="true"
+        [error]="errorFor(form.controls.code, 'Course code')"
+      />
+      <div>
+        <label class="field-label" for="course-term">Term</label>
+        <select id="course-term" class="ss-select" formControlName="term">
+          @for (term of terms; track term) {
+            <option [value]="term">{{ term }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <ss-text-field
+      label="Course name"
+      formControlName="name"
+      placeholder="Data Structures"
+      autocomplete="off"
+      [maxlength]="120"
+      [required]="true"
+      [error]="errorFor(form.controls.name, 'Course name')"
+    />
+    <ss-alert tone="info">
+      The course starts with the recommended settings: Classic look and template, our colours and
+      Inter. Change them in Course defaults.
+    </ss-alert>
+  </div>
+
+  <div class="actions">
+    <button ssButton variant="ghost" type="button" (click)="close()">Cancel</button>
+    <button ssButton type="button" [disabled]="pending()" (click)="create(true)">
+      Create and set defaults
+    </button>
+    <button
+      ssButton
+      variant="primary"
+      type="submit"
+      [disabled]="pending()"
+      [attr.aria-busy]="pending()"
+    >
+      Create course
+    </button>
+  </div>
+</form>

@@ -1,0 +1,24 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+import { API_BASE_URL } from '../http/api.config';
+import { Course, CourseCreate } from '../models/course.model';
+
+@Injectable({ providedIn: 'root' })
+export class CoursesApi {
+  private readonly http = inject(HttpClient);
+  private readonly base = `${inject(API_BASE_URL)}/courses`;
+
+  list(): Observable<Course[]> {
+    return this.http.get<Course[]>(this.base);
+  }
+
+  get(id: string): Observable<Course> {
+    return this.http.get<Course>(`${this.base}/${encodeURIComponent(id)}`);
+  }
+
+  create(body: CourseCreate): Observable<Course> {
+    return this.http.post<Course>(this.base, body);
+  }
+}

@@ -1,0 +1,121 @@
+<header class="page-header">
+  <div>
+    <h1 class="text-h1">My projects</h1>
+    <p>{{ subtitle() }}</p>
+  </div>
+  <a ssButton variant="primary" routerLink="/projects/new"
+    ><ss-icon name="plus" [size]="20" /> New project</a
+  >
+</header>
+
+<div class="toolbar">
+  <nav class="tabs" aria-label="Filter by status">
+    @for (tab of tabs(); track tab.label) {
+      <button
+        type="button"
+        class="tab"
+        [class.tab--active]="filters().status === tab.status"
+        [attr.aria-current]="filters().status === tab.status ? 'true' : null"
+        (click)="setFilter({ status: tab.status })"
+      >
+        {{ tab.label }} ({{ tab.count }})
+      </button>
+    }
+  </nav>
+
+  <div class="controls">
+    <label class="sr-only" for="mode-filter">Mode</label>
+    <select
+      id="mode-filter"
+      class="ss-select ss-select--sm"
+      [disabled]="!hasProjects()"
+      [value]="filters().mode ?? ''"
+      (change)="onSelect('mode', $event)"
+    >
+      <option value="">All modes</option>
+      <option value="slides">Slides</option>
+      <option value="lesson">Interactive lecture</option>
+    </select>
+
+    <label class="sr-only" for="sort-filter">Sort by</label>
+    <select
+      id="sort-filter"
+      class="ss-select ss-select--sm"
+      [disabled]="!hasProjects()"
+      [value]="filters().sort"
+      (change)="onSelect('sort', $event)"
+    >
+      <option value="last_edited">Last edited</option>
+      <option value="created">Newest</option>
+      <option value="title">Name</option>
+    </select>
+
+    <div class="segmented" role="group" aria-label="Layout">
+      <button
+        type="button"
+        class="segment"
+        [class.segment--on]="filters().view === 'grid'"
+        [attr.aria-pressed]="filters().view === 'grid'"
+        [disabled]="!hasProjects()"
+        (click)="setFilter({ view: 'grid' })"
+      >
+        Grid
+      </button>
+      <button
+        type="button"
+        class="segment"
+        [class.segment--on]="filters().view === 'list'"
+        [attr.aria-pressed]="filters().view === 'list'"
+        [disabled]="!hasProjects()"
+        (click)="setFilter({ view: 'list' })"
+      >
+        List
+      </button>
+    </div>
+  </div>
+</div>
+
+@if (error(); as message) {
+  <ss-alert tone="error" class="spaced">{{ message }}</ss-alert>
+}
+
+@if (items(); as list) {
+  @if (list.length) {
+    <ul [class]="filters().view === 'grid' ? 'card-grid' : 'rows'" role="list" aria-live="polite">
+      @for (project of list; track project.id) {
+        <li>
+          <ss-project-card
+            [project]="project"
+            [layout]="filters().view"
+            (rename)="rename($event)"
+            (remove)="remove($event)"
+          />
+        </li>
+      }
+    </ul>
+    @if (total() > list.length) {
+      <div class="more">
+        <span>Showing {{ list.length }} of {{ total() }}</span>
+        <button ssButton size="sm" type="button" [disabled]="loadingMore()" (click)="showMore()">
+          {{ loadingMore() ? 'Loading…' : 'Show more' }}
+        </button>
+      </div>
+    }
+  } @else if (hasProjects()) {
+    <ss-empty-state icon="folder" title="Nothing here" text="No project matches these filters." />
+  } @else {
+    <ss-empty-state
+      icon="folder"
+      title="No projects yet"
+      text="Upload a deck to make clean slides or an interactive lecture. Your projects will show up here."
+    >
+      <a ssButton routerLink="/projects/new">Upload a deck</a>
+    </ss-empty-state>
+  }
+} @else {
+  <div class="card-grid" aria-busy="true" aria-label="Loading projects">
+    @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+      <div class="skeleton"></div>
+    }
+  </div>
+}

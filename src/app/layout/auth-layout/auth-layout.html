@@ -1,0 +1,39 @@
+<a class="skip-link" href="#main-content">Skip to form</a>
+<div class="auth">
+  <aside class="brand" aria-label="About SlideShift">
+    <a routerLink="/login" class="brand__logo"><ss-logo /></a>
+
+    <div class="brand__pitch">
+      <p class="brand__headline text-display">
+        Turn old slides into lecture material students can use
+      </p>
+      <ul class="brand__list" role="list">
+        @for (item of benefits; track item) {
+          <li><ss-icon name="check-circle" [size]="20" /> {{ item }}</li>
+        }
+      </ul>
+
+      <div class="brand__compare" aria-hidden="true">
+        <div class="mini mini--old">
+          <ss-icon name="monitor" [size]="20" />
+          <span>Old slide</span>
+          <i></i><i class="short"></i>
+        </div>
+        <ss-icon class="mini__arrow" name="chevron-right" [size]="20" />
+        <div class="mini mini--new">
+          <ss-icon name="sparkle" [size]="20" />
+          <span>Interactive lecture</span>
+          <i></i><i class="short"></i>
+        </div>
+      </div>
+    </div>
+
+    <p class="brand__footer">503N / 798S Agentic Systems · Fall 2026</p>
+  </aside>
+
+  <main id="main-content" class="panel" tabindex="-1">
+    <div class="panel__inner">
+      <router-outlet />
+    </div>
+  </main>
+</div>

@@ -1,0 +1,7 @@
+# Only the public pages are meant for search engines. Everything behind log in is noindex.
+User-agent: *
+Allow: /login
+Allow: /signup
+Disallow: /
+
+Sitemap: https://slideshift.app/sitemap.xml

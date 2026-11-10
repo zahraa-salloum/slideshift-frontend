@@ -1,0 +1,270 @@
+/* Base element styles and small global utilities. Components style themselves; this file
+   only sets what every page shares. All colours come from tokens.css. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--color-page-background);
+  color: var(--color-brand-black);
+  font: 400 14px/1.5 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+ul,
+ol {
+  margin: 0;
+}
+
+ul[role='list'],
+ol[role='list'] {
+  list-style: none;
+  padding: 0;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--color-brand-primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* One visible focus style for keyboard users everywhere. */
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+::selection {
+  background: var(--color-info-tint);
+}
+
+/* Visually hidden but read by screen readers. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: -100px;
+  z-index: 1000;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-brand-primary);
+  color: var(--color-brand-white);
+}
+
+.skip-link:focus {
+  top: var(--space-4);
+}
+
+.text-secondary {
+  color: var(--color-text-secondary);
+}
+
+/* Page header shared by the main pages: title and subtitle on the left, one action right. */
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-8);
+}
+
+.page-header p {
+  margin-top: var(--space-1);
+  color: var(--color-text-secondary);
+}
+
+.section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.section-header a {
+  font: 600 12px/1.4 var(--font-sans);
+}
+
+/* Responsive card grid: 4 columns on the 1440 frame, fewer on smaller screens. */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  gap: var(--grid-gutter);
+}
+
+/* Native <select>, styled like the Figma inputs. Native keeps keyboard and screen reader
+   behaviour for free. */
+.field-label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font: 600 14px/1.5 var(--font-sans);
+}
+
+.ss-select {
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.ss-select--sm {
+  width: auto;
+  height: 32px;
+  font: 600 12px/1 var(--font-sans);
+}
+
+/* Figma "Menu item": menus open in the CDK overlay (account menu, course switcher,
+   card actions). Shared here because overlay content is reused across components. */
+.menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  max-width: 320px;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+}
+
+.menu hr {
+  width: 100%;
+  margin: var(--space-2) 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.menu__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.menu__name {
+  font: 600 14px/1.4 var(--font-sans);
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-brand-black);
+  text-align: left;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.menu__item--compact {
+  min-height: 40px;
+}
+
+.menu__item:hover,
+.menu__item:focus {
+  background: var(--color-hover);
+  text-decoration: none;
+  outline: none;
+}
+
+.menu__item[aria-current='true'] .menu__label {
+  color: var(--color-brand-primary);
+}
+
+.menu__item--danger,
+.menu__item--danger .menu__label {
+  color: var(--color-error);
+}
+
+.menu__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  background: var(--color-info-tint);
+  color: var(--color-brand-primary);
+  flex-shrink: 0;
+}
+
+.menu__label {
+  display: block;
+  font: 600 14px/1.4 var(--font-sans);
+}
+
+.menu__meta {
+  display: block;
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--color-text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

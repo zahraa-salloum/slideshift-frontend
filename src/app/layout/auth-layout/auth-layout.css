@@ -1,0 +1,133 @@
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 600px) 1fr;
+  min-height: 100dvh;
+  background: var(--color-surface);
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  padding: 56px 64px 56px;
+  border-right: 1px solid var(--color-border);
+}
+
+.brand__logo {
+  align-self: flex-start;
+  --logo-height: 54px;
+}
+
+.brand__pitch {
+  margin: auto 0;
+  max-width: 400px;
+}
+
+.brand__headline {
+  margin-bottom: var(--space-8);
+}
+
+.brand__list {
+  display: grid;
+  gap: var(--space-6);
+  margin-bottom: var(--space-8);
+  font-size: 16px;
+}
+
+.brand__list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.brand__list ss-icon {
+  color: var(--color-brand-primary);
+}
+
+.brand__compare {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.mini {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 170px;
+  height: 100px;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font: 600 12px/1.4 var(--font-sans);
+}
+
+.mini ss-icon {
+  color: var(--color-brand-primary);
+}
+
+.mini i {
+  display: block;
+  height: 3px;
+  width: 80%;
+  border-radius: 2px;
+  background: var(--color-border);
+}
+
+.mini i.short {
+  width: 55%;
+}
+
+.mini--old {
+  background: var(--color-page-background);
+}
+
+.mini--new {
+  background: var(--color-info-tint);
+  border-color: var(--color-brand-primary);
+}
+
+.mini__arrow {
+  color: var(--color-brand-primary);
+}
+
+.brand__footer {
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--color-text-secondary);
+}
+
+.panel {
+  display: grid;
+  place-items: center;
+  padding: var(--space-10) var(--space-6);
+  outline: none;
+}
+
+.panel__inner {
+  width: 100%;
+  max-width: 400px;
+}
+
+@media (max-width: 960px) {
+  .auth {
+    grid-template-columns: 1fr;
+  }
+
+  .brand {
+    padding: var(--space-6);
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .brand__logo {
+    --logo-height: 40px;
+  }
+
+  .brand__pitch,
+  .brand__footer {
+    display: none;
+  }
+
+  .panel {
+    place-items: start center;
+  }
+}

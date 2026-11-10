@@ -1,0 +1,103 @@
+<nav aria-label="Breadcrumb" class="crumbs">
+  <ol role="list">
+    <li><a routerLink="/courses">Courses</a></li>
+    <li aria-current="page">{{ course()?.code ?? '…' }}</li>
+  </ol>
+</nav>
+
+@if (notFound()) {
+  <ss-empty-state
+    icon="course"
+    title="Course not found"
+    text="It may have been removed, or the link is wrong."
+  >
+    <a ssButton routerLink="/courses">Back to courses</a>
+  </ss-empty-state>
+} @else if (error(); as message) {
+  <ss-alert tone="error">{{ message }}</ss-alert>
+} @else if (course(); as c) {
+  <header class="page-header">
+    <div>
+      <h1 class="text-h1">{{ c.code }}</h1>
+      <p>{{ subtitle() }}</p>
+    </div>
+    <div class="header-actions">
+      <a ssButton [routerLink]="['/courses', c.id, 'defaults']">Edit defaults</a>
+      <a ssButton variant="primary" routerLink="/projects/new" [queryParams]="{ course: c.id }">
+        <ss-icon name="plus" [size]="20" /> New project
+      </a>
+    </div>
+  </header>
+
+  @if (defaults(); as d) {
+    <section aria-labelledby="defaults-title">
+      <h2 id="defaults-title" class="text-h2 section-title">Course defaults</h2>
+      <dl class="defaults">
+        <div class="default">
+          <dt>Colours</dt>
+          <dd>
+            <span class="swatches lecturer-content">
+              @for (color of c.colors; track $index) {
+                <span class="swatch" [style.background]="color" [attr.title]="color"></span>
+              }
+            </span>
+            <span class="note">Locked colours for every project</span>
+          </dd>
+        </div>
+        <div class="default">
+          <dt>Slides</dt>
+          <dd>
+            <strong>{{ d.slides }}</strong
+            ><span class="note">{{ d.slidesNote }}</span>
+          </dd>
+        </div>
+        <div class="default">
+          <dt>Interactive lecture</dt>
+          <dd>
+            <strong>{{ d.lesson }}</strong
+            ><span class="note">{{ d.lessonNote }}</span>
+          </dd>
+        </div>
+        <div class="default">
+          <dt>Font</dt>
+          <dd>
+            <strong>{{ d.font }}</strong
+            ><span class="note">Headings and text</span>
+          </dd>
+        </div>
+      </dl>
+    </section>
+  }
+
+  <section aria-labelledby="projects-title" class="block">
+    <div class="section-header">
+      <h2 id="projects-title" class="text-h2">Projects in this course</h2>
+      @if (c.project_count > projects().length) {
+        <a routerLink="/projects">See in My projects</a>
+      }
+    </div>
+    @if (projects().length) {
+      <ul class="card-grid" role="list">
+        @for (project of projects(); track project.id) {
+          <li>
+            <ss-project-card
+              [project]="project"
+              (rename)="rename($event)"
+              (remove)="remove($event)"
+            />
+          </li>
+        }
+      </ul>
+    } @else {
+      <ss-empty-state
+        icon="folder"
+        title="No projects in this course yet"
+        text="New projects start from these defaults."
+      >
+        <a ssButton routerLink="/projects/new" [queryParams]="{ course: c.id }">Upload a deck</a>
+      </ss-empty-state>
+    }
+  </section>
+} @else {
+  <div class="skeleton" aria-busy="true" aria-label="Loading course"></div>
+}

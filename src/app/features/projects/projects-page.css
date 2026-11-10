@@ -1,0 +1,107 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Figma "Tab": Default and Active */
+.tabs {
+  display: flex;
+  gap: var(--space-6);
+  overflow-x: auto;
+}
+
+.tab {
+  height: 40px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--color-brand-black);
+}
+
+.tab--active,
+.tab--active:hover {
+  border-bottom-color: var(--color-brand-primary);
+  color: var(--color-brand-primary);
+  font-weight: 600;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+
+/* Figma "Segmented control" with "Segment" Default and Selected */
+.segmented {
+  display: flex;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--color-hover);
+}
+
+.segment {
+  height: 28px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: 400 12px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.segment--on {
+  background: var(--color-surface);
+  color: var(--color-brand-black);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.segment:disabled,
+.ss-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.spaced {
+  margin-bottom: var(--space-6);
+}
+
+.card-grid,
+.rows {
+  margin: 0;
+}
+
+.rows {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--color-text-secondary);
+}
+
+.skeleton {
+  height: 290px;
+  border-radius: var(--radius-lg);
+  background: var(--color-skeleton);
+}

@@ -1,0 +1,10 @@
+{
+  "name": "SlideShift",
+  "short_name": "SlideShift",
+  "description": "Turn old lecture slides into clean slides and interactive lectures.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f5f5",
+  "theme_color": "#0b6e85",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

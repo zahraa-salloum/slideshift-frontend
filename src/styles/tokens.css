@@ -1,0 +1,189 @@
+/*
+  SlideShift design tokens.
+  Generated from the Figma file jD4CyCuAAI0oDQA3Ooa2mX ("Theme" variables, text styles, effect styles).
+  Every colour in the app comes from these variables. Components never use a raw hex value.
+
+  Theme switching:
+    <html data-theme="light">  light
+    <html data-theme="dark">   dark
+    no data-theme              follows the system setting ("Match my system")
+*/
+
+/* Fonts are self hosted (see styles.css): no third party requests, works offline and under a strict CSP. */
+
+:root {
+  /* Brand */
+  --color-brand-primary: #0b6e85;
+  --color-brand-secondary: #4f9eaf;
+  --color-brand-accent: #48b7ce;
+  --color-brand-black: #000000; /* main text */
+  --color-brand-white: #ffffff; /* surfaces, text on primary */
+
+  /* Status */
+  --color-success: #1f7a4d;
+  --color-success-tint: #e6f4ec;
+  --color-warning: #a85409;
+  --color-warning-tint: #fdf0e3;
+  --color-warning-dot: #f2994a; /* dots and icons only, never text */
+  --color-error: #c0392b;
+  --color-error-tint: #fbe9e7;
+  --color-info-tint: #e3f3f7;
+
+  /* Neutral (black at low opacity, white at low opacity in dark) */
+  --color-text-secondary: rgba(0, 0, 0, 0.6);
+  --color-border: rgba(0, 0, 0, 0.12);
+  --color-hover: rgba(0, 0, 0, 0.04);
+  --color-pressed: rgba(0, 0, 0, 0.12);
+  --color-page-background: #f5f5f5;
+
+  /* Interaction */
+  --color-primary-hover: #0a6175;
+  --color-danger-hover: #a93226;
+
+  /* Typography */
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-heading: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Spacing: 8 px steps, 4 for tight gaps */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Radius */
+  --radius-sm: 4px; /* thumbnails, tags */
+  --radius-md: 8px; /* buttons, inputs, nav items */
+  --radius-lg: 12px; /* cards, panels, menus */
+  --radius-xl: 16px; /* dialogs */
+
+  /* Elevation (menus, popovers, toasts, dialogs) */
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.08);
+
+  /* Layout */
+  --sidebar-width: 264px;
+  --topbar-height: 64px;
+  --content-padding: 32px;
+  --grid-gutter: 24px; /* 12 columns */
+
+  /* App additions (not Figma variables) */
+  --color-overlay: rgba(0, 0, 0, 0.4); /* dialog backdrop */
+  --color-focus-ring: var(--color-brand-accent); /* keyboard focus outline */
+  --color-surface: var(--color-brand-white); /* cards, panels, inputs */
+  --color-disabled-text: rgba(0, 0, 0, 0.38);
+  --color-skeleton: rgba(0, 0, 0, 0.06);
+  --motion-fast: 120ms;
+  --motion-medium: 200ms;
+
+  /* Logo mark. Brand colours, same in both themes. */
+  --logo-shadow: #bcd6dc;
+  --logo-back: #4f9eaf;
+  --logo-front: #48b7ce;
+
+  color-scheme: light;
+}
+
+/* Dark theme values. Same names, so components never change. */
+:root[data-theme='dark'] {
+  --color-brand-primary: #48b7ce;
+  --color-brand-secondary: #6fb8c8;
+  --color-brand-accent: #7fd0e0;
+  --color-brand-black: #eceff1;
+  --color-brand-white: #16191b;
+
+  --color-success: #4cc38a;
+  --color-success-tint: #173326;
+  --color-warning: #f2a65a;
+  --color-warning-tint: #3a2716;
+  --color-warning-dot: #f2994a;
+  --color-error: #f07167;
+  --color-error-tint: #3b1d1a;
+  --color-info-tint: #12313a;
+
+  --color-text-secondary: rgba(255, 255, 255, 0.62);
+  --color-border: rgba(255, 255, 255, 0.14);
+  --color-hover: rgba(255, 255, 255, 0.06);
+  --color-pressed: rgba(255, 255, 255, 0.12);
+  --color-page-background: #0f1214;
+
+  --color-primary-hover: #6fc6d9;
+  --color-danger-hover: #f28c84;
+
+  --color-overlay: rgba(0, 0, 0, 0.6);
+  --color-disabled-text: rgba(255, 255, 255, 0.38);
+  --color-skeleton: rgba(255, 255, 255, 0.08);
+
+  color-scheme: dark;
+}
+
+/* "Match my system": dark values when the user has not picked a theme. Keep in sync with the block above. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --color-brand-primary: #48b7ce;
+    --color-brand-secondary: #6fb8c8;
+    --color-brand-accent: #7fd0e0;
+    --color-brand-black: #eceff1;
+    --color-brand-white: #16191b;
+
+    --color-success: #4cc38a;
+    --color-success-tint: #173326;
+    --color-warning: #f2a65a;
+    --color-warning-tint: #3a2716;
+    --color-warning-dot: #f2994a;
+    --color-error: #f07167;
+    --color-error-tint: #3b1d1a;
+    --color-info-tint: #12313a;
+
+    --color-text-secondary: rgba(255, 255, 255, 0.62);
+    --color-border: rgba(255, 255, 255, 0.14);
+    --color-hover: rgba(255, 255, 255, 0.06);
+    --color-pressed: rgba(255, 255, 255, 0.12);
+    --color-page-background: #0f1214;
+
+    --color-primary-hover: #6fc6d9;
+    --color-danger-hover: #f28c84;
+
+    --color-overlay: rgba(0, 0, 0, 0.6);
+    --color-disabled-text: rgba(255, 255, 255, 0.38);
+    --color-skeleton: rgba(255, 255, 255, 0.08);
+
+    color-scheme: dark;
+  }
+}
+
+/* Lecturer content (lecture and slide previews, course colour swatches) keeps its own colours in both themes. */
+.lecturer-content {
+  color-scheme: light;
+}
+
+/* Text styles, one class per Figma text style */
+.text-display {
+  font: 600 32px/1.2 var(--font-heading);
+}
+.text-h1 {
+  font: 600 24px/1.25 var(--font-heading);
+}
+.text-h2 {
+  font: 600 20px/1.3 var(--font-heading);
+}
+.text-lesson {
+  font: 400 16px/1.6 var(--font-sans);
+}
+.text-body {
+  font: 400 14px/1.5 var(--font-sans);
+}
+.text-body-strong {
+  font: 600 14px/1.5 var(--font-sans);
+}
+.text-caption {
+  font: 400 12px/1.4 var(--font-sans);
+}
+.text-caption-strong {
+  font: 600 12px/1.4 var(--font-sans);
+}
+.text-code {
+  font: 400 13px/1.5 var(--font-mono);
+}
