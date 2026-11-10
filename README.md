@@ -65,6 +65,7 @@ src/
     features/          one folder per screen, lazy loaded
       new-project/     the six step wizard: WizardStore holds the choices, one route per step
       run-progress/    the processing page, polls the run until it ends
+      editor/          the slides and lecture editor: page, inspector panel, proposed change, preview
 ```
 
 Conventions: every component is standalone and `OnPush`, inputs and outputs use the signal APIs, templates use the built in control flow, and every colour, space and radius comes from `tokens.css`. Component selectors start with `ss`. Buttons are attribute components on native elements (`<button ssButton>`), so keyboard and screen reader behaviour stays native.
@@ -80,7 +81,7 @@ Conventions: every component is standalone and `OnPush`, inputs and outputs use 
 * Return URLs after log in are checked, so the log in page can not be used as an open redirect.
 * The reset token is read from the URL fragment and removed from the address bar straight away.
 * The Express server sends a strict Content Security Policy with a fresh nonce on every page (`script-src 'nonce-…' 'strict-dynamic'`), plus nosniff, no framing, no referrer, a permissions policy and HSTS in production. Allowed hosts are fixed in `angular.json` to stop host header attacks during SSR.
-* Angular escapes everything bound in templates. Nothing uses `innerHTML` or bypasses the sanitizer.
+* Angular escapes everything bound in templates. Nothing uses `innerHTML`. The only sanitizer bypass is in `ss-page-frame`, for same origin API page URLs built by `EditorApi.pageUrl` from a fixed list of page names, and those pages load with `sandbox="allow-scripts"` only.
 * Every API error reaches the screen as a readable message. Server errors never show internals.
 
 ## SEO and accessibility
@@ -96,4 +97,6 @@ Log in, sign up, forgot password, set a new password, the app shell with course 
 
 The new project wizard: mode, upload (drag and drop, progress, permission to send the deck), slide selection with the reader's warnings, look (colours from the slides, the course, a palette or custom, checked for readability before Continue), AI options for Slides and for Interactive lectures, review with the expected cost, then the processing page with live progress per slide and a way to stop the run. The wizard survives a reload (sessionStorage) and a step opens only when the steps before it are complete.
 
-Screens designed in Figma but not built yet show a "Coming soon" page so navigation never dead ends: the editors, templates, usage, help, profile and admin.
+The editor, for Slides and Interactive lectures: the list of slides or screens with their state, the original slide next to the new one (a lecture screen at phone, tablet or desktop width, with the slides it came from), Overview and Checks tabs, delete with undo, "Change this slide" with a proposed change to accept or reject, a full preview, and downloads (PDF, PowerPoint, one slide, or HTML). Generated pages load in a sandboxed iframe through `ss-page-frame`, which refuses any address that is not one of the API's page URLs.
+
+Screens designed in Figma but not built yet show a "Coming soon" page so navigation never dead ends: the figure editor, approving AI text, templates, usage, help, profile and admin.

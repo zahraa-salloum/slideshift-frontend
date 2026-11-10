@@ -1,0 +1,365 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { Dialog } from '@angular/cdk/dialog';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { Title } from '@angular/platform-browser';
+import { Router, RouterLink } from '@angular/router';
+import { Observable, filter, switchMap } from 'rxjs';
+
+import { EditorApi } from '../../core/data/editor.api';
+import { ProjectsApi } from '../../core/data/projects.api';
+import { WorkspaceStore } from '../../core/data/workspace.store';
+import { toApiError } from '../../core/http/api-error';
+import {
+  Check,
+  DownloadKind,
+  EditorItem,
+  EditorState,
+  KIND_LABEL,
+} from '../../core/models/editor.model';
+import { MODE_LABEL, Project } from '../../core/models/project.model';
+import { plural } from '../../shared/utils/format';
+import { Alert } from '../../shared/ui/alert/alert';
+import { Button } from '../../shared/ui/button/button';
+import { ConfirmDialog, ConfirmDialogData } from '../../shared/ui/dialog/confirm-dialog';
+import { Icon } from '../../shared/ui/icon/icon';
+import { IconButton } from '../../shared/ui/icon-button/icon-button';
+import { IconName } from '../../shared/ui/icon/icons';
+import { PageFrame } from '../../shared/ui/page-frame/page-frame';
+import { BadgeStatus, StatusBadge } from '../../shared/ui/status-badge/status-badge';
+import { EditorInspector } from './editor-inspector';
+import { ProposedChange } from './proposed-change';
+import { PreviewDialog, PreviewDialogData } from './preview-dialog';
+
+type Device = 'phone' | 'tablet' | 'desktop';
+
+const DEVICE_WIDTH: Record<Device, number> = { phone: 390, tablet: 820, desktop: 1280 };
+const STATE_ICON: Record<EditorItem['state'], IconName> = {
+  pass: 'check-circle',
+  review: 'alert',
+  fail: 'x-circle',
+};
+const STATE_WORD: Record<EditorItem['state'], string> = {
+  pass: 'passed',
+  review: 'needs review',
+  fail: 'failed',
+};
+
+/** "slides 4 to 5", "slide 6". */
+export function slidesText(numbers: number[]): string {
+  if (!numbers.length) return '';
+  const sorted = [...numbers].sort((a, b) => a - b);
+  if (sorted.length === 1) return `slide ${sorted[0]}`;
+  return `slides ${sorted[0]} to ${sorted[sorted.length - 1]}`;
+}
+
+export function checkSummary(checks: Check[]): string {
+  const passed = checks.filter((c) => c.status === 'pass').length;
+  const warn = checks.filter((c) => c.status === 'warn').length;
+  const failed = checks.filter((c) => c.status === 'fail').length;
+  const parts = [`${passed} passed`];
+  if (warn) parts.push(plural(warn, 'warning'));
+  if (failed) parts.push(`${failed} failed`);
+  return parts.join(' · ');
+}
+
+/**
+ * Figma "Editor · Template" and "Editor · Lesson": the list of slides or screens, the
+ * original next to the result, checks, delete with undo, a change through a prompt with a
+ * preview to accept, preview and download. Nothing changes the page until the lecturer
+ * accepts it, and every change is rebuilt and checked again by the pipeline.
+ */
+@Component({
+  selector: 'ss-editor-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    RouterLink,
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
+    Alert,
+    Button,
+    Icon,
+    IconButton,
+    PageFrame,
+    StatusBadge,
+    EditorInspector,
+    ProposedChange,
+  ],
+  templateUrl: './editor-page.html',
+  styleUrl: './editor-page.css',
+})
+export class EditorPage {
+  /** Route parameter. */
+  readonly id = input.required<string>();
+
+  protected readonly api = inject(EditorApi);
+  private readonly projects = inject(ProjectsApi);
+  private readonly dialog = inject(Dialog);
+  private readonly router = inject(Router);
+  private readonly title = inject(Title);
+  private readonly workspace = inject(WorkspaceStore);
+
+  protected readonly project = signal<Project | null>(null);
+  protected readonly state = signal<EditorState | null>(null);
+  protected readonly selectedKey = signal<string | null>(null);
+  protected readonly device = signal<Device>('desktop');
+  protected readonly busy = signal<string | null>(null);
+  protected readonly error = signal<string | null>(null);
+  protected readonly notice = signal<{ text: string; undo: boolean } | null>(null);
+
+  protected readonly stateIcon = STATE_ICON;
+  protected readonly stateWord = STATE_WORD;
+  protected readonly kindLabel = (kind: string) => KIND_LABEL[kind] ?? kind;
+  protected readonly slidesText = slidesText;
+  protected readonly checkSummary = checkSummary;
+  protected readonly deviceWidth = DEVICE_WIDTH;
+
+  protected readonly lesson = computed(() => this.state()?.mode === 'lesson');
+  protected readonly noun = computed(() => (this.lesson() ? 'screen' : 'slide'));
+  protected readonly items = computed(() => (this.state()?.items ?? []).filter((i) => !i.deleted));
+  protected readonly current = computed<EditorItem | null>(() => {
+    const items = this.items();
+    return items.find((i) => i.key === this.selectedKey()) ?? items.at(0) ?? null;
+  });
+  protected readonly position = computed(() => {
+    const current = this.current();
+    return current ? this.items().indexOf(current) : -1;
+  });
+  protected readonly attention = computed(
+    () => this.items().filter((i) => i.state !== 'pass').length,
+  );
+  protected readonly version = computed(() => this.state()?.edit_count ?? 0);
+  protected readonly checks = computed(() =>
+    this.lesson() ? (this.state()?.page_checks ?? []) : (this.current()?.checks ?? []),
+  );
+  protected readonly badge = computed<{ status: BadgeStatus; label: string }>(() => {
+    const failed = this.items().filter((i) => i.state === 'fail').length;
+    if (failed)
+      return {
+        status: 'failed',
+        label: `${failed} ${failed === 1 ? this.noun() : this.noun() + 's'} failed`,
+      };
+    if (this.attention()) return { status: 'needs_review', label: 'Needs review' };
+    return { status: 'passed', label: 'Ready' };
+  });
+  protected readonly meta = computed(() => {
+    const p = this.project();
+    if (!p) return '';
+    const count = this.items().length;
+    const what = this.lesson()
+      ? `${plural(count, 'screen')} from ${plural(p.slide_count, 'slide')}`
+      : plural(count, 'slide');
+    return `${p.course.code} · ${MODE_LABEL[p.mode]} · ${what}`;
+  });
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      untracked(() => this.load(id));
+    });
+  }
+
+  // ---------------------------------------------------------------- urls
+
+  protected pageUrl(name: string): string {
+    const s = this.state();
+    return s ? this.api.pageUrl(s.project_id, name, s.page_token, this.version()) : '';
+  }
+
+  protected currentPage(): string {
+    const item = this.current();
+    if (!item) return '';
+    return this.pageUrl(this.lesson() ? `screen-${item.key}` : `slide-${item.key}`);
+  }
+
+  protected originalUrl(slide: number): string {
+    const s = this.state();
+    return s ? this.api.originalUrl(s.project_id, slide, s.page_token) : '';
+  }
+
+  // ------------------------------------------------------------- actions
+
+  protected select(item: EditorItem): void {
+    this.selectedKey.set(item.key);
+    this.notice.set(null);
+  }
+
+  protected step(delta: number): void {
+    const next = this.items()[this.position() + delta];
+    if (next) this.select(next);
+  }
+
+  protected remove(): void {
+    const item = this.current();
+    const s = this.state();
+    if (!item || !s) return;
+    const ref = this.dialog.open<boolean, ConfirmDialogData>(ConfirmDialog, {
+      data: {
+        title: `Delete ${this.noun()} ${item.number}?`,
+        message: `"${item.title}" is taken out and the ${
+          this.lesson() ? 'page is' : 'slides are'
+        } checked again. You can undo it.`,
+        confirmLabel: `Delete ${this.noun()}`,
+        danger: true,
+      },
+      role: 'alertdialog',
+      ariaLabel: `Delete ${this.noun()}`,
+    });
+    ref.closed
+      .pipe(
+        filter((ok) => ok === true),
+        switchMap(() => this.run('Deleting', this.api.deleteItem(s.project_id, s.mode, item.key))),
+      )
+      .subscribe((next) => {
+        if (!next) return;
+        const items = next.items.filter((i) => !i.deleted);
+        this.selectedKey.set(items[Math.min(this.position(), items.length - 1)]?.key ?? null);
+        this.notice.set({
+          text: `${this.noun() === 'slide' ? 'Slide' : 'Screen'} ${item.number} deleted.`,
+          undo: true,
+        });
+      });
+  }
+
+  protected undo(): void {
+    const s = this.state();
+    if (!s?.can_undo) return;
+    this.run('Undoing', this.api.undo(s.project_id)).subscribe((next) => {
+      if (next) this.notice.set({ text: 'Your last edit was undone.', undo: false });
+    });
+  }
+
+  protected propose(prompt: string): void {
+    const s = this.state();
+    const item = this.current();
+    if (!s || !item) return;
+    this.run(
+      'Asking the model',
+      this.api.proposeChange(s.project_id, s.mode, item.key, prompt),
+    ).subscribe();
+  }
+
+  protected accept(): void {
+    const s = this.state();
+    if (!s) return;
+    this.run('Applying the change', this.api.acceptChange(s.project_id)).subscribe((next) => {
+      if (next) this.notice.set({ text: 'Change accepted. You can undo it.', undo: true });
+    });
+  }
+
+  protected reject(): void {
+    const s = this.state();
+    if (s) this.run('Rejecting', this.api.rejectChange(s.project_id)).subscribe();
+  }
+
+  protected download(kind: DownloadKind): void {
+    const s = this.state();
+    const p = this.project();
+    if (!s || !p) return;
+    const slide = kind === 'slide_pdf' ? Number(this.current()?.key) : undefined;
+    this.busy.set('Preparing the download');
+    this.error.set(null);
+    this.api.download(s.project_id, kind, slide).subscribe({
+      next: (blob) => {
+        this.busy.set(null);
+        const extension = kind === 'slide_pdf' ? 'pdf' : kind;
+        const name = `${p.title.replace(/[^\w\- ]+/g, '').trim() || 'slideshift'}${
+          slide ? `_slide_${slide}` : ''
+        }.${extension}`;
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      },
+      error: (e: unknown) => {
+        this.busy.set(null);
+        this.error.set(toApiError(e).message);
+      },
+    });
+  }
+
+  protected reviewFirst(): void {
+    const first = this.items().find((i) => i.state !== 'pass');
+    if (first) this.select(first);
+  }
+
+  protected preview(): void {
+    const s = this.state();
+    if (!s) return;
+    const pages = this.lesson()
+      ? [{ url: this.pageUrl('lesson'), label: 'The whole lecture' }]
+      : this.items().map((i) => ({
+          url: this.pageUrl(`slide-${i.key}`),
+          label: `Slide ${i.number}`,
+        }));
+    this.dialog.open<void, PreviewDialogData>(PreviewDialog, {
+      data: { title: this.project()?.title ?? 'Preview', lesson: this.lesson(), pages },
+      ariaLabel: 'Preview',
+      panelClass: 'ss-fullscreen-dialog',
+      width: '100vw',
+      height: '100dvh',
+      maxWidth: '100vw',
+    });
+  }
+
+  // ------------------------------------------------------------- loading
+
+  private load(id: string): void {
+    this.projects.get(id).subscribe({
+      next: (project) => {
+        this.project.set(project);
+        this.title.setTitle(`${project.title} · SlideShift`);
+        if (project.status === 'processing') {
+          void this.router.navigate(['/projects', id, 'progress'], { replaceUrl: true });
+        }
+      },
+      error: (e: unknown) => this.error.set(toApiError(e).message),
+    });
+    this.api.state(id).subscribe({
+      next: (state) => this.state.set(state),
+      error: (e: unknown) => {
+        const err = toApiError(e);
+        if (err.code === 'result_not_ready') {
+          void this.router.navigate(['/projects', id, 'progress'], { replaceUrl: true });
+        } else {
+          this.error.set(err.message);
+        }
+      },
+    });
+  }
+
+  /** Runs one editor call, shows what is happening, and keeps the newest state. */
+  private run(label: string, call: Observable<EditorState>): Observable<EditorState | null> {
+    this.busy.set(label);
+    this.error.set(null);
+    return new Observable<EditorState | null>((subscriber) => {
+      const sub = call.subscribe({
+        next: (next) => {
+          this.state.set(next);
+          this.busy.set(null);
+          this.workspace.loadUsage();
+          subscriber.next(next);
+          subscriber.complete();
+        },
+        error: (e: unknown) => {
+          this.busy.set(null);
+          this.error.set(toApiError(e).message);
+          subscriber.next(null);
+          subscriber.complete();
+        },
+      });
+      return () => sub.unsubscribe();
+    });
+  }
+}

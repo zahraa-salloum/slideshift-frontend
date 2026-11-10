@@ -1,0 +1,292 @@
+<a class="skip-link" href="#editor-main">Skip to the {{ noun() }}</a>
+<header class="top">
+  <a ssIconButton icon="arrow-left" label="Back to My projects" routerLink="/projects"></a>
+  <div class="top__title">
+    <h1 class="top__name">{{ project()?.title ?? '' }}</h1>
+    <p class="top__meta">{{ meta() }}</p>
+  </div>
+  @if (state()) {
+    <ss-status-badge [status]="badge().status" [label]="badge().label" />
+  }
+  <div class="top__actions">
+    <button
+      ssIconButton
+      icon="undo"
+      label="Undo the last edit"
+      [disabled]="!state()?.can_undo || !!busy()"
+      (click)="undo()"
+    ></button>
+    <button ssButton type="button" [disabled]="!state()" (click)="preview()">
+      <ss-icon name="eye" [size]="20" /> Preview
+    </button>
+    @if (lesson()) {
+      <button
+        ssButton
+        variant="primary"
+        type="button"
+        [disabled]="!state() || !!busy()"
+        (click)="download('html')"
+      >
+        <ss-icon name="download" [size]="20" /> Download HTML
+      </button>
+    } @else {
+      <button
+        ssButton
+        variant="primary"
+        type="button"
+        [disabled]="!state() || !!busy()"
+        [cdkMenuTriggerFor]="downloads"
+      >
+        <ss-icon name="download" [size]="20" /> Download
+      </button>
+    }
+  </div>
+</header>
+
+<ng-template #downloads>
+  <div class="menu menu--wide" cdkMenu>
+    <p class="menu__meta menu__caption">Download all {{ items().length }} slides</p>
+    <button type="button" class="menu__item" cdkMenuItem (cdkMenuItemTriggered)="download('pdf')">
+      <span class="menu__icon"><ss-icon name="file" [size]="20" /></span>
+      <span
+        ><span class="menu__label">PDF</span
+        ><span class="menu__meta"
+          >One file with every slide and your edits. One slide per page.</span
+        ></span
+      >
+    </button>
+    <button type="button" class="menu__item" cdkMenuItem (cdkMenuItemTriggered)="download('pptx')">
+      <span class="menu__icon"><ss-icon name="monitor" [size]="20" /></span>
+      <span
+        ><span class="menu__label">PowerPoint (.pptx)</span
+        ><span class="menu__meta"
+          >One picture per slide. It looks the same, but the text can not be edited in PowerPoint
+          yet.</span
+        ></span
+      >
+    </button>
+    <hr />
+    <button
+      type="button"
+      class="menu__item"
+      cdkMenuItem
+      (cdkMenuItemTriggered)="download('slide_pdf')"
+    >
+      <span class="menu__icon"><ss-icon name="file" [size]="20" /></span>
+      <span
+        ><span class="menu__label">This slide only (PDF)</span
+        ><span class="menu__meta">Slide {{ current()?.number }} as a single page.</span></span
+      >
+    </button>
+    @if (attention()) {
+      <button
+        type="button"
+        class="menu__item menu__item--compact menu__warn"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="reviewFirst()"
+      >
+        <ss-icon name="alert" [size]="16" />
+        <span
+          >{{ attention() }}
+          {{ attention() === 1 ? 'slide still needs' : 'slides still need' }} review</span
+        >
+        <span class="menu__warn-action">Review first</span>
+      </button>
+    }
+  </div>
+</ng-template>
+
+<div class="layout">
+  <nav class="list" [attr.aria-label]="lesson() ? 'Screens' : 'Slides'">
+    <div class="list__head">
+      <h2>{{ lesson() ? 'Screens' : 'Slides' }}</h2>
+      @if (attention()) {
+        <span class="list__attention">{{ attention() }} need review</span>
+      }
+    </div>
+    <ol role="list">
+      @for (item of items(); track item.key) {
+        <li>
+          <button
+            type="button"
+            class="row"
+            [class.row--on]="item.key === current()?.key"
+            [attr.aria-current]="item.key === current()?.key ? 'true' : null"
+            (click)="select(item)"
+          >
+            <span class="row__number">{{ item.number }}</span>
+            <span class="row__thumb" aria-hidden="true"></span>
+            <span class="row__text">
+              <span class="row__title">{{ item.title }}</span>
+              <span class="row__kind">
+                {{ kindLabel(item.kind) }}
+                @if (lesson() && item.source_slides.length) {
+                  · {{ slidesText(item.source_slides) }}
+                }
+              </span>
+            </span>
+            <ss-icon
+              [name]="stateIcon[item.state]"
+              [size]="20"
+              [class]="'state state--' + item.state"
+            />
+            <span class="sr-only">{{ stateWord[item.state] }}</span>
+          </button>
+        </li>
+      }
+    </ol>
+  </nav>
+
+  <main id="editor-main" class="canvas" tabindex="-1" [attr.aria-busy]="!!busy()">
+    @if (state()?.patch; as patch) {
+      <ss-proposed-change
+        [patch]="patch"
+        [lesson]="lesson()"
+        [number]="current()?.number ?? 0"
+        [beforeUrl]="pageUrl('patch-before')"
+        [afterUrl]="pageUrl('patch-after')"
+        [busy]="!!busy()"
+        (accepted)="accept()"
+        (rejected)="reject()"
+      />
+    } @else {
+      <div class="bar">
+        <button
+          ssIconButton
+          icon="chevron-left"
+          [label]="'Previous ' + noun()"
+          [disabled]="position() <= 0"
+          (click)="step(-1)"
+        ></button>
+        <h2 class="bar__title" aria-live="polite">
+          {{ noun() === 'slide' ? 'Slide' : 'Screen' }} {{ current()?.number ?? '' }} of
+          {{ items().length }}
+        </h2>
+        <button
+          ssIconButton
+          icon="chevron-right"
+          [label]="'Next ' + noun()"
+          [disabled]="position() >= items().length - 1"
+          (click)="step(1)"
+        ></button>
+        <span class="bar__spacer"></span>
+        @if (lesson()) {
+          <div class="segmented" role="group" aria-label="Width">
+            @for (d of ['phone', 'tablet', 'desktop']; track d) {
+              <button
+                type="button"
+                class="segment"
+                [class.segment--on]="device() === d"
+                [attr.aria-pressed]="device() === d"
+                (click)="device.set($any(d))"
+              >
+                {{ d === 'phone' ? 'Phone' : d === 'tablet' ? 'Tablet' : 'Desktop' }}
+              </button>
+            }
+          </div>
+        }
+        <button
+          ssIconButton
+          icon="trash"
+          [label]="'Delete this ' + noun()"
+          [disabled]="!current() || !!busy() || items().length < 2"
+          (click)="remove()"
+        ></button>
+      </div>
+
+      <div class="scroll">
+        @if (notice(); as n) {
+          <div class="notice" role="status">
+            <ss-icon name="check-circle" [size]="16" />
+            <span>{{ n.text }}</span>
+            @if (n.undo && state()?.can_undo) {
+              <button type="button" class="link" (click)="undo()">Undo</button>
+            }
+          </div>
+        }
+        @if (error(); as message) {
+          <ss-alert tone="error" class="spaced">{{ message }}</ss-alert>
+        }
+        @if (busy(); as label) {
+          <p class="working" role="status"><ss-icon name="loader" [size]="16" /> {{ label }}…</p>
+        }
+
+        @if (current(); as item) {
+          @if (!lesson()) {
+            <section class="pane">
+              <h3 class="pane__label">Original slide</h3>
+              <img
+                class="original"
+                [src]="originalUrl(item.source_slides[0])"
+                [alt]="'Original slide ' + item.source_slides[0] + ': ' + item.title"
+                width="1280"
+                height="720"
+              />
+            </section>
+            <section class="pane">
+              <h3 class="pane__label pane__label--brand">
+                Template slide · {{ kindLabel(item.kind) }} layout · 1280 × 720
+              </h3>
+              <div class="result">
+                <ss-page-frame
+                  [src]="currentPage()"
+                  [label]="'Slide ' + item.number + ', new version'"
+                />
+              </div>
+            </section>
+          } @else {
+            <section class="pane pane--wide">
+              <div class="pane__row">
+                <h3 class="pane__label pane__label--brand">Live preview</h3>
+                <span class="pane__note">Interactive · sandboxed · {{ device() }} width</span>
+              </div>
+              <div class="result result--lesson" [style.max-width.px]="deviceWidth[device()] + 2">
+                <ss-page-frame
+                  [src]="currentPage()"
+                  [label]="'Screen ' + item.number"
+                  [width]="deviceWidth[device()]"
+                  [height]="device() === 'phone' ? 760 : 620"
+                />
+              </div>
+            </section>
+            <section class="from">
+              <div>
+                <p class="pane__note">From the original</p>
+                <p class="from__slides">{{ slidesText(item.source_slides) || 'No slide' }}</p>
+              </div>
+              <div class="from__thumbs">
+                @for (n of item.source_slides; track n) {
+                  <figure>
+                    <img
+                      [src]="originalUrl(n)"
+                      [alt]="'Original slide ' + n"
+                      width="160"
+                      height="90"
+                      loading="lazy"
+                    />
+                    <figcaption>Slide {{ n }}</figcaption>
+                  </figure>
+                }
+              </div>
+            </section>
+          }
+        } @else if (state()) {
+          <p class="empty">
+            Nothing left on this {{ lesson() ? 'page' : 'deck' }}. Undo to bring the last
+            {{ noun() }} back.
+          </p>
+        } @else if (!error()) {
+          <div class="skeleton" aria-busy="true" aria-label="Loading"></div>
+        }
+      </div>
+    }
+  </main>
+
+  <ss-editor-inspector
+    [item]="current()"
+    [checks]="checks()"
+    [lesson]="lesson()"
+    [locked]="!!busy() || !!state()?.patch"
+    (propose)="propose($event)"
+  />
+</div>

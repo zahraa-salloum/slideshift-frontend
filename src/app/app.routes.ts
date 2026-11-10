@@ -31,6 +31,14 @@ export const routes: Routes = [
     loadChildren: () => import('./features/new-project/wizard.routes').then((m) => m.WIZARD_ROUTES),
   },
   {
+    path: 'projects/:id',
+    pathMatch: 'full',
+    title: 'Editor',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/editor/editor-page').then((m) => m.EditorPage),
+    data: appPage,
+  },
+  {
     path: 'projects/:id/progress',
     title: 'Building',
     canActivate: [authGuard],
@@ -58,7 +66,6 @@ export const routes: Routes = [
           import('./features/projects/projects-page').then((m) => m.ProjectsPage),
         data: appPage,
       },
-      soon('projects/:id', 'Project', 'The editor opens here.', 'presentation'),
       {
         path: 'courses',
         title: 'Courses',

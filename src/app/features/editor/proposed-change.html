@@ -1,0 +1,70 @@
+<div class="bar">
+  <ss-icon name="sparkle" [size]="20" />
+  <h2 class="bar__title">Proposed change to {{ noun() }} {{ number() }}</h2>
+  <div class="bar__actions">
+    <button
+      ssButton
+      variant="ghost"
+      size="sm"
+      type="button"
+      [disabled]="busy()"
+      (click)="rejected.emit()"
+    >
+      Reject
+    </button>
+    <button
+      ssButton
+      variant="primary"
+      size="sm"
+      type="button"
+      [disabled]="busy() || patch().status !== 'pass'"
+      (click)="accepted.emit()"
+    >
+      Accept change
+    </button>
+  </div>
+</div>
+<div class="scroll">
+  <p class="asked"><strong>You asked:</strong> "{{ patch().prompt }}"</p>
+  <div class="compare">
+    <section class="compare__col">
+      <h3>Now</h3>
+      <ss-page-frame
+        [src]="beforeUrl()"
+        [label]="'The ' + noun() + ' now'"
+        [width]="lesson() ? 820 : 1280"
+        [height]="lesson() ? 900 : 720"
+      />
+    </section>
+    <section class="compare__col compare__col--new">
+      <h3>Proposed</h3>
+      @if (patch().has_after) {
+        <ss-page-frame
+          [src]="afterUrl()"
+          [label]="'The proposed ' + noun()"
+          [width]="lesson() ? 820 : 1280"
+          [height]="lesson() ? 900 : 720"
+        />
+      } @else {
+        <p class="empty">The model's answer could not be built into a {{ noun() }}.</p>
+      }
+    </section>
+  </div>
+  <div class="verdict" [class.verdict--bad]="patch().status !== 'pass'">
+    <div>
+      <h3>Checks {{ lesson() ? 'on the whole page' : 'on the slide' }} with this change</h3>
+      <p>
+        @if (patch().status === 'pass') {
+          Every check passes. Accepting adds this as an edit you can undo.
+        } @else {
+          This change failed a check, so it can not be accepted. The {{ noun() }} keeps its current
+          version.
+        }
+      </p>
+    </div>
+    <ss-status-badge
+      [status]="patch().status === 'pass' ? 'passed' : 'failed'"
+      [label]="checkSummary(patch().checks)"
+    />
+  </div>
+</div>

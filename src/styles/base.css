@@ -142,6 +142,37 @@ a:hover {
   gap: var(--grid-gutter);
 }
 
+/* Figma "Segmented control" with "Segment" Default and Selected. */
+.segmented {
+  display: flex;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--color-hover);
+}
+
+.segment {
+  height: 28px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: 400 12px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.segment--on {
+  background: var(--color-surface);
+  color: var(--color-brand-black);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.segment:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Native <select>, styled like the Figma inputs. Native keeps keyboard and screen reader
    behaviour for free. */
 .field-label {
@@ -250,6 +281,32 @@ a:hover {
 .menu__label {
   display: block;
   font: 600 14px/1.4 var(--font-sans);
+}
+
+.menu--wide {
+  max-width: 340px;
+}
+
+.menu__caption {
+  padding: var(--space-1) var(--space-2) var(--space-2);
+}
+
+.menu__warn {
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  background: var(--color-warning-tint);
+  color: var(--color-warning);
+  font: 400 12px/1.4 var(--font-sans);
+}
+
+.menu__warn:hover,
+.menu__warn:focus {
+  background: var(--color-warning-tint);
+}
+
+.menu__warn-action {
+  margin-left: auto;
+  font-weight: 600;
 }
 
 .menu__meta {

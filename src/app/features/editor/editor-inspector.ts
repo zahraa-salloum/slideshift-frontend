@@ -1,0 +1,47 @@
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+import { Check, EditorItem, KIND_LABEL } from '../../core/models/editor.model';
+import { Icon } from '../../shared/ui/icon/icon';
+import { checkSummary, slidesText } from './editor-page';
+
+type Tab = 'overview' | 'checks' | 'figures';
+
+/**
+ * The right hand panel of the editor: Overview, Checks and Figures tabs, and "Change this
+ * slide". It only shows data and reports the lecturer's request; the page does the calls.
+ */
+@Component({
+  selector: 'ss-editor-inspector',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormsModule, Icon],
+  templateUrl: './editor-inspector.html',
+  styleUrl: './editor-inspector.css',
+})
+export class EditorInspector {
+  readonly item = input<EditorItem | null>(null);
+  readonly checks = input<Check[]>([]);
+  readonly lesson = input(false);
+  /** True while a call runs or a proposed change waits for a decision. */
+  readonly locked = input(false);
+  readonly propose = output<string>();
+
+  protected readonly tab = signal<Tab>('overview');
+  protected prompt = '';
+
+  protected readonly noun = computed(() => (this.lesson() ? 'screen' : 'slide'));
+  protected readonly needsAttention = computed(() =>
+    this.checks().filter((c) => c.status === 'warn' || c.status === 'fail'),
+  );
+  protected readonly passed = computed(() => this.checks().filter((c) => c.status === 'pass'));
+  protected readonly kindLabel = (kind: string) => KIND_LABEL[kind] ?? kind;
+  protected readonly slidesText = slidesText;
+  protected readonly checkSummary = checkSummary;
+
+  protected send(): void {
+    const text = this.prompt.trim();
+    if (text.length < 3 || this.locked()) return;
+    this.propose.emit(text);
+    this.prompt = '';
+  }
+}

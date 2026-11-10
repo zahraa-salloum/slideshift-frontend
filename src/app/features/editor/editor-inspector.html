@@ -1,0 +1,163 @@
+<aside class="inspector" aria-label="Details">
+  <div class="tabs" role="tablist" aria-label="Details">
+    <button
+      type="button"
+      role="tab"
+      class="tab"
+      [class.tab--on]="tab() === 'overview'"
+      [attr.aria-selected]="tab() === 'overview'"
+      (click)="tab.set('overview')"
+    >
+      Overview
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="tab"
+      [class.tab--on]="tab() === 'checks'"
+      [attr.aria-selected]="tab() === 'checks'"
+      (click)="tab.set('checks')"
+    >
+      Checks ({{ checks().length }})
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="tab"
+      [class.tab--on]="tab() === 'figures'"
+      [attr.aria-selected]="tab() === 'figures'"
+      (click)="tab.set('figures')"
+    >
+      Figures ({{ item()?.figures ?? 0 }})
+    </button>
+  </div>
+
+  <div class="inspector__body" role="tabpanel">
+    @if (item(); as item) {
+      @switch (tab()) {
+        @case ('overview') {
+          <h3 class="small">What the model chose</h3>
+          <div class="chosen">
+            <p class="chosen__kind">{{ kindLabel(item.kind) }}{{ lesson() ? '' : ' layout' }}</p>
+            @if (item.reason) {
+              <p class="chosen__reason">{{ item.reason }}</p>
+            } @else if (lesson()) {
+              <p class="chosen__reason">Made from {{ slidesText(item.source_slides) }}.</p>
+            } @else {
+              <p class="chosen__reason">
+                The content of slide {{ item.source_slides[0] }} in this layout.
+              </p>
+            }
+          </div>
+          <div class="small-row">
+            <h3 class="small">Checks</h3>
+            <span class="small-note">{{ checkSummary(checks()) }}</span>
+          </div>
+          @for (check of needsAttention().slice(0, 2); track check.name) {
+            <div class="check">
+              <ss-icon
+                [name]="check.status === 'fail' ? 'x-circle' : 'alert'"
+                [size]="20"
+                [class]="'state state--' + (check.status === 'fail' ? 'fail' : 'review')"
+              />
+              <div>
+                <p class="check__label">{{ check.label }}</p>
+                <p class="check__summary">{{ check.summary }}</p>
+              </div>
+            </div>
+          } @empty {
+            <div class="check">
+              <ss-icon name="check-circle" [size]="20" class="state state--pass" />
+              <div><p class="check__label">Every check passed</p></div>
+            </div>
+          }
+          <button type="button" class="link" (click)="tab.set('checks')">
+            See all {{ checks().length }} checks
+          </button>
+        }
+        @case ('checks') {
+          <p class="small-note">
+            {{
+              lesson()
+                ? 'The whole page is checked together'
+                : 'Checked after the last change to this slide'
+            }}
+          </p>
+          @if (needsAttention().length) {
+            <div class="small-row">
+              <h3 class="small">Needs attention</h3>
+              <span class="small-note">{{ needsAttention().length }}</span>
+            </div>
+            @for (check of needsAttention(); track check.name) {
+              <div class="check check--box" [class.check--fail]="check.status === 'fail'">
+                <ss-icon [name]="check.status === 'fail' ? 'x-circle' : 'alert'" [size]="20" />
+                <div>
+                  <p class="check__label">{{ check.label }}</p>
+                  <p class="check__summary">{{ check.summary }}</p>
+                </div>
+              </div>
+            }
+          }
+          <div class="small-row">
+            <h3 class="small">Passed</h3>
+            <span class="small-note">{{ passed().length }}</span>
+          </div>
+          @for (check of passed(); track check.name) {
+            <div class="check">
+              <ss-icon name="check-circle" [size]="20" class="state state--pass" />
+              <div>
+                <p class="check__label">{{ check.label }}</p>
+                <p class="check__summary">{{ check.summary }}</p>
+              </div>
+            </div>
+          }
+        }
+        @case ('figures') {
+          <div class="figures-empty">
+            <span class="figures-empty__icon"><ss-icon name="image" [size]="24" /></span>
+            @if (item.figures) {
+              <p class="check__label">
+                {{ item.figures }} {{ item.figures === 1 ? 'figure' : 'figures' }} on this
+                {{ noun() }}
+              </p>
+              <p class="check__summary">
+                They are kept as pictures from your slides. Rebuilding them or making a new picture
+                comes in the figure editor.
+              </p>
+            } @else {
+              <p class="check__label">No figures on this {{ noun() }}</p>
+              <p class="check__summary">Pictures, charts and diagrams from a slide show up here.</p>
+            }
+          </div>
+        }
+      }
+    }
+  </div>
+
+  <form class="change" (ngSubmit)="send()">
+    <label class="change__label" for="change-input">Change this {{ noun() }}</label>
+    <div class="change__row">
+      <input
+        id="change-input"
+        name="prompt"
+        type="text"
+        maxlength="500"
+        autocomplete="off"
+        placeholder="Make the step titles shorter"
+        [(ngModel)]="prompt"
+        [disabled]="locked() || !item()"
+      />
+      <button
+        ssButton
+        variant="primary"
+        type="submit"
+        [disabled]="locked() || prompt.trim().length < 3"
+      >
+        <ss-icon name="send" [size]="20" /> Send
+      </button>
+    </div>
+    <p class="change__hint">
+      The model only sees this {{ noun() }}. You see the result before anything changes.
+    </p>
+  </form>
+</aside>
