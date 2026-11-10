@@ -98,6 +98,7 @@ let nextId = 0;
       height: 100%;
       padding: 0 var(--space-3);
       border: 0;
+      border-radius: var(--radius-md);
       background: transparent;
       outline: none;
     }

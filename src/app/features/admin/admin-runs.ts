@@ -7,6 +7,7 @@ import { AdminApi } from '../../core/data/admin.api';
 import { toApiError } from '../../core/http/api-error';
 import { ResultFilter, RunFilters, RunPage } from '../../core/models/admin.model';
 import { Alert } from '../../shared/ui/alert/alert';
+import { Dropdown, DropdownOption } from '../../shared/ui/dropdown/dropdown';
 import { Icon } from '../../shared/ui/icon/icon';
 import { ToneTag } from '../../shared/ui/tone-tag/tone-tag';
 import { formatMoney } from '../../shared/utils/format';
@@ -26,7 +27,7 @@ const MODE = { slides: 'Slides', lesson: 'Lecture' } as const;
 @Component({
   selector: 'ss-admin-runs',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Alert, Icon, ToneTag],
+  imports: [RouterLink, Alert, Dropdown, Icon, ToneTag],
   templateUrl: './admin-runs.html',
   styleUrls: ['./admin-page.css', './admin-runs.css'],
 })
@@ -36,8 +37,24 @@ export class AdminRuns {
   private readonly route = inject(ActivatedRoute);
   protected readonly context = inject(AdminContext);
 
-  protected readonly results = RESULTS;
   protected readonly mode = MODE;
+  protected readonly resultOptions: DropdownOption[] = [
+    { value: '', label: 'All results' },
+    ...RESULTS,
+  ];
+  protected readonly modeOptions: DropdownOption[] = [
+    { value: '', label: 'All modes' },
+    { value: 'slides', label: 'Slides' },
+    { value: 'lesson', label: 'Lectures' },
+  ];
+  protected readonly lecturerOptions = computed<DropdownOption[]>(() => [
+    { value: '', label: 'All lecturers' },
+    ...(this.data()?.lecturers ?? []).map((o) => ({ value: o.id, label: o.label })),
+  ]);
+  protected readonly modelOptions = computed<DropdownOption[]>(() => [
+    { value: '', label: 'All models' },
+    ...(this.data()?.models ?? []).map((o) => ({ value: o.id, label: o.label })),
+  ]);
   protected readonly money = formatMoney;
   protected readonly time = duration;
   protected readonly started = when;
@@ -96,8 +113,12 @@ export class AdminRuns {
       });
   }
 
-  protected set(key: keyof RunFilters, event: Event): void {
-    const value = (event.target as HTMLInputElement | HTMLSelectElement).value.slice(0, 100);
+  protected search(event: Event): void {
+    this.setValue('q', (event.target as HTMLInputElement).value);
+  }
+
+  protected setValue(key: keyof RunFilters, raw: string): void {
+    const value = raw.slice(0, 100);
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { [key]: value || null, page: null },

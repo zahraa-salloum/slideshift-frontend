@@ -8,11 +8,11 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-6);
 }
-.panel h2 {
+.ss-card h2 {
   margin-bottom: var(--space-4);
 }
-.panel--flush h2,
-.panel__head h2 {
+.ss-card--flush h2,
+.ss-card__head h2 {
   margin-bottom: 0;
 }
 .line {

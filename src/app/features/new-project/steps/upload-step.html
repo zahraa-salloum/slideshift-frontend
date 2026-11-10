@@ -8,16 +8,15 @@
     <label class="field-label" for="wizard-course">Course</label>
     @if (workspace.courses(); as courses) {
       @if (courses.length) {
-        <div class="select">
-          <ss-icon name="course" [size]="20" />
-          <select id="wizard-course" class="ss-select" (change)="chooseCourse($event)">
-            @for (course of courses; track course.id) {
-              <option [value]="course.id" [selected]="course.id === store.courseId()">
-                {{ course.code }} · {{ course.name }}
-              </option>
-            }
-          </select>
-        </div>
+        <ss-dropdown
+          block
+          label="Course"
+          icon="course"
+          buttonId="wizard-course"
+          [options]="courseOptions()"
+          [value]="store.courseId()"
+          (valueChange)="chooseCourse($event)"
+        />
       } @else {
         <ss-alert tone="warning"
           >Create a course first. A project always belongs to one course.</ss-alert

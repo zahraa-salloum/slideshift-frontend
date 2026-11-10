@@ -8,6 +8,7 @@ import { ApiError } from '../../../core/http/api-error';
 import { errorFor } from '../../../shared/forms/validators';
 import { Alert } from '../../../shared/ui/alert/alert';
 import { Button } from '../../../shared/ui/button/button';
+import { Dropdown, DropdownOption } from '../../../shared/ui/dropdown/dropdown';
 import { TextField } from '../../../shared/ui/text-field/text-field';
 
 /** Terms offered in the dialog: this term and the next two. */
@@ -29,7 +30,7 @@ export function upcomingTerms(today: Date = new Date()): string[] {
 @Component({
   selector: 'ss-new-course-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Alert, Button, TextField],
+  imports: [ReactiveFormsModule, Alert, Button, Dropdown, TextField],
   templateUrl: './new-course-dialog.html',
   styleUrls: ['../../../shared/ui/dialog/dialog.css', './new-course-dialog.css'],
 })
@@ -39,6 +40,10 @@ export class NewCourseDialog {
   private readonly router = inject(Router);
 
   protected readonly terms = upcomingTerms();
+  protected readonly termOptions: DropdownOption[] = this.terms.map((t) => ({
+    value: t,
+    label: t,
+  }));
   protected readonly form = inject(NonNullableFormBuilder).group({
     code: ['', [Validators.required, Validators.maxLength(32)]],
     term: [this.terms[0], Validators.required],

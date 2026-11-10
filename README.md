@@ -103,4 +103,6 @@ Figures and AI text: the Figures tab lists each figure with its versions (origin
 
 Account: Profile and settings (name, university, department, photo, password, appearance, sign in methods; changing the password logs out everywhere and says so on the log in page), Usage and plan (this month against the limit, spend per day and per project; paid plans are shown but not on sale), and Help (guides in `features/help/help-content.ts`, search, common questions). Admin, for the admin role only: Costs, Errors, Runs with filters kept in the address, one run's attempts and its `run.json`, Users (each lecturer's model and limit) and Models. The month picker is `?month=`.
 
+Dropdowns use `ss-dropdown` (`shared/ui/dropdown`), never a native `<select>`: a button and a CDK listbox drawn like the course menu, with the listbox roles, arrow keys, typing to jump, Escape, and focus back on the button. It works with `[value]`/`(valueChange)` or a form control.
+
 The template screens show a "Coming soon" page until the lab has templates. Editing and removing AI written text waits for the lab. Contact support in Help needs `supportEmail` in `src/environments`; while it is empty the page says to ask the admin.

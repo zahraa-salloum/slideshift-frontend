@@ -23,6 +23,7 @@ import {
 } from '../../core/models/project.model';
 import { plural } from '../../shared/utils/format';
 import { Alert } from '../../shared/ui/alert/alert';
+import { Dropdown, DropdownOption } from '../../shared/ui/dropdown/dropdown';
 import { Button } from '../../shared/ui/button/button';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { Icon } from '../../shared/ui/icon/icon';
@@ -52,7 +53,7 @@ function pick<T extends string>(value: string | null, allowed: readonly T[]): T 
 @Component({
   selector: 'ss-projects-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Alert, Button, EmptyState, Icon, ProjectCard],
+  imports: [RouterLink, Alert, Button, Dropdown, EmptyState, Icon, ProjectCard],
   templateUrl: './projects-page.html',
   styleUrl: './projects-page.css',
 })
@@ -122,8 +123,18 @@ export class ProjectsPage {
     });
   }
 
-  protected onSelect(kind: 'mode' | 'sort', event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+  protected readonly modeOptions: DropdownOption[] = [
+    { value: '', label: 'All modes' },
+    { value: 'slides', label: 'Slides' },
+    { value: 'lesson', label: 'Interactive lecture' },
+  ];
+  protected readonly sortOptions: DropdownOption[] = [
+    { value: 'last_edited', label: 'Last edited' },
+    { value: 'created', label: 'Newest' },
+    { value: 'title', label: 'Name' },
+  ];
+
+  protected onSelect(kind: 'mode' | 'sort', value: string): void {
     if (kind === 'mode') this.setFilter({ mode: pick(value, MODES) });
     else this.setFilter({ sort: pick(value, SORTS) ?? 'last_edited' });
   }

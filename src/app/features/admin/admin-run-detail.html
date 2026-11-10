@@ -45,8 +45,8 @@
   </div>
 
   @if (segments().length) {
-    <section class="panel" aria-labelledby="time-went">
-      <div class="panel__head">
+    <section class="ss-card" aria-labelledby="time-went">
+      <div class="ss-card__head">
         <h2 id="time-went" class="text-h1">Where the time went</h2>
         <p>{{ time(r.time_total, true) }}</p>
       </div>
@@ -66,8 +66,8 @@
     </section>
   }
 
-  <section class="panel panel--flush" aria-labelledby="attempts">
-    <div class="panel__head"><h2 id="attempts" class="text-h1">Attempts</h2></div>
+  <section class="ss-card ss-card--flush" aria-labelledby="attempts">
+    <div class="ss-card__head"><h2 id="attempts" class="text-h1">Attempts</h2></div>
     @if (r.attempts.length) {
       <div class="table-scroll">
         <table class="data-table">

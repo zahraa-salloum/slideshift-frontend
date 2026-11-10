@@ -1,15 +1,20 @@
+/* Wide screens: the layout is exactly the window. The brand side stays still and only
+   the form side scrolls, so a long form (sign up with errors) never moves the brand. */
 .auth {
   display: grid;
   grid-template-columns: minmax(0, 600px) 1fr;
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
   background: var(--color-surface);
 }
 
 .brand {
   display: flex;
   flex-direction: column;
+  min-height: 0;
   padding: 56px 64px 56px;
   border-right: 1px solid var(--color-border);
+  overflow: hidden;
 }
 
 .brand__logo {
@@ -96,20 +101,30 @@
 }
 
 .panel {
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   padding: var(--space-10) var(--space-6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   outline: none;
 }
 
+/* margin: auto centres the form when it fits, and lets it start at the top and scroll
+   when it is taller than the window (centring with place-items would cut its top off). */
 .panel__inner {
   width: 100%;
   max-width: 400px;
+  margin: auto;
 }
 
 @media (max-width: 960px) {
+  /* Phones and tablets: the two parts stack and the whole page scrolls as usual. */
   .auth {
     grid-template-columns: 1fr;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
   }
 
   .brand {
@@ -128,6 +143,33 @@
   }
 
   .panel {
-    place-items: start center;
+    overflow: visible;
+  }
+
+  .panel__inner {
+    margin: 0 auto;
+  }
+}
+
+/* Short windows on wide screens: the brand side does not scroll, so it gets tighter, and
+   the small before and after picture goes when there is no room for it. */
+@media (min-width: 961px) and (max-height: 760px) {
+  .brand {
+    padding: var(--space-8) 64px;
+  }
+
+  .brand__headline,
+  .brand__list {
+    margin-bottom: var(--space-6);
+  }
+
+  .brand__list {
+    gap: var(--space-4);
+  }
+}
+
+@media (min-width: 961px) and (max-height: 640px) {
+  .brand__compare {
+    display: none;
   }
 }

@@ -36,15 +36,15 @@ const THEMES: { value: ThemePreference; title: string; text: string }[] = [
       </nav>
 
       <div class="cards">
-        <section id="profile" class="panel" aria-label="Profile">
+        <section id="profile" class="ss-card" aria-label="Profile">
           <ss-profile-card />
         </section>
 
-        <section id="password" class="panel" aria-label="Password">
+        <section id="password" class="ss-card" aria-label="Password">
           <ss-password-card />
         </section>
 
-        <section id="appearance" class="panel" aria-labelledby="appearance-title">
+        <section id="appearance" class="ss-card" aria-labelledby="appearance-title">
           <h2 id="appearance-title" class="text-h1">Appearance</h2>
           <p class="intro">
             Changes how SlideShift looks for you. Lectures and slides you make keep their own
@@ -64,7 +64,7 @@ const THEMES: { value: ThemePreference; title: string; text: string }[] = [
           </div>
         </section>
 
-        <section id="sign-in" class="panel" aria-labelledby="sign-in-title">
+        <section id="sign-in" class="ss-card" aria-labelledby="sign-in-title">
           <h2 id="sign-in-title" class="text-h1">Sign in methods</h2>
           <ul class="methods" role="list">
             <li class="method">

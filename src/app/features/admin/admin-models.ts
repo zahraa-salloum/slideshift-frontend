@@ -24,7 +24,7 @@ import { parseLimit } from './admin-format';
         </ss-alert>
       }
       <form (submit)="save($event)" novalidate>
-        <section class="panel" aria-labelledby="default-model">
+        <section class="ss-card" aria-labelledby="default-model">
           <h2 id="default-model" class="text-h1">Default model</h2>
           <p class="intro">
             Used for planning, repairs and reading figures, unless a lecturer has their own model in
@@ -44,7 +44,7 @@ import { parseLimit } from './admin-format';
           </div>
         </section>
 
-        <section class="panel" aria-labelledby="image-model">
+        <section class="ss-card" aria-labelledby="image-model">
           <h2 id="image-model" class="text-h1">Model for new AI pictures</h2>
           <p class="intro">Used only when a lecturer presses New picture with AI.</p>
           <div class="choices" role="radiogroup" aria-labelledby="image-model">
@@ -61,7 +61,7 @@ import { parseLimit } from './admin-format';
           </div>
         </section>
 
-        <section class="panel" aria-labelledby="limit">
+        <section class="ss-card" aria-labelledby="limit">
           <h2 id="limit" class="text-h1">Monthly limit</h2>
           <p class="intro">
             Each lecturer can spend up to this much each month. It resets on the 1st. You can raise

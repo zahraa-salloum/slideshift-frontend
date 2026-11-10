@@ -24,31 +24,22 @@
   </nav>
 
   <div class="controls">
-    <label class="sr-only" for="mode-filter">Mode</label>
-    <select
-      id="mode-filter"
-      class="ss-select ss-select--sm"
+    <ss-dropdown
+      label="Mode"
+      size="sm"
+      [options]="modeOptions"
       [disabled]="!hasProjects()"
       [value]="filters().mode ?? ''"
-      (change)="onSelect('mode', $event)"
-    >
-      <option value="">All modes</option>
-      <option value="slides">Slides</option>
-      <option value="lesson">Interactive lecture</option>
-    </select>
-
-    <label class="sr-only" for="sort-filter">Sort by</label>
-    <select
-      id="sort-filter"
-      class="ss-select ss-select--sm"
+      (valueChange)="onSelect('mode', $event)"
+    />
+    <ss-dropdown
+      label="Sort by"
+      size="sm"
+      [options]="sortOptions"
       [disabled]="!hasProjects()"
       [value]="filters().sort"
-      (change)="onSelect('sort', $event)"
-    >
-      <option value="last_edited">Last edited</option>
-      <option value="created">Newest</option>
-      <option value="title">Name</option>
-    </select>
+      (valueChange)="onSelect('sort', $event)"
+    />
 
     <div class="segmented" role="group" aria-label="Layout">
       <button

@@ -181,22 +181,6 @@ a:hover {
   font: 600 14px/1.5 var(--font-sans);
 }
 
-.ss-select {
-  width: 100%;
-  height: 40px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  cursor: pointer;
-}
-
-.ss-select--sm {
-  width: auto;
-  height: 32px;
-  font: 600 12px/1 var(--font-sans);
-}
-
 /* Figma "Menu item": menus open in the CDK overlay (account menu, course switcher,
    card actions). Shared here because overlay content is reused across components. */
 .menu {
@@ -251,8 +235,10 @@ a:hover {
   min-height: 40px;
 }
 
+/* :focus-visible, not :focus: a menu focuses its first item when it opens, and that item
+   must not look hovered after a mouse click. Keyboard users still see where they are. */
 .menu__item:hover,
-.menu__item:focus {
+.menu__item:focus-visible {
   background: var(--color-hover);
   text-decoration: none;
   outline: none;
@@ -300,7 +286,7 @@ a:hover {
 }
 
 .menu__warn:hover,
-.menu__warn:focus {
+.menu__warn:focus-visible {
   background: var(--color-warning-tint);
 }
 
@@ -327,17 +313,17 @@ a:hover {
 }
 
 /* Cards and tables of the account and admin pages (Figma "Card", "Table"). */
-.panel {
+.ss-card {
   padding: var(--space-6);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   background: var(--color-surface);
 }
-.panel--flush {
+.ss-card--flush {
   padding: 0;
   overflow: hidden;
 }
-.panel__head {
+.ss-card__head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -345,11 +331,11 @@ a:hover {
   gap: var(--space-2) var(--space-4);
   margin-bottom: var(--space-4);
 }
-.panel--flush .panel__head {
+.ss-card--flush .ss-card__head {
   margin: 0;
   padding: var(--space-6) var(--space-6) var(--space-4);
 }
-.panel__head p {
+.ss-card__head p {
   font: 400 12px/1.4 var(--font-sans);
   color: var(--color-text-secondary);
 }
@@ -394,4 +380,48 @@ a:hover {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: var(--space-4);
+}
+
+/* The open list of <ss-dropdown> (shared/ui/dropdown). It lives in the overlay container,
+   outside the component, so its styles are global. Built on the course menu above. */
+.ss-dropdown-list {
+  max-width: min(420px, calc(100vw - 32px));
+  max-height: min(320px, 60vh);
+  margin: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.ss-dropdown-list:focus {
+  outline: none;
+}
+/* Items look exactly like the course menu: semibold names, the hover tint on the item the
+   mouse or the arrow keys are on, and the chosen one named in brand colour. */
+.ss-dropdown-option {
+  user-select: none;
+}
+.ss-dropdown-option.cdk-option-active:focus-visible {
+  background: var(--color-hover);
+}
+.ss-dropdown-option--on .menu__label {
+  color: var(--color-brand-primary);
+}
+.ss-dropdown-text {
+  min-width: 0;
+}
+
+/* Browsers paint autofilled inputs light blue, as a square box inside our rounded field.
+   Painting our colour over it with an inset shadow leaves a thin blue ring at the rounded
+   edges after the field loses focus. Instead the browser's colour change is delayed so long
+   that it never shows, and nothing is painted on top. Firefox tints autofill with a filter. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-brand-black);
+  caret-color: var(--color-brand-black);
+  transition:
+    background-color 0s 600000s,
+    color 0s 600000s;
+}
+input:autofill {
+  filter: none;
 }

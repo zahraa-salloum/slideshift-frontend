@@ -8,7 +8,7 @@
 @if (error(); as message) {
   <ss-alert tone="error">{{ message }}</ss-alert>
 } @else if (data(); as d) {
-  <section class="panel" aria-labelledby="this-month">
+  <section class="ss-card" aria-labelledby="this-month">
     <p id="this-month" class="caption">{{ monthName() }}</p>
     <p class="big">
       <span class="big__value">{{ money(d.summary.spent_usd) }}</span>
@@ -34,8 +34,8 @@
     the limit resets. You can still open your projects, edit them by hand and download them.
   </ss-alert>
 
-  <section class="panel" aria-labelledby="per-day">
-    <div class="panel__head">
+  <section class="ss-card" aria-labelledby="per-day">
+    <div class="ss-card__head">
       <h2 id="per-day" class="text-h1">Spend per day</h2>
     </div>
     <ss-day-chart
@@ -46,8 +46,8 @@
     />
   </section>
 
-  <section class="panel panel--flush" aria-labelledby="per-project">
-    <div class="panel__head">
+  <section class="ss-card ss-card--flush" aria-labelledby="per-project">
+    <div class="ss-card__head">
       <h2 id="per-project" class="text-h1">Spend per project</h2>
     </div>
     @if (d.per_project.length) {

@@ -9,44 +9,37 @@
       autocomplete="off"
       placeholder="Search a run ID or project"
       [value]="filters().q ?? ''"
-      (input)="set('q', $event)"
+      (input)="search($event)"
     />
   </div>
-  <label>
-    <span class="sr-only">Result</span>
-    <select class="ss-select ss-select--sm" (change)="set('result', $event)">
-      <option value="" [selected]="!filters().result">All results</option>
-      @for (r of results; track r.value) {
-        <option [value]="r.value" [selected]="filters().result === r.value">{{ r.label }}</option>
-      }
-    </select>
-  </label>
-  <label>
-    <span class="sr-only">Mode</span>
-    <select class="ss-select ss-select--sm" (change)="set('mode', $event)">
-      <option value="" [selected]="!filters().mode">All modes</option>
-      <option value="slides" [selected]="filters().mode === 'slides'">Slides</option>
-      <option value="lesson" [selected]="filters().mode === 'lesson'">Lectures</option>
-    </select>
-  </label>
-  <label>
-    <span class="sr-only">Lecturer</span>
-    <select class="ss-select ss-select--sm" (change)="set('owner', $event)">
-      <option value="" [selected]="!filters().owner">All lecturers</option>
-      @for (o of data()?.lecturers ?? []; track o.id) {
-        <option [value]="o.id" [selected]="filters().owner === o.id">{{ o.label }}</option>
-      }
-    </select>
-  </label>
-  <label>
-    <span class="sr-only">Model</span>
-    <select class="ss-select ss-select--sm" (change)="set('model', $event)">
-      <option value="" [selected]="!filters().model">All models</option>
-      @for (o of data()?.models ?? []; track o.id) {
-        <option [value]="o.id" [selected]="filters().model === o.id">{{ o.label }}</option>
-      }
-    </select>
-  </label>
+  <ss-dropdown
+    label="Result"
+    size="sm"
+    [options]="resultOptions"
+    [value]="filters().result ?? ''"
+    (valueChange)="setValue('result', $event)"
+  />
+  <ss-dropdown
+    label="Mode"
+    size="sm"
+    [options]="modeOptions"
+    [value]="filters().mode ?? ''"
+    (valueChange)="setValue('mode', $event)"
+  />
+  <ss-dropdown
+    label="Lecturer"
+    size="sm"
+    [options]="lecturerOptions()"
+    [value]="filters().owner ?? ''"
+    (valueChange)="setValue('owner', $event)"
+  />
+  <ss-dropdown
+    label="Model"
+    size="sm"
+    [options]="modelOptions()"
+    [value]="filters().model ?? ''"
+    (valueChange)="setValue('model', $event)"
+  />
   <p class="count" role="status">
     @if (data(); as d) {
       {{ d.total }} {{ d.total === 1 ? 'run' : 'runs' }} in {{ monthName() }}
@@ -57,7 +50,7 @@
 @if (error(); as message) {
   <ss-alert tone="error">{{ message }}</ss-alert>
 } @else {
-  <section class="panel panel--flush" aria-label="Runs" [attr.aria-busy]="loading()">
+  <section class="ss-card ss-card--flush" aria-label="Runs" [attr.aria-busy]="loading()">
     @if (data(); as d) {
       @if (d.items.length) {
         <div class="table-scroll">

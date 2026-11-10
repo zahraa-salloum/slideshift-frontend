@@ -20,11 +20,13 @@
       />
       <div>
         <label class="field-label" for="course-term">Term</label>
-        <select id="course-term" class="ss-select" formControlName="term">
-          @for (term of terms; track term) {
-            <option [value]="term">{{ term }}</option>
-          }
-        </select>
+        <ss-dropdown
+          block
+          label="Term"
+          buttonId="course-term"
+          formControlName="term"
+          [options]="termOptions"
+        />
       </div>
     </div>
     <ss-text-field

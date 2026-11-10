@@ -6,7 +6,7 @@
   <ss-alert tone="success" aria-hidden="true">{{ message }}</ss-alert>
 }
 
-<section class="panel panel--flush" aria-label="Lecturers">
+<section class="ss-card ss-card--flush" aria-label="Lecturers">
   @if (users().length) {
     <div class="table-scroll">
       <table class="data-table">
@@ -63,23 +63,15 @@
                 }
               </td>
               <td>
-                <label>
-                  <span class="sr-only">Model for {{ user.full_name }}</span>
-                  <select
-                    class="ss-select ss-select--sm model"
-                    [disabled]="busy() === user.id || !models()"
-                    (change)="setModel(user, $event)"
-                  >
-                    <option value="" [selected]="!user.pipeline_model">
-                      Default ({{ defaultLabel() }})
-                    </option>
-                    @for (model of models()?.models ?? []; track model.id) {
-                      <option [value]="model.id" [selected]="user.pipeline_model === model.id">
-                        {{ model.label }}{{ price(model.id) }}
-                      </option>
-                    }
-                  </select>
-                </label>
+                <ss-dropdown
+                  class="model"
+                  size="sm"
+                  [label]="'Model for ' + user.full_name"
+                  [options]="modelOptions()"
+                  [value]="user.pipeline_model ?? ''"
+                  [disabled]="busy() === user.id || !models()"
+                  (valueChange)="setModel(user, $event)"
+                />
               </td>
               <td>{{ user.role === 'admin' ? 'Admin' : 'Lecturer' }}</td>
             </tr>

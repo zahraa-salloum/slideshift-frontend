@@ -17,6 +17,7 @@ import { WorkspaceStore } from '../../../core/data/workspace.store';
 import { toApiError } from '../../../core/http/api-error';
 import { Alert } from '../../../shared/ui/alert/alert';
 import { Checkbox } from '../../../shared/ui/checkbox/checkbox';
+import { Dropdown, DropdownOption } from '../../../shared/ui/dropdown/dropdown';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { WizardStore } from '../wizard.store';
 
@@ -51,13 +52,16 @@ export function fileProblem(file: File): string | null {
 @Component({
   selector: 'ss-upload-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, Alert, Checkbox, Icon],
+  imports: [FormsModule, Alert, Checkbox, Dropdown, Icon],
   templateUrl: './upload-step.html',
   styleUrls: ['./step.css', './upload-step.css'],
 })
 export class UploadStep {
   protected readonly store = inject(WizardStore);
   protected readonly workspace = inject(WorkspaceStore);
+  protected readonly courseOptions = computed<DropdownOption[]>(() =>
+    (this.workspace.courses() ?? []).map((c) => ({ value: c.id, label: c.code, hint: c.name })),
+  );
   private readonly api = inject(WizardApi);
 
   protected readonly accept = ACCEPT;
@@ -87,8 +91,7 @@ export class UploadStep {
     });
   }
 
-  protected chooseCourse(event: Event): void {
-    const id = (event.target as HTMLSelectElement).value;
+  protected chooseCourse(id: string): void {
     const course = this.workspace.courses()?.find((c) => c.id === id);
     if (course) this.store.applyCourse(course);
   }

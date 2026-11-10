@@ -42,8 +42,8 @@ import { percent } from './admin-format';
         />
       </div>
 
-      <section class="panel" aria-labelledby="spend-day">
-        <div class="panel__head">
+      <section class="ss-card" aria-labelledby="spend-day">
+        <div class="ss-card__head">
           <h2 id="spend-day" class="text-h1">Spend per day</h2>
           <p>Slides and interactive lectures</p>
         </div>
@@ -51,7 +51,7 @@ import { percent } from './admin-format';
       </section>
 
       <div class="pair">
-        <section class="panel" aria-labelledby="money">
+        <section class="ss-card" aria-labelledby="money">
           <h2 id="money" class="text-h1">Where the money goes</h2>
           @for (kind of d.by_kind; track kind.kind) {
             <div class="line">
@@ -66,7 +66,7 @@ import { percent } from './admin-format';
           }
         </section>
 
-        <section class="panel" aria-labelledby="closest">
+        <section class="ss-card" aria-labelledby="closest">
           <h2 id="closest" class="text-h1">Closest to their limit</h2>
           @for (row of d.closest; track row.user_id) {
             <div class="line">

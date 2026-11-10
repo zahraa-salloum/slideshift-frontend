@@ -40,8 +40,8 @@ import { lastSeen, percent } from './admin-format';
         />
       </div>
 
-      <section class="panel panel--flush" aria-labelledby="by-kind">
-        <div class="panel__head"><h2 id="by-kind" class="text-h1">By kind</h2></div>
+      <section class="ss-card ss-card--flush" aria-labelledby="by-kind">
+        <div class="ss-card__head"><h2 id="by-kind" class="text-h1">By kind</h2></div>
         @if (d.kinds.length) {
           <div class="table-scroll">
             <table class="data-table">
@@ -72,8 +72,8 @@ import { lastSeen, percent } from './admin-format';
         }
       </section>
 
-      <section class="panel panel--flush" aria-labelledby="fixes">
-        <div class="panel__head">
+      <section class="ss-card ss-card--flush" aria-labelledby="fixes">
+        <div class="ss-card__head">
           <h2 id="fixes" class="text-h1">Fixes code made on its own</h2>
         </div>
         @if (d.auto_fixes.length) {

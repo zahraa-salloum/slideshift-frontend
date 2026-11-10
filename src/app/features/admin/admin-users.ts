@@ -8,6 +8,7 @@ import { ApiError, toApiError } from '../../core/http/api-error';
 import { AdminUser, AdminUserUpdate, ModelSettings } from '../../core/models/admin.model';
 import { Alert } from '../../shared/ui/alert/alert';
 import { Avatar } from '../../shared/ui/avatar/avatar';
+import { Dropdown, DropdownOption } from '../../shared/ui/dropdown/dropdown';
 import { PromptDialog, PromptDialogData } from '../../shared/ui/dialog/prompt-dialog';
 import { Meter, limitTone } from '../../shared/ui/meter/meter';
 import { formatMoney } from '../../shared/utils/format';
@@ -18,7 +19,7 @@ import { parseLimit } from './admin-format';
 @Component({
   selector: 'ss-admin-users',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Alert, Avatar, Meter],
+  imports: [Alert, Avatar, Dropdown, Meter],
   templateUrl: './admin-users.html',
   styleUrls: ['./admin-page.css', './admin-users.css'],
 })
@@ -40,6 +41,15 @@ export class AdminUsers {
     const m = this.models();
     return m?.models.find((o) => o.id === m.pipeline_model)?.label ?? 'default';
   });
+  /** Prices are USD per million tokens, in and out, as the note under the table says. */
+  protected readonly modelOptions = computed<DropdownOption[]>(() => [
+    { value: '', label: `Default (${this.defaultLabel()})`, hint: 'Follows the Models page' },
+    ...(this.models()?.models ?? []).map((m) => ({
+      value: m.id,
+      label: m.label,
+      hint: this.price(m.id).replace(/^ · /, ''),
+    })),
+  ]);
 
   constructor() {
     this.api.settings().subscribe({ next: (m) => this.models.set(m) });
@@ -91,8 +101,7 @@ export class AdminUsers {
     return ` · $${model.input_price} / $${model.output_price}`;
   }
 
-  protected setModel(user: AdminUser, event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+  protected setModel(user: AdminUser, value: string): void {
     this.save(user, { pipeline_model: value || null }, value ? 'Model changed' : 'Model reset');
   }
 

@@ -17,6 +17,7 @@ import {
 } from '@angular/router';
 import { filter } from 'rxjs';
 
+import { Dropdown, DropdownOption } from '../../shared/ui/dropdown/dropdown';
 import { AdminContext } from './admin-context';
 import { monthLabel } from './admin-format';
 
@@ -32,7 +33,7 @@ const TABS = [
 @Component({
   selector: 'ss-admin-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, Dropdown],
   template: `
     @if (!bare()) {
       <header class="page-header head">
@@ -41,20 +42,14 @@ const TABS = [
           <p>{{ description() }}</p>
         </div>
         @if (monthly()) {
-          <label class="month">
-            <span class="sr-only">Month</span>
-            <select
-              class="ss-select ss-select--sm"
-              [value]="context.month()"
-              (change)="pick($event)"
-            >
-              @for (month of context.months(); track month) {
-                <option [value]="month" [selected]="month === context.month()">
-                  {{ label(month) }}
-                </option>
-              }
-            </select>
-          </label>
+          <ss-dropdown
+            class="month"
+            label="Month"
+            size="sm"
+            [options]="monthOptions()"
+            [value]="context.month()"
+            (valueChange)="context.select($event)"
+          />
         }
       </header>
       <nav class="tabs" aria-label="Admin pages">
@@ -80,8 +75,8 @@ const TABS = [
     .head {
       align-items: flex-start;
     }
-    .month select {
-      min-width: 160px;
+    .month {
+      min-width: 170px;
     }
     .tabs {
       display: flex;
@@ -137,17 +132,18 @@ export class AdminLayout {
       .subscribe(() => this.readChild());
   }
 
-  protected label(month: string): string {
-    return monthLabel(month);
-  }
+  protected readonly monthOptions = computed<DropdownOption[]>(() =>
+    this.context.months().map((month) => ({ value: month, label: monthLabel(month) })),
+  );
 
-  protected pick(event: Event): void {
-    this.context.select((event.target as HTMLSelectElement).value);
-  }
-
+  /**
+   * The data of the open tab. Read from the snapshot tree: while the router is still
+   * creating this layout (a click on a link), the child ActivatedRoute has no snapshot yet,
+   * but the snapshot tree of the navigation is complete.
+   */
   private readChild(): void {
-    let child = this.route.firstChild;
+    let child = this.route.snapshot?.firstChild ?? null;
     while (child?.firstChild) child = child.firstChild;
-    this.data.set(child?.snapshot.data ?? {});
+    this.data.set(child?.data ?? {});
   }
 }
