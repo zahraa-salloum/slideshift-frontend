@@ -6,7 +6,7 @@ Course 503N / 798S Agentic Systems, Fall 2026. Zahraa Salloum and Razan Al Mough
 
 ## Run it
 
-Start the backend first (see `slideshift-backend/README.md`). It listens on port 8000.
+Start the backend and its run worker first (see `slideshift-backend/README.md`). The API listens on port 8000.
 
 ```bash
 npm ci
@@ -63,6 +63,8 @@ src/
       forms/           validators and error messages
       utils/           pure formatting helpers
     features/          one folder per screen, lazy loaded
+      new-project/     the six step wizard: WizardStore holds the choices, one route per step
+      run-progress/    the processing page, polls the run until it ends
 ```
 
 Conventions: every component is standalone and `OnPush`, inputs and outputs use the signal APIs, templates use the built in control flow, and every colour, space and radius comes from `tokens.css`. Component selectors start with `ss`. Buttons are attribute components on native elements (`<button ssButton>`), so keyboard and screen reader behaviour stays native.
@@ -90,4 +92,8 @@ Conventions: every component is standalone and `OnPush`, inputs and outputs use 
 
 ## Built so far
 
-Log in, sign up, forgot password, set a new password, the app shell with course switcher, theme toggle and account menu, Home (with empty state), My projects (status tabs, mode and sort filters, grid and list, paging, rename, delete), Courses, the new course dialog, a course page and search results. Screens designed in Figma but not built yet show a "Coming soon" page so navigation never dead ends: the new project wizard, editors, templates, usage, help, profile and admin.
+Log in, sign up, forgot password, set a new password, the app shell with course switcher, theme toggle and account menu, Home (with empty state), My projects (status tabs, mode and sort filters, grid and list, paging, rename, delete), Courses, the new course dialog, a course page and search results.
+
+The new project wizard: mode, upload (drag and drop, progress, permission to send the deck), slide selection with the reader's warnings, look (colours from the slides, the course, a palette or custom, checked for readability before Continue), AI options for Slides and for Interactive lectures, review with the expected cost, then the processing page with live progress per slide and a way to stop the run. The wizard survives a reload (sessionStorage) and a step opens only when the steps before it are complete.
+
+Screens designed in Figma but not built yet show a "Coming soon" page so navigation never dead ends: the editors, templates, usage, help, profile and admin.

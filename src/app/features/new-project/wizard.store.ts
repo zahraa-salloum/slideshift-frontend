@@ -1,0 +1,260 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+
+import { Course } from '../../core/models/course.model';
+import { ProjectMode } from '../../core/models/project.model';
+import {
+  Deck,
+  LessonAiSettings,
+  LookSettings,
+  ProjectCreate,
+  SlidesAiSettings,
+} from '../../core/models/wizard.model';
+
+export type StepId = 'mode' | 'upload' | 'slides' | 'look' | 'ai' | 'review';
+
+export interface Step {
+  id: StepId;
+  label: string;
+}
+
+export const STEPS: Step[] = [
+  { id: 'mode', label: 'Mode' },
+  { id: 'upload', label: 'Upload' },
+  { id: 'slides', label: 'Slides' },
+  { id: 'look', label: 'Look' },
+  { id: 'ai', label: 'AI options' },
+  { id: 'review', label: 'Review' },
+];
+
+/** What worked best in the lab runs. "Use recommended settings" restores these. */
+export const RECOMMENDED_SLIDES_AI: SlidesAiSettings = {
+  change_level: 'light',
+  layouts: ['title', 'bullets', 'steps', 'two_column', 'table', 'callout'],
+  figure_mode: 'keep',
+};
+
+export const RECOMMENDED_LESSON_AI: LessonAiSettings = {
+  structure: 'free',
+  page_style: 'scroll',
+  components: [
+    'text',
+    'key_points',
+    'reveal',
+    'cards',
+    'flip_cards',
+    'tabs',
+    'steps',
+    'compare',
+    'table',
+    'quote',
+    'callout',
+    'figure',
+  ],
+  ai_explanations: false,
+  figure_mode: 'keep',
+  diagram_kinds: ['bar_chart', 'line_chart', 'equation', 'flow'],
+  unverified: 'keep_original',
+  show_original_button: true,
+};
+
+const BRAND_COLORS = ['#0b6e85', '#4f9eaf', '#000000', '#ffffff'];
+const STORAGE_KEY = 'ss_new_project';
+
+interface Saved {
+  mode: ProjectMode;
+  courseId: string | null;
+  title: string;
+  consent: boolean;
+  deck: Deck | null;
+  selected: number[];
+  look: LookSettings;
+  slidesAi: SlidesAiSettings;
+  lessonAi: LessonAiSettings;
+  saveAsDefault: boolean;
+}
+
+/**
+ * The choices of the six wizard steps. Provided by the wizard route, so it lives exactly
+ * as long as the wizard. Kept in sessionStorage so a reload does not lose an uploaded
+ * deck; cleared when the project is created or the wizard is cancelled.
+ */
+@Injectable()
+export class WizardStore {
+  private readonly storage = inject(DOCUMENT).defaultView?.sessionStorage ?? null;
+
+  readonly mode = signal<ProjectMode>('slides');
+  readonly courseId = signal<string | null>(null);
+  readonly title = signal('');
+  readonly consent = signal(false);
+  readonly deck = signal<Deck | null>(null);
+  readonly selected = signal<ReadonlySet<number>>(new Set());
+  readonly look = signal<LookSettings>({
+    slides_look: 'classic',
+    lesson_template: 'classic',
+    color_source: 'slides',
+    colors: BRAND_COLORS,
+    font: 'Inter',
+  });
+  readonly slidesAi = signal<SlidesAiSettings>(RECOMMENDED_SLIDES_AI);
+  readonly lessonAi = signal<LessonAiSettings>(RECOMMENDED_LESSON_AI);
+  readonly saveAsDefault = signal(false);
+  /** Set by the Look step from the readability check. Null while it is not known yet. */
+  readonly colorsReadable = signal<boolean | null>(null);
+
+  readonly selectedCount = computed(() => this.selected().size);
+  readonly figureCount = computed(() =>
+    (this.deck()?.slides ?? [])
+      .filter((s) => this.selected().has(s.number))
+      .reduce((sum, s) => sum + s.figures, 0),
+  );
+  readonly modeLabel = computed(() =>
+    this.mode() === 'slides' ? 'Slides' : 'Interactive lecture',
+  );
+
+  /** The first step that still misses something, or null when everything is filled in. */
+  readonly firstIncomplete = computed<StepId | null>(() => {
+    if (!this.courseId() || !this.title().trim() || !this.deck() || !this.consent()) {
+      return 'upload';
+    }
+    if (this.selectedCount() === 0) return 'slides';
+    if (this.look().colors.length !== 4 || this.colorsReadable() === false) return 'look';
+    return null;
+  });
+
+  constructor() {
+    this.restore();
+  }
+
+  /** Called when the lecturer picks a course: its defaults fill the next steps. */
+  applyCourse(course: Course): void {
+    this.courseId.set(course.id);
+    const d = course.defaults;
+    this.look.update((look) => ({
+      ...look,
+      slides_look: d.slides_look,
+      lesson_template: d.lesson_template,
+      font: d.font,
+      colors: look.color_source === 'course' ? course.colors : look.colors,
+    }));
+    this.slidesAi.update((ai) => ({
+      ...ai,
+      change_level: d.slides_change_level,
+      figure_mode: d.figure_mode,
+      layouts: withQuiz(ai.layouts, d.include_quiz),
+    }));
+    this.lessonAi.update((ai) => ({
+      ...ai,
+      structure: d.keep_slide_structure ? 'keep' : 'free',
+      page_style: d.lesson_page_style,
+      figure_mode: d.figure_mode,
+      components: withQuiz(ai.components, d.include_quiz),
+    }));
+    this.save();
+  }
+
+  setDeck(deck: Deck | null): void {
+    this.deck.set(deck);
+    this.selected.set(new Set(deck?.slides.map((s) => s.number) ?? []));
+    if (deck && this.look().color_source === 'slides' && deck.suggested_colors.length === 4) {
+      this.look.update((look) => ({ ...look, colors: deck.suggested_colors }));
+    }
+    if (deck && !this.title().trim()) this.title.set(titleFromFile(deck.original_name));
+    this.save();
+  }
+
+  toggleSlide(number: number, on: boolean): void {
+    this.selected.update((set) => {
+      const next = new Set(set);
+      if (on) next.add(number);
+      else next.delete(number);
+      return next;
+    });
+    this.save();
+  }
+
+  selectAll(on: boolean): void {
+    this.selected.set(new Set(on ? (this.deck()?.slides.map((s) => s.number) ?? []) : []));
+    this.save();
+  }
+
+  request(): ProjectCreate {
+    const deck = this.deck();
+    const courseId = this.courseId();
+    if (!deck || !courseId) throw new Error('The wizard is not complete.');
+    return {
+      course_id: courseId,
+      deck_id: deck.id,
+      title: this.title().trim(),
+      mode: this.mode(),
+      slides: [...this.selected()].sort((a, b) => a - b),
+      look: this.look(),
+      slides_ai: this.slidesAi(),
+      lesson_ai: this.lessonAi(),
+      save_as_course_default: this.saveAsDefault(),
+    };
+  }
+
+  save(): void {
+    const saved: Saved = {
+      mode: this.mode(),
+      courseId: this.courseId(),
+      title: this.title(),
+      consent: this.consent(),
+      deck: this.deck(),
+      selected: [...this.selected()],
+      look: this.look(),
+      slidesAi: this.slidesAi(),
+      lessonAi: this.lessonAi(),
+      saveAsDefault: this.saveAsDefault(),
+    };
+    try {
+      this.storage?.setItem(STORAGE_KEY, JSON.stringify(saved));
+    } catch {
+      /* storage blocked: the wizard still works, it just does not survive a reload */
+    }
+  }
+
+  clear(): void {
+    try {
+      this.storage?.removeItem(STORAGE_KEY);
+    } catch {
+      /* nothing to clear */
+    }
+  }
+
+  private restore(): void {
+    let saved: Partial<Saved> | null;
+    try {
+      saved = JSON.parse(this.storage?.getItem(STORAGE_KEY) ?? 'null') as Partial<Saved> | null;
+    } catch {
+      return; // damaged saved state: start fresh
+    }
+    if (!saved) return;
+    if (saved.mode === 'slides' || saved.mode === 'lesson') this.mode.set(saved.mode);
+    if (typeof saved.courseId === 'string') this.courseId.set(saved.courseId);
+    if (typeof saved.title === 'string') this.title.set(saved.title);
+    this.consent.set(saved.consent === true);
+    if (saved.deck) this.deck.set(saved.deck);
+    if (Array.isArray(saved.selected)) this.selected.set(new Set(saved.selected));
+    if (saved.look) this.look.set({ ...this.look(), ...saved.look });
+    if (saved.slidesAi) this.slidesAi.set({ ...this.slidesAi(), ...saved.slidesAi });
+    if (saved.lessonAi) this.lessonAi.set({ ...this.lessonAi(), ...saved.lessonAi });
+    this.saveAsDefault.set(saved.saveAsDefault === true);
+  }
+}
+
+function withQuiz<T extends string>(items: T[], quiz: boolean): T[] {
+  const without = items.filter((item) => item !== 'quiz');
+  return quiz ? [...without, 'quiz' as T] : without;
+}
+
+/** "ch01_intro-to-algorithms.pptx" becomes "Ch01 intro to algorithms". */
+export function titleFromFile(name: string): string {
+  const base = name
+    .replace(/\.[^.]+$/, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return (base.charAt(0).toUpperCase() + base.slice(1)).slice(0, 200) || 'New project';
+}

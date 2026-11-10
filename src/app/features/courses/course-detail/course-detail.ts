@@ -28,7 +28,7 @@ import { ProjectActions } from '../../projects/project-actions.service';
 
 const LOOK = { classic: 'Classic look', modern: 'Modern look', minimal: 'Minimal look' };
 const TEMPLATE = { classic: 'Classic template', cards: 'Cards template', story: 'Story template' };
-const CHANGE = { light: 'Light changes', balanced: 'Balanced changes', bold: 'Bold changes' };
+const CHANGE = { faithful: 'Faithful', light: 'Light changes', rich: 'Rich changes' };
 
 /** Figma "Course · CMPS 200": the course defaults and its projects. */
 @Component({

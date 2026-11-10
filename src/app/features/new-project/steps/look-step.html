@@ -1,0 +1,215 @@
+<div class="intro">
+  <h1 class="text-h1">Choose the look</h1>
+  <p>
+    Pick a {{ store.mode() === 'slides' ? 'slide look' : 'template' }}, then the colours and the
+    font. The preview updates as you choose.
+  </p>
+</div>
+
+<div class="with-aside">
+  <div>
+    @if (store.mode() === 'slides') {
+      <fieldset class="group">
+        <legend>Slide look</legend>
+        <p class="hint">Every slide uses the same look.</p>
+        <div class="looks">
+          @for (look of looks; track look.value) {
+            <label class="look" [class.look--on]="store.look().slides_look === look.value">
+              <input
+                type="radio"
+                name="slides-look"
+                class="sr-only"
+                [checked]="store.look().slides_look === look.value"
+                (change)="setLook(look.value)"
+              />
+              <span
+                class="look__thumb"
+                [class]="'look__thumb look__thumb--' + look.value"
+                aria-hidden="true"
+              >
+                <i></i><i class="line"></i><i class="line short"></i>
+              </span>
+              <span class="look__name">{{ look.label }}</span>
+            </label>
+          }
+        </div>
+        <p class="later">
+          Use your own PowerPoint template <span class="later__tag">Coming later</span>
+        </p>
+      </fieldset>
+    } @else {
+      <fieldset class="group">
+        <legend>Lesson template</legend>
+        <p class="hint">How the page is laid out. Students can use every template on a phone.</p>
+        <div class="stack">
+          @for (template of templates; track template.value) {
+            <ss-choice-card
+              name="lesson-template"
+              [value]="template.value"
+              [title]="template.label"
+              [description]="template.text"
+              [checked]="store.look().lesson_template === template.value"
+              (picked)="setTemplate($event)"
+            />
+          }
+        </div>
+      </fieldset>
+    }
+
+    <fieldset class="group">
+      <legend>Colours</legend>
+      <p class="hint">
+        Your {{ store.mode() === 'slides' ? 'slides' : 'lecture' }} may only use these four colours.
+        Text, numbers and footers are checked against them.
+      </p>
+      <div class="stack">
+        @if (store.deck()?.suggested_colors?.length === 4) {
+          <ss-choice-card
+            name="color-source"
+            value="slides"
+            title="From your slides (suggested)"
+            description="Guessed from the slide images. It can be a shade off, so check the main colour."
+            [checked]="store.look().color_source === 'slides'"
+            (picked)="setSource($event)"
+          />
+        }
+        @if (course(); as c) {
+          <ss-choice-card
+            name="color-source"
+            value="course"
+            [title]="'Colours of ' + c.code"
+            description="The colours saved for this course."
+            [checked]="store.look().color_source === 'course'"
+            (picked)="setSource($event)"
+          />
+        }
+        <ss-choice-card
+          name="color-source"
+          value="palette"
+          title="A ready made palette"
+          description="Only palettes that pass the readability check are listed."
+          [checked]="store.look().color_source === 'palette'"
+          (picked)="setSource($event)"
+        >
+          @if (store.look().color_source === 'palette') {
+            <span class="palettes" role="group" aria-label="Palettes">
+              @for (palette of palettes(); track palette.name) {
+                <button
+                  type="button"
+                  class="palette lecturer-content"
+                  [attr.aria-pressed]="samePalette(palette.colors)"
+                  [attr.aria-label]="palette.name"
+                  [title]="palette.name"
+                  (click)="usePalette(palette.colors)"
+                >
+                  @for (color of palette.colors; track $index) {
+                    <span [style.background]="color"></span>
+                  }
+                </button>
+              }
+            </span>
+          }
+        </ss-choice-card>
+        <ss-choice-card
+          name="color-source"
+          value="custom"
+          title="Custom colours"
+          description="Type your own four colours. We check that text stays readable."
+          [checked]="store.look().color_source === 'custom'"
+          (picked)="setSource($event)"
+        >
+          @if (store.look().color_source === 'custom') {
+            <span class="custom">
+              @for (role of roles; track role; let i = $index) {
+                <label class="custom__field">
+                  <span>{{ role }}</span>
+                  <input
+                    type="text"
+                    maxlength="7"
+                    spellcheck="false"
+                    [value]="custom()[i]"
+                    [attr.aria-label]="role + ' colour'"
+                    (input)="setCustom(i, $event)"
+                  />
+                </label>
+              }
+            </span>
+          }
+        </ss-choice-card>
+      </div>
+
+      <div class="chosen lecturer-content">
+        @for (role of roles; track role; let i = $index) {
+          <span class="chip">
+            <span class="chip__swatch" [style.background]="colors()[i]"></span>
+            <span
+              ><strong>{{ role }}</strong
+              ><span class="chip__hex">{{ colors()[i] }}</span></span
+            >
+          </span>
+        }
+      </div>
+      @if (check(); as result) {
+        @if (result.readable) {
+          <p class="readable readable--ok" role="status">
+            <ss-icon name="check-circle" [size]="16" /> Text is easy to read on every colour pair
+          </p>
+        } @else {
+          <div class="readable readable--bad" role="alert">
+            <ss-icon name="alert" [size]="16" />
+            <span>Some text would be hard to read: {{ result.problems.join('; ') }}</span>
+          </div>
+        }
+      }
+    </fieldset>
+
+    <fieldset class="group">
+      <legend>Font</legend>
+      <p class="hint">
+        Used for titles and text on every {{ store.mode() === 'slides' ? 'slide' : 'screen' }}.
+      </p>
+      <div class="fonts">
+        @for (font of fonts; track font) {
+          <label class="font" [class.font--on]="store.look().font === font">
+            <input
+              type="radio"
+              name="font"
+              class="sr-only"
+              [checked]="store.look().font === font"
+              (change)="setFont(font)"
+            />
+            <span class="font__sample" [style.font-family]="font + ', serif'" aria-hidden="true"
+              >Aa</span
+            >
+            <span class="font__name">{{ font }}</span>
+          </label>
+        }
+      </div>
+    </fieldset>
+  </div>
+
+  <aside class="aside" aria-label="Example">
+    <h2>Example {{ store.mode() === 'slides' ? 'slide' : 'screen' }}</h2>
+    <div
+      class="preview lecturer-content"
+      [style.--p-main]="colors()[0]"
+      [style.--p-second]="colors()[1]"
+      [style.--p-text]="colors()[2]"
+      [style.--p-bg]="colors()[3]"
+      [style.font-family]="store.look().font + ', sans-serif'"
+      [class]="'preview lecturer-content preview--' + store.look().slides_look"
+    >
+      <p class="preview__title">A four step process</p>
+      <ol class="preview__steps">
+        <li>Read the problem</li>
+        <li>Plan the steps</li>
+        <li>Carry out the plan</li>
+        <li>Check the result</li>
+      </ol>
+    </div>
+    <p class="note">
+      Example content. Your own
+      {{ store.mode() === 'slides' ? 'slides appear' : 'lecture appears' }} after you start.
+    </p>
+  </aside>
+</div>

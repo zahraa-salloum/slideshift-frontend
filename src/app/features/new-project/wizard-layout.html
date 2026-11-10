@@ -1,0 +1,67 @@
+<a class="skip-link" href="#main-content">Skip to step</a>
+<header class="top">
+  <a routerLink="/" class="top__logo" aria-label="SlideShift home"
+    ><ss-logo [decorative]="true"
+  /></a>
+  <p class="top__title">{{ heading() }}</p>
+  <button ssButton variant="ghost" size="sm" type="button" (click)="cancel()">Cancel</button>
+</header>
+
+<nav class="stepper" aria-label="Steps">
+  <ol role="list">
+    @for (step of steps; track step.id; let i = $index) {
+      <li
+        [class]="'step step--' + stepState(i)"
+        [attr.aria-current]="stepState(i) === 'current' ? 'step' : null"
+      >
+        <span class="step__mark" aria-hidden="true">
+          @if (stepState(i) === 'done') {
+            <ss-icon name="check-circle" [size]="16" />
+          } @else {
+            {{ i + 1 }}
+          }
+        </span>
+        <span class="step__label">{{ step.label }}</span>
+        @if (stepState(i) === 'done') {
+          <span class="sr-only">(done)</span>
+        }
+      </li>
+    }
+  </ol>
+</nav>
+
+<main id="main-content" class="body" tabindex="-1">
+  <router-outlet />
+</main>
+
+<footer class="footer">
+  <div class="footer__inner">
+    @if (index() > 0) {
+      <button ssButton variant="ghost" type="button" (click)="back()">
+        <ss-icon name="arrow-left" [size]="20" /> Back
+      </button>
+    } @else {
+      <span></span>
+    }
+    <p class="footer__count" aria-live="polite">Step {{ index() + 1 }} of {{ steps.length }}</p>
+    @if (current() === 'review') {
+      <button
+        ssButton
+        variant="primary"
+        type="button"
+        [disabled]="starting()"
+        [attr.aria-busy]="starting()"
+        (click)="start()"
+      >
+        {{ starting() ? 'Starting…' : startLabel() }}
+      </button>
+    } @else {
+      <button ssButton variant="primary" type="button" [disabled]="!canContinue()" (click)="next()">
+        Continue
+      </button>
+    }
+  </div>
+  @if (error(); as message) {
+    <ss-alert tone="error" class="footer__error">{{ message }}</ss-alert>
+  }
+</footer>

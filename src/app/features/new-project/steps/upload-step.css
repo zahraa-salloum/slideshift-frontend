@@ -1,0 +1,123 @@
+.field {
+  margin-bottom: var(--space-6);
+}
+
+.hint {
+  margin-top: var(--space-1);
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--color-text-secondary);
+}
+
+.select {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.select ss-icon {
+  position: absolute;
+  left: var(--space-3);
+  color: var(--color-brand-primary);
+  pointer-events: none;
+}
+
+.select select {
+  padding-left: 40px;
+}
+
+.text-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.text-input:focus {
+  border-color: var(--color-brand-primary);
+  box-shadow: 0 0 0 1px var(--color-brand-primary);
+  outline: none;
+}
+
+.drop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 72px;
+  padding: var(--space-4);
+  border: 1px dashed var(--color-brand-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.drop:hover,
+.drop--over,
+.drop--done {
+  background: var(--color-info-tint);
+}
+
+.drop:focus-within {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.drop__file {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-brand-primary);
+  flex-shrink: 0;
+}
+
+.drop__text {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+}
+
+.drop__text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drop__meta {
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--color-success);
+}
+
+.drop__replace {
+  font: 600 12px/1.4 var(--font-sans);
+  color: var(--color-brand-primary);
+  cursor: pointer;
+}
+
+.drop__replace:focus-within {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.bar__fill {
+  display: block;
+  height: 100%;
+  background: var(--color-brand-primary);
+  transition: width var(--motion-medium);
+}
+
+.consent__hint {
+  margin-left: 32px;
+}

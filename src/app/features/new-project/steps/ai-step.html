@@ -1,0 +1,249 @@
+<div class="intro">
+  <h1 class="text-h1">What may the AI do?</h1>
+  <p>
+    Choose how far your {{ store.mode() === 'slides' ? 'slides' : 'lecture' }} may change. You
+    approve every change in the editor.
+  </p>
+</div>
+
+<div class="with-aside">
+  <div>
+    @if (store.mode() === 'slides') {
+      <fieldset class="group">
+        <legend>How much may change</legend>
+        <p class="hint">The words and numbers always come from your slides.</p>
+        <div class="stack">
+          @for (level of levels; track level.value) {
+            <ss-choice-card
+              name="change-level"
+              [value]="level.value"
+              [title]="level.label"
+              [description]="level.text"
+              [checked]="store.slidesAi().change_level === level.value"
+              (picked)="setLevel($event)"
+            />
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Layouts the AI may use</legend>
+        <p class="hint">Untick a layout to never use it. Fewer layouts give a more uniform deck.</p>
+        <div class="checks">
+          @for (layout of layouts; track layout.value) {
+            <label class="check">
+              <input
+                type="checkbox"
+                [checked]="store.slidesAi().layouts.includes(layout.value)"
+                [disabled]="
+                  store.slidesAi().layouts.length === 1 &&
+                  store.slidesAi().layouts.includes(layout.value)
+                "
+                (change)="setLayout(layout.value, $event)"
+              />
+              {{ layout.label }}
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Figures</legend>
+        <p class="hint">Pictures, charts and diagrams from your slides.</p>
+        <div class="stack">
+          <ss-choice-card
+            name="slides-figures"
+            value="keep"
+            title="Keep them as pictures"
+            description="They look exactly as on your slides. No extra cost."
+            [checked]="store.slidesAi().figure_mode === 'keep'"
+            (picked)="setSlidesFigures($event)"
+          />
+          <ss-choice-card
+            name="slides-figures"
+            value="rebuild"
+            title="Rebuild them as diagrams"
+            description="Charts, equations and flows are drawn again in your colours. One extra model call per figure."
+            [checked]="store.slidesAi().figure_mode === 'rebuild'"
+            (picked)="setSlidesFigures($event)"
+          />
+        </div>
+      </fieldset>
+    } @else {
+      <fieldset class="group">
+        <legend>Slide structure</legend>
+        <p class="hint">How closely the lecture follows your deck.</p>
+        <div class="stack">
+          <ss-choice-card
+            name="structure"
+            value="free"
+            title="Let the AI regroup the slides (recommended)"
+            description="Slides can be merged or split into screens, so the lecture flows. Every slide still appears."
+            [checked]="store.lessonAi().structure === 'free'"
+            (picked)="setStructure($event)"
+          />
+          <ss-choice-card
+            name="structure"
+            value="keep"
+            title="Keep the original slides"
+            description="One screen for each slide, in the same order, with only its own content."
+            [checked]="store.lessonAi().structure === 'keep'"
+            (picked)="setStructure($event)"
+          />
+        </div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Components the AI may use</legend>
+        <p class="hint">Ticking allows a component. The AI still picks what fits each part.</p>
+        <div class="checks">
+          @for (component of components; track component.value) {
+            <label class="check">
+              <input
+                type="checkbox"
+                [checked]="store.lessonAi().components.includes(component.value)"
+                [disabled]="
+                  store.lessonAi().components.length === 1 &&
+                  store.lessonAi().components.includes(component.value)
+                "
+                (change)="setComponent(component.value, $event)"
+              />
+              {{ component.label }}
+            </label>
+          }
+        </div>
+        <p class="footnote">
+          A quiz adds new questions. They are labelled "AI added" and wait for your approval.
+        </p>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>AI written text</legend>
+        <label class="check check--described">
+          <input
+            type="checkbox"
+            [checked]="store.lessonAi().ai_explanations"
+            (change)="setExplanations($event)"
+          />
+          <span>
+            Allow AI written explanations
+            <small
+              >Flip card definitions and short notes. Labelled "AI added" on the page and listed for
+              your approval.</small
+            >
+          </span>
+        </label>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Figures</legend>
+        <p class="hint">Pictures, charts and diagrams from your slides.</p>
+        <div class="stack">
+          <ss-choice-card
+            name="lesson-figures"
+            value="keep"
+            title="Keep them as pictures"
+            description="They look exactly as on your slides. No extra cost."
+            [checked]="store.lessonAi().figure_mode === 'keep'"
+            (picked)="setLessonFigures($event)"
+          />
+          <ss-choice-card
+            name="lesson-figures"
+            value="rebuild"
+            title="Rebuild them as diagrams"
+            description="Charts, equations and flows are drawn again in your colours. One extra model call per figure."
+            [checked]="store.lessonAi().figure_mode === 'rebuild'"
+            (picked)="setLessonFigures($event)"
+          />
+        </div>
+        @if (store.lessonAi().figure_mode === 'rebuild') {
+          <div class="nested">
+            <fieldset class="group">
+              <legend class="sr-only">Diagram types to rebuild</legend>
+              <h3 aria-hidden="true">Diagram types to rebuild</h3>
+              <div class="checks">
+                @for (kind of diagrams; track kind.value) {
+                  <label class="check">
+                    <input
+                      type="checkbox"
+                      [checked]="store.lessonAi().diagram_kinds.includes(kind.value)"
+                      (change)="setDiagram(kind.value, $event)"
+                    />
+                    {{ kind.label }}
+                  </label>
+                }
+              </div>
+            </fieldset>
+            <fieldset class="group">
+              <legend class="sr-only">Pictures with no text inside cannot be checked</legend>
+              <h3 aria-hidden="true">Pictures with no text inside cannot be checked</h3>
+              <div class="stack">
+                <ss-choice-card
+                  name="unverified"
+                  value="keep_original"
+                  title="Keep the original picture"
+                  description="Safest. Nothing unchecked reaches the page."
+                  [checked]="store.lessonAi().unverified === 'keep_original'"
+                  (picked)="setUnverified($event)"
+                />
+                <ss-choice-card
+                  name="unverified"
+                  value="show_with_warning"
+                  title="Show the diagram with a warning"
+                  description="You compare it with the original in the editor."
+                  [checked]="store.lessonAi().unverified === 'show_with_warning'"
+                  (picked)="setUnverified($event)"
+                />
+              </div>
+            </fieldset>
+            <label class="check check--described">
+              <input
+                type="checkbox"
+                [checked]="store.lessonAi().show_original_button"
+                (change)="setShowOriginal($event)"
+              />
+              <span>
+                Show original button on the page
+                <small>Students can compare each diagram with the picture from the slide.</small>
+              </span>
+            </label>
+          </div>
+        }
+      </fieldset>
+    }
+  </div>
+
+  <aside class="aside" aria-labelledby="next-title">
+    <h2 id="next-title">What happens next</h2>
+    @if (store.mode() === 'slides') {
+      <ol>
+        <li>
+          The model reads your {{ store.selectedCount() }} slides and picks a layout for each one.
+        </li>
+        <li>
+          Code builds every slide in your look and colours, then checks it: colours, lost or added
+          text, footers and layout.
+        </li>
+        <li>You review each slide in the editor and download it as PDF or PowerPoint.</li>
+      </ol>
+    } @else {
+      <ol>
+        <li>
+          The model reads your {{ store.selectedCount() }} slides and plans the lecture: which
+          component shows each part best.
+        </li>
+        <li>
+          Code builds the page from your template, then checks it at phone, tablet and desktop
+          width.
+        </li>
+        <li>
+          You review each screen in the editor, approve any AI written text, and download the HTML.
+        </li>
+      </ol>
+    }
+    <p class="note">Not sure? The recommended settings are what worked best in our tests.</p>
+    <button ssButton size="sm" type="button" (click)="recommended()">
+      Use recommended settings
+    </button>
+  </aside>
+</div>

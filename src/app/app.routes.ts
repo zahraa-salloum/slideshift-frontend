@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { authGuard, guestGuard } from './core/auth/auth.guards';
 import { SeoData } from './core/seo/seo.service';
+import { WizardStore } from './features/new-project/wizard.store';
 
 const PUBLIC_DESCRIPTION =
   'SlideShift turns old lecture slides into clean slides and interactive lectures that work on phones. You approve every change before it is shared.';
@@ -21,6 +22,21 @@ const soon = (path: string, title: string, summary: string, icon: string) => ({
 });
 
 export const routes: Routes = [
+  // Full screen flows without the sidebar, as in the Figma design.
+  {
+    path: 'projects/new',
+    canActivate: [authGuard],
+    providers: [WizardStore],
+    loadComponent: () => import('./features/new-project/wizard-layout').then((m) => m.WizardLayout),
+    loadChildren: () => import('./features/new-project/wizard.routes').then((m) => m.WIZARD_ROUTES),
+  },
+  {
+    path: 'projects/:id/progress',
+    title: 'Building',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/run-progress/run-progress').then((m) => m.RunProgress),
+    data: appPage,
+  },
   // The app shell comes first: its children include '' (Home). Listed after the auth
   // layout, the empty path would match the auth layout with an empty outlet.
   {
@@ -35,12 +51,6 @@ export const routes: Routes = [
         loadComponent: () => import('./features/home/home').then((m) => m.Home),
         data: appPage,
       },
-      soon(
-        'projects/new',
-        'New project',
-        'Upload a deck and choose what to make from it.',
-        'upload',
-      ),
       {
         path: 'projects',
         title: 'My projects',

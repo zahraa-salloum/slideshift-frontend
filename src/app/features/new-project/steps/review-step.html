@@ -1,0 +1,65 @@
+<div class="intro">
+  <h1 class="text-h1">Review and start</h1>
+  <p>Check your choices. You can still change anything before you start.</p>
+</div>
+
+<div class="with-aside">
+  <div>
+    <dl class="summary">
+      @for (row of rows(); track row.label) {
+        <div class="summary__row">
+          <dt>{{ row.label }}</dt>
+          <dd>{{ row.value }}</dd>
+          <dd class="summary__change">
+            <a [routerLink]="['..', row.step]"
+              >Change<span class="sr-only"> {{ row.label }}</span></a
+            >
+          </dd>
+        </div>
+      }
+    </dl>
+
+    @if (course(); as c) {
+      <label class="default">
+        <input type="checkbox" [checked]="store.saveAsDefault()" (change)="setDefault($event)" />
+        <span>
+          Use these settings as the default for {{ c.code }}
+          <small>New projects in this course will start with the same look and AI options.</small>
+        </span>
+      </label>
+    }
+  </div>
+
+  <aside class="aside" aria-labelledby="sent-title">
+    <h2 id="sent-title">What will be sent</h2>
+    @if (estimate(); as e) {
+      <ul class="sent">
+        <li>
+          {{ store.selectedCount() }} slides, {{ e.slides_per_call }} per call: {{ e.calls }} model
+          {{ e.calls === 1 ? 'call' : 'calls' }}
+        </li>
+        <li>Up to {{ e.max_repairs_per_call }} repair for each call that fails a check</li>
+        @if (e.extra_figure_calls) {
+          <li>
+            {{ e.extra_figure_calls }} extra {{ e.extra_figure_calls === 1 ? 'call' : 'calls' }} to
+            rebuild figures
+          </li>
+        } @else {
+          <li>Figures stay as pictures, so no extra calls</li>
+        }
+        <li>Speaker notes are never sent</li>
+      </ul>
+      <div class="cost">
+        <p class="cost__label">Expected cost</p>
+        <p class="cost__value">{{ cost() }}</p>
+        <p class="cost__note">Based on the model's prices and the token use of our test runs.</p>
+      </div>
+    } @else {
+      <p class="note">Working out the cost…</p>
+    }
+    <p class="note">Time: usually a few minutes. Long decks and rebuilt figures take longer.</p>
+    <p class="note">
+      Your slides are sent to the AI model. You can leave the next page while it works.
+    </p>
+  </aside>
+</div>

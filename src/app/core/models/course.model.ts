@@ -2,7 +2,7 @@ export type SlidesLook = 'classic' | 'modern' | 'minimal';
 export type LessonTemplate = 'classic' | 'cards' | 'story';
 export type PageStyle = 'scroll' | 'slides';
 export type FigureMode = 'keep' | 'rebuild';
-export type ChangeLevel = 'light' | 'balanced' | 'bold';
+export type ChangeLevel = 'faithful' | 'light' | 'rich';
 export type CourseFont = 'Inter' | 'Plus Jakarta Sans' | 'Source Serif 4';
 
 export interface CourseDefaults {

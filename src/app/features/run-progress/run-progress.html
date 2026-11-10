@@ -1,0 +1,107 @@
+<a class="skip-link" href="#main-content">Skip to progress</a>
+<header class="top">
+  <a routerLink="/" class="top__logo" aria-label="SlideShift home"
+    ><ss-logo [decorative]="true"
+  /></a>
+  <p class="top__title">{{ project()?.title ?? '' }}</p>
+  <a class="top__home" routerLink="/">Go to Home</a>
+</header>
+
+<main id="main-content" class="body" tabindex="-1">
+  <h1 class="text-h1">{{ heading() }}</h1>
+  @if (finished()) {
+    @if (run()?.status === 'done') {
+      <p class="lead">
+        Every slide was built and checked. Open the project to review and approve the changes.
+      </p>
+    } @else if (run()?.error) {
+      <p class="lead">{{ run()?.error }}</p>
+    }
+  } @else {
+    <p class="lead">
+      You can leave this page. We keep working and the project shows when it is ready to review.
+    </p>
+  }
+
+  @if (error(); as message) {
+    <ss-alert tone="error" class="spaced">{{ message }}</ss-alert>
+  }
+
+  @if (run(); as r) {
+    <div
+      class="bar"
+      role="progressbar"
+      aria-label="Progress"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-valuenow]="percent()"
+    >
+      <span
+        class="bar__fill"
+        [class.bar__fill--bad]="r.status === 'failed'"
+        [style.width.%]="percent()"
+      ></span>
+    </div>
+    <div class="bar__meta">
+      <span class="bar__percent" aria-live="polite">{{ percent() }}% done</span>
+      <span>{{ meta() }}</span>
+    </div>
+
+    <ol class="phases" role="list">
+      @for (phase of phases(); track phase.title) {
+        <li [class]="'phase phase--' + phase.state">
+          <span class="phase__mark" aria-hidden="true">
+            @if (phase.state === 'done') {
+              <ss-icon name="check-circle" [size]="20" />
+            } @else if (phase.state === 'working') {
+              <ss-icon name="loader" [size]="20" />
+            }
+          </span>
+          <span>
+            <span class="phase__title"
+              >{{ phase.title }}<span class="sr-only"> ({{ phase.state }})</span></span
+            >
+            <span class="phase__detail">{{ phase.detail }}</span>
+          </span>
+        </li>
+      }
+    </ol>
+
+    <div class="slides-head">
+      <h2 class="slides-title">Slides</h2>
+      <span>{{ counts() }}</span>
+    </div>
+    <ul class="slides" role="list">
+      @for (slide of shown(); track slide.number) {
+        <li class="slide">
+          <span [class]="'thumb thumb--' + slide.state" aria-hidden="true"><i></i><i></i></span>
+          <span class="slide__label">
+            {{ slide.number }}
+            @if (stateIcon[slide.state]; as icon) {
+              <ss-icon [name]="icon" [size]="16" [class]="'mark mark--' + slide.state" />
+            }
+            <span class="sr-only">{{ stateWord[slide.state] }}</span>
+          </span>
+        </li>
+      }
+    </ul>
+    @if (hidden()) {
+      <p class="more">+ {{ hidden() }} more slides</p>
+    }
+
+    <div class="actions">
+      @if (!finished()) {
+        <button ssButton variant="ghost" type="button" [disabled]="stopping()" (click)="stop()">
+          {{ stopping() ? 'Stopping…' : 'Stop the run' }}
+        </button>
+      } @else {
+        @if (project(); as p) {
+          <a ssButton variant="primary" [routerLink]="['/projects', p.id]">Open the project</a>
+        }
+        <a ssButton routerLink="/projects">My projects</a>
+      }
+    </div>
+  } @else if (!error()) {
+    <div class="skeleton" aria-busy="true" aria-label="Loading progress"></div>
+  }
+</main>

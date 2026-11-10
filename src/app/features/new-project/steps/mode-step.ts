@@ -1,0 +1,159 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+
+import { ProjectMode } from '../../../core/models/project.model';
+import { Icon } from '../../../shared/ui/icon/icon';
+import { IconName } from '../../../shared/ui/icon/icons';
+import { WizardStore } from '../wizard.store';
+
+interface ModeOption {
+  value: ProjectMode;
+  icon: IconName;
+  title: string;
+  text: string;
+  points: string[];
+}
+
+/** Step 1: Slides or Interactive lecture. */
+@Component({
+  selector: 'ss-mode-step',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Icon],
+  template: `
+    <div class="intro">
+      <h1 class="text-h1">What do you want to make?</h1>
+      <p>You can make the other kind from the same deck later.</p>
+    </div>
+    <fieldset class="modes">
+      <legend class="sr-only">Mode</legend>
+      @for (option of options; track option.value) {
+        <label class="mode" [class.mode--on]="store.mode() === option.value">
+          <input
+            type="radio"
+            name="mode"
+            class="mode__radio"
+            [value]="option.value"
+            [checked]="store.mode() === option.value"
+            (change)="pick(option.value)"
+          />
+          <span class="mode__icon" aria-hidden="true"
+            ><ss-icon [name]="option.icon" [size]="24"
+          /></span>
+          <span class="mode__title text-h2">{{ option.title }}</span>
+          <span class="mode__text">{{ option.text }}</span>
+          <ul role="list" class="mode__points">
+            @for (point of option.points; track point) {
+              <li><ss-icon name="check-circle" [size]="16" /> {{ point }}</li>
+            }
+          </ul>
+        </label>
+      }
+    </fieldset>
+  `,
+  styleUrls: ['./step.css'],
+  styles: `
+    .modes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: var(--space-8);
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .mode {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      padding: var(--space-6);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+    }
+    .mode:hover {
+      border-color: var(--color-brand-secondary);
+    }
+    .mode--on,
+    .mode--on:hover {
+      border: 2px solid var(--color-brand-primary);
+      padding: calc(var(--space-6) - 1px);
+    }
+    .mode:focus-within {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 2px;
+    }
+    .mode__radio {
+      position: absolute;
+      top: var(--space-6);
+      right: var(--space-6);
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      accent-color: var(--color-brand-primary);
+    }
+    .mode__radio:focus-visible {
+      outline: none;
+    }
+    .mode__icon {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      margin-bottom: var(--space-4);
+      border-radius: var(--radius-md);
+      background: var(--color-info-tint);
+      color: var(--color-brand-primary);
+    }
+    .mode__text {
+      color: var(--color-text-secondary);
+      padding-bottom: var(--space-4);
+      border-bottom: 1px solid var(--color-border);
+      margin-bottom: var(--space-2);
+    }
+    .mode__points {
+      display: grid;
+      gap: var(--space-2);
+      margin: 0;
+    }
+    .mode__points li {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+    .mode__points ss-icon {
+      color: var(--color-brand-primary);
+    }
+  `,
+})
+export class ModeStep {
+  protected readonly store = inject(WizardStore);
+
+  protected readonly options: ModeOption[] = [
+    {
+      value: 'slides',
+      icon: 'monitor',
+      title: 'Slides',
+      text: 'One clean slide for every slide in your deck.',
+      points: [
+        'Download as PDF or PowerPoint',
+        'Fixed 16:9 slides for presenting and printing',
+        'Built in slide looks and your colours',
+      ],
+    },
+    {
+      value: 'lesson',
+      icon: 'sparkle',
+      title: 'Interactive lecture',
+      text: 'One web page that students can click through.',
+      points: [
+        'Steps, cards, charts, tabs and quizzes',
+        'Works on phones, tablets and laptops',
+        'Download as one HTML file',
+      ],
+    },
+  ];
+
+  protected pick(mode: ProjectMode): void {
+    this.store.mode.set(mode);
+    this.store.save();
+  }
+}

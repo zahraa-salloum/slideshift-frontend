@@ -1,0 +1,125 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { filter, map, startWith } from 'rxjs';
+
+import { WizardApi } from '../../core/data/wizard.api';
+import { WorkspaceStore } from '../../core/data/workspace.store';
+import { toApiError } from '../../core/http/api-error';
+import { Alert } from '../../shared/ui/alert/alert';
+import { Button } from '../../shared/ui/button/button';
+import { Icon } from '../../shared/ui/icon/icon';
+import { Logo } from '../../shared/ui/logo/logo';
+import { STEPS, StepId, WizardStore } from './wizard.store';
+
+/** "/projects/new/look?x=1" gives "look". Anything unknown is the first step. */
+export function stepFromUrl(url: string): StepId {
+  const last = url.split(/[?#]/)[0].split('/').filter(Boolean).pop() ?? '';
+  return STEPS.find((s) => s.id === last)?.id ?? 'mode';
+}
+
+/**
+ * Figma "New project": header with Cancel, the six step stepper, and a footer with Back,
+ * "Step n of 6" and one primary action. Each step is its own route, so the browser's back
+ * button and reloads behave as people expect.
+ */
+@Component({
+  selector: 'ss-wizard-layout',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterOutlet, RouterLink, Alert, Button, Icon, Logo],
+  templateUrl: './wizard-layout.html',
+  styleUrl: './wizard-layout.css',
+})
+export class WizardLayout {
+  protected readonly store = inject(WizardStore);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly api = inject(WizardApi);
+  private readonly workspace = inject(WorkspaceStore);
+
+  protected readonly steps = STEPS;
+  protected readonly starting = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  protected readonly current = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      startWith(null),
+      // From the URL: the child route is not built yet when this first runs.
+      map(() => stepFromUrl(this.router.url)),
+    ),
+    { initialValue: 'mode' as StepId },
+  );
+  protected readonly index = computed(() => STEPS.findIndex((s) => s.id === this.current()));
+  protected readonly heading = computed(() =>
+    this.index() >= 3 ? `New project · ${this.store.modeLabel()}` : 'New project',
+  );
+  protected readonly canContinue = computed(() => {
+    const step = this.current();
+    if (step === 'mode') return true;
+    if (step === 'upload') return this.store.firstIncomplete() !== 'upload';
+    if (step === 'slides') return this.store.selectedCount() > 0;
+    if (step === 'look') return this.store.colorsReadable() !== false;
+    return true;
+  });
+  protected readonly startLabel = computed(() =>
+    this.store.mode() === 'slides' ? 'Start building slides' : 'Start building the lecture',
+  );
+
+  constructor() {
+    this.workspace.loadCourses();
+    // Home and the course page link here with ?mode= and ?course=.
+    const query = this.route.snapshot.queryParamMap;
+    const mode = query.get('mode');
+    if (mode === 'slides' || mode === 'lesson') this.store.mode.set(mode);
+    const course = query.get('course');
+    if (course) this.store.courseId.set(course);
+  }
+
+  protected stepState(position: number): 'done' | 'current' | 'upcoming' {
+    if (position < this.index()) return 'done';
+    return position === this.index() ? 'current' : 'upcoming';
+  }
+
+  protected back(): void {
+    const previous = STEPS[this.index() - 1];
+    if (previous) void this.router.navigate([previous.id], { relativeTo: this.route });
+  }
+
+  protected next(): void {
+    if (!this.canContinue()) return;
+    this.store.save();
+    const following = STEPS[this.index() + 1];
+    if (following) void this.router.navigate([following.id], { relativeTo: this.route });
+  }
+
+  protected cancel(): void {
+    this.store.clear();
+    void this.router.navigateByUrl('/');
+  }
+
+  protected start(): void {
+    if (this.starting()) return;
+    const missing = this.store.firstIncomplete();
+    if (missing) {
+      void this.router.navigate([missing], { relativeTo: this.route });
+      return;
+    }
+    this.starting.set(true);
+    this.error.set(null);
+    this.api.createProject(this.store.request()).subscribe({
+      next: (created) => {
+        this.store.clear();
+        this.workspace.loadCourses();
+        this.workspace.loadUsage();
+        void this.router.navigate(['/projects', created.project.id, 'progress'], {
+          replaceUrl: true,
+        });
+      },
+      error: (e: unknown) => {
+        this.error.set(toApiError(e).message);
+        this.starting.set(false);
+      },
+    });
+  }
+}

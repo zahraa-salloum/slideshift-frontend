@@ -18,6 +18,10 @@ export class ProjectsApi {
     return this.http.get<ProjectPage>(this.base, { params });
   }
 
+  get(id: string): Observable<Project> {
+    return this.http.get<Project>(`${this.base}/${encodeURIComponent(id)}`);
+  }
+
   rename(id: string, title: string): Observable<Project> {
     return this.http.patch<Project>(`${this.base}/${encodeURIComponent(id)}`, { title });
   }

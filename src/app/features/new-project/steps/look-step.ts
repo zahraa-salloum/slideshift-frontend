@@ -1,0 +1,130 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+
+import { WizardApi } from '../../../core/data/wizard.api';
+import { WorkspaceStore } from '../../../core/data/workspace.store';
+import { CourseFont, LessonTemplate, SlidesLook } from '../../../core/models/course.model';
+import { ColorCheck, ColorSource } from '../../../core/models/wizard.model';
+import { ChoiceCard } from '../../../shared/ui/choice-card/choice-card';
+import { Icon } from '../../../shared/ui/icon/icon';
+import { WizardStore } from '../wizard.store';
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const ROLE_NAMES = ['Main', 'Second', 'Text', 'Background'];
+
+/** Step 4: slide look or lesson template, the four locked colours and the font. */
+@Component({
+  selector: 'ss-look-step',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ChoiceCard, Icon],
+  templateUrl: './look-step.html',
+  styleUrls: ['./step.css', './look-step.css'],
+})
+export class LookStep {
+  protected readonly store = inject(WizardStore);
+  private readonly api = inject(WizardApi);
+  private readonly workspace = inject(WorkspaceStore);
+
+  protected readonly roles = ROLE_NAMES;
+  protected readonly palettes = toSignal(this.api.palettes().pipe(catchError(() => of([]))), {
+    initialValue: [],
+  });
+  protected readonly custom = signal<string[]>([...this.store.look().colors]);
+
+  protected readonly looks: { value: SlidesLook; label: string }[] = [
+    { value: 'classic', label: 'Classic' },
+    { value: 'modern', label: 'Modern' },
+    { value: 'minimal', label: 'Minimal' },
+  ];
+  protected readonly templates: { value: LessonTemplate; label: string; text: string }[] = [
+    { value: 'classic', label: 'Classic', text: 'Sections one after the other, calm and clear.' },
+    { value: 'cards', label: 'Cards', text: 'Each part in its own card, good for revision.' },
+    { value: 'story', label: 'Story', text: 'Big headings and steps, good for a walkthrough.' },
+  ];
+  protected readonly fonts: CourseFont[] = ['Inter', 'Plus Jakarta Sans', 'Source Serif 4'];
+
+  protected readonly course = computed(
+    () => this.workspace.courses()?.find((c) => c.id === this.store.courseId()) ?? null,
+  );
+  protected readonly colors = computed(() => this.store.look().colors);
+
+  /** Readability check from the API, the same rule the colour check uses on every slide. */
+  protected readonly check = toSignal(
+    toObservable(this.colors).pipe(
+      map((colors) => colors.join(',')),
+      distinctUntilChanged(),
+      debounceTime(250),
+      switchMap((joined) => {
+        const colors = joined.split(',');
+        if (colors.length !== 4 || !colors.every((c) => HEX.test(c))) {
+          return of<ColorCheck>({ readable: false, problems: ['Use four colours like #0b6e85.'] });
+        }
+        return this.api.checkColors(colors).pipe(catchError(() => of(null)));
+      }),
+    ),
+    { initialValue: null },
+  );
+
+  constructor() {
+    effect(() => this.store.save());
+    // Unreadable colours would fail the colour check on every slide, so they block Continue.
+    effect(() => {
+      const result = this.check();
+      this.store.colorsReadable.set(result ? result.readable : null);
+    });
+  }
+
+  protected setLook(value: string): void {
+    this.store.look.update((look) => ({ ...look, slides_look: value as SlidesLook }));
+  }
+
+  protected setTemplate(value: string): void {
+    this.store.look.update((look) => ({ ...look, lesson_template: value as LessonTemplate }));
+  }
+
+  protected setFont(font: CourseFont): void {
+    this.store.look.update((look) => ({ ...look, font }));
+  }
+
+  protected setSource(source: string): void {
+    const colors = this.colorsFor(source as ColorSource);
+    this.store.look.update((look) => ({
+      ...look,
+      color_source: source as ColorSource,
+      colors: colors ?? look.colors,
+    }));
+  }
+
+  protected usePalette(colors: string[]): void {
+    this.store.look.update((look) => ({ ...look, color_source: 'palette', colors }));
+  }
+
+  protected setCustom(index: number, event: Event): void {
+    const value = (event.target as HTMLInputElement).value.trim().toLowerCase();
+    const next = [...this.custom()];
+    next[index] = value.startsWith('#') ? value : `#${value}`;
+    this.custom.set(next);
+    if (next.every((c) => HEX.test(c))) {
+      this.store.look.update((look) => ({ ...look, color_source: 'custom', colors: next }));
+    }
+  }
+
+  protected samePalette(colors: string[]): boolean {
+    return colors.join() === this.colors().join();
+  }
+
+  private colorsFor(source: ColorSource): string[] | null {
+    if (source === 'slides') return this.store.deck()?.suggested_colors ?? null;
+    if (source === 'course') return this.course()?.colors ?? null;
+    if (source === 'custom') return this.custom();
+    return this.palettes()[0]?.colors ?? null;
+  }
+}
