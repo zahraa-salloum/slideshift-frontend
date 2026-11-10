@@ -20,6 +20,9 @@ const appRoutes = [
   'usage',
   'help',
   'profile',
+  'help/**',
+  'admin',
+  'admin/**',
 ];
 
 export const serverRoutes: ServerRoute[] = [

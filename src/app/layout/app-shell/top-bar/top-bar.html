@@ -44,13 +44,13 @@
         [cdkMenuTriggerFor]="accountMenu"
         aria-label="Account menu"
       >
-        <ss-avatar [name]="user.full_name" [size]="32" />
+        <ss-avatar [name]="user.full_name" [size]="32" [src]="photo.url()" />
       </button>
 
       <ng-template #accountMenu>
         <div class="menu menu--account" cdkMenu>
           <div class="menu__head">
-            <ss-avatar [name]="user.full_name" [size]="40" />
+            <ss-avatar [name]="user.full_name" [size]="40" [src]="photo.url()" />
             <div>
               <p class="menu__name">{{ user.full_name }}</p>
               <p class="menu__meta">{{ user.email }}</p>

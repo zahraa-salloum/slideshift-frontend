@@ -1,0 +1,169 @@
+<div class="bar">
+  <button ssButton variant="ghost" size="sm" type="button" (click)="closed.emit()">
+    <ss-icon name="arrow-left" [size]="16" /> Back
+  </button>
+  <h2 class="bar__title">Figure {{ number() }} · {{ kind() }} · from slide {{ figure().slide }}</h2>
+  <div class="bar__actions">
+    <button
+      ssButton
+      variant="primary"
+      size="sm"
+      type="button"
+      [disabled]="busy() || selected() === onPage()"
+      (click)="chosen.emit(selected())"
+    >
+      {{ selected() === onPage() ? 'On the page' : 'Use this version' }}
+    </button>
+  </div>
+</div>
+
+<div class="scroll">
+  <div class="pair">
+    <section>
+      <h3 class="label">
+        Original picture · slide {{ figure().slide
+        }}{{ onPage() === 'original' ? ' · on the page' : '' }}
+      </h3>
+      <div class="box">
+        <img [src]="urlFor()('original')" [alt]="'Figure ' + number() + ' as on the slide'" />
+      </div>
+    </section>
+    <section>
+      <h3 class="label label--brand">
+        {{ selectedLabel() }}
+        {{ selected() === onPage() ? '· on the page' : '· preview, not on the page yet' }}
+        @if (selected().startsWith('image:')) {
+          <span class="ai"><ss-icon name="sparkle" [size]="16" /> AI generated image</span>
+        }
+      </h3>
+      <div class="box box--brand">
+        @if (isImage(selected())) {
+          <img [src]="urlFor()(selected())" [alt]="'Figure ' + number() + ', ' + selectedLabel()" />
+        } @else {
+          <ss-page-frame
+            [src]="urlFor()('diagram')"
+            [label]="'Figure ' + number() + ' as a diagram'"
+            [width]="640"
+            [height]="400"
+          />
+        }
+      </div>
+    </section>
+  </div>
+
+  @if (figure().chart; as chart) {
+    <section class="panel">
+      <h3>Edit numbers</h3>
+      <p class="hint">
+        Names and categories come from the chart and stay locked. Leave a box empty for a gap.
+      </p>
+      <div class="table" role="table" aria-label="Chart numbers">
+        <div class="table__row table__head" role="row">
+          <span role="columnheader">Category</span>
+          @for (series of chart.series; track $index) {
+            <span role="columnheader">{{ series.name || 'Values' }}</span>
+          }
+        </div>
+        @for (category of chart.categories; track $index; let c = $index) {
+          <div class="table__row" role="row">
+            <span role="rowheader">{{ category }}</span>
+            @for (series of chart.series; track $index; let s = $index) {
+              <span role="cell" class="cell">
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  maxlength="24"
+                  [value]="cells()[s]?.[c] ?? ''"
+                  [attr.aria-label]="(series.name || 'Value') + ' for ' + category"
+                  (input)="setCell(s, c, $event)"
+                />
+                @if (
+                  (cells()[s]?.[c] ?? '') !== (wasValue(s, c) === null ? '' : '' + wasValue(s, c))
+                ) {
+                  <span class="was">was {{ wasValue(s, c) ?? 'empty' }}</span>
+                }
+              </span>
+            }
+          </div>
+        }
+      </div>
+      @if (cellError(); as message) {
+        <ss-alert tone="error">{{ message }}</ss-alert>
+      }
+      <div class="panel__actions">
+        <button type="button" class="link" [disabled]="!changed()" (click)="resetNumbers()">
+          Reset to the saved numbers
+        </button>
+        <button
+          ssButton
+          size="sm"
+          type="button"
+          [disabled]="busy() || !changed()"
+          (click)="submitNumbers()"
+        >
+          Save numbers
+        </button>
+      </div>
+    </section>
+  }
+
+  @if (figure().can_new_picture) {
+    <form class="panel" (ngSubmit)="submitPrompt()">
+      <h3>New picture with AI</h3>
+      <p class="hint">The image model gets your prompt and the original picture as a reference.</p>
+      <label class="field-label" for="picture-prompt">Prompt</label>
+      <textarea
+        id="picture-prompt"
+        name="prompt"
+        rows="3"
+        [maxlength]="maxPrompt"
+        [(ngModel)]="prompt"
+        [disabled]="busy()"
+        placeholder="Describe the picture. Keep every label and number as in the original."
+      ></textarea>
+      <p class="count">{{ prompt.length }} / {{ maxPrompt }}</p>
+      <div class="panel__actions">
+        <span class="hint"
+          >One paid call. The picture becomes a version, it is not put on the page.</span
+        >
+        <button ssButton size="sm" type="submit" [disabled]="busy() || prompt.trim().length < 3">
+          <ss-icon name="sparkle" [size]="16" /> Generate picture
+        </button>
+      </div>
+    </form>
+    <ss-alert tone="warning" class="spaced">
+      AI pictures often get text and numbers wrong. Check every number against the original before
+      you use it.
+    </ss-alert>
+  }
+
+  <section>
+    <h3 class="label">Versions</h3>
+    <div class="versions" role="radiogroup" aria-label="Version to preview">
+      @for (version of figure().versions; track version.key) {
+        <button
+          type="button"
+          role="radio"
+          class="version"
+          [class.version--on]="selected() === version.key"
+          [attr.aria-checked]="selected() === version.key"
+          (click)="selected.set(version.key)"
+        >
+          <span class="thumb" aria-hidden="true">
+            <ss-icon
+              [name]="
+                version.key === 'original'
+                  ? 'image'
+                  : version.key === 'diagram'
+                    ? 'bar-chart'
+                    : 'sparkle'
+              "
+              [size]="20"
+            />
+          </span>
+          {{ version.label }}{{ version.on_page ? ' · on page' : '' }}
+        </button>
+      }
+    </div>
+  </section>
+</div>

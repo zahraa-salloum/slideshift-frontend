@@ -1,0 +1,50 @@
+form {
+  display: grid;
+  gap: var(--space-6);
+}
+.intro {
+  margin: calc(-1 * var(--space-3)) 0 var(--space-4);
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--color-text-secondary);
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.limit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+.input {
+  width: 240px;
+  height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-brand-black);
+  font: 400 14px/1 var(--font-sans);
+}
+.input[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+.error {
+  margin-top: var(--space-2);
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--color-error);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+@media (max-width: 800px) {
+  .choices {
+    grid-template-columns: 1fr;
+  }
+}

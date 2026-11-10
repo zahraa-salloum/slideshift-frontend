@@ -50,6 +50,50 @@ export class EditorApi {
     return this.http.post<EditorState>(this.url(projectId, '/patch/reject'), {});
   }
 
+  chooseFigure(projectId: string, figureId: string, versionKey: string): Observable<EditorState> {
+    const body = versionKey.startsWith('image:')
+      ? { version: 'image', image: versionKey.slice(6) }
+      : { version: versionKey };
+    return this.http.post<EditorState>(this.figure(projectId, figureId, '/choice'), body);
+  }
+
+  figureNumbers(
+    projectId: string,
+    figureId: string,
+    values: (number | null)[][],
+  ): Observable<EditorState> {
+    return this.http.post<EditorState>(this.figure(projectId, figureId, '/numbers'), { values });
+  }
+
+  newPicture(projectId: string, figureId: string, prompt: string): Observable<EditorState> {
+    return this.http.post<EditorState>(this.figure(projectId, figureId, '/picture'), { prompt });
+  }
+
+  approveText(projectId: string, textId: string, approve: boolean): Observable<EditorState> {
+    const verb = approve ? 'approve' : 'revoke';
+    return this.http.post<EditorState>(
+      this.url(projectId, `/ai-text/${encodeURIComponent(textId)}/${verb}`),
+      {},
+    );
+  }
+
+  /** One version of a figure, opened with the page token (an image, or the diagram page). */
+  figureUrl(
+    projectId: string,
+    figureId: string,
+    versionKey: string,
+    token: string,
+    version: number,
+  ): string {
+    if (!/^s\d{1,3}f\d{1,3}$/.test(figureId)) throw new Error(`Unknown figure ${figureId}`);
+    const query = new HttpParams().set('token', token).set('v', version).toString();
+    return `${this.base}/projects/${encodeURIComponent(projectId)}/figures/${figureId}/${encodeURIComponent(versionKey)}?${query}`;
+  }
+
+  private figure(projectId: string, figureId: string, path: string): string {
+    return this.url(projectId, `/figures/${encodeURIComponent(figureId)}${path}`);
+  }
+
   download(projectId: string, kind: DownloadKind, slide?: number): Observable<Blob> {
     let params = new HttpParams().set('kind', kind);
     if (slide) params = params.set('slide', slide);

@@ -1,0 +1,125 @@
+:host {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 1040px;
+}
+.page-header {
+  margin-bottom: 0;
+}
+.caption {
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--color-text-secondary);
+}
+.big {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-4);
+}
+.big__value {
+  font: 500 32px/1.2 var(--font-heading);
+  font-variant-numeric: tabular-nums;
+}
+.big__of {
+  color: var(--color-text-secondary);
+}
+.meter {
+  height: 8px;
+}
+.meter-text {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-6);
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--color-text-secondary);
+}
+.strong {
+  font-weight: 600;
+  color: var(--color-brand-primary);
+}
+.strong.over {
+  color: var(--color-error);
+}
+.empty {
+  padding: 0 var(--space-6) var(--space-6);
+  color: var(--color-text-secondary);
+}
+.plans-intro {
+  margin: var(--space-1) 0 var(--space-4);
+}
+.plans {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.plan {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+.plan--on {
+  border: 2px solid var(--color-brand-primary);
+}
+.plan__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+.plan h3 {
+  font: 500 20px/1.3 var(--font-heading);
+}
+.badge {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-info-tint);
+  color: var(--color-brand-primary);
+  font: 600 12px/1.4 var(--font-sans);
+}
+.plan__price {
+  font: 500 24px/1.2 var(--font-heading);
+}
+.plan__price span {
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--color-text-secondary);
+}
+.plan__text {
+  color: var(--color-text-secondary);
+}
+.plan ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 auto;
+}
+.plan li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.plan li ss-icon {
+  color: var(--color-brand-primary);
+}
+.plan__foot {
+  color: var(--color-brand-primary);
+  font: 600 12px/1.4 var(--font-sans);
+}
+.spaced {
+  display: block;
+  margin-top: var(--space-4);
+}
+ss-alert.spaced:first-of-type {
+  margin-top: 0;
+}
+@media (max-width: 900px) {
+  .plans {
+    grid-template-columns: 1fr;
+  }
+}

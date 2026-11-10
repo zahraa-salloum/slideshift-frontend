@@ -10,6 +10,40 @@ export interface Check {
   summary: string;
 }
 
+export type FigureStatus = 'picture' | 'verified' | 'unverified' | 'edited' | 'ai_image';
+
+export interface FigureVersion {
+  /** "original", "diagram" or "image:<name>" */
+  key: string;
+  label: string;
+  on_page: boolean;
+}
+
+export interface ChartData {
+  kind: string;
+  categories: string[];
+  series: { name: string; values: (number | null)[] }[];
+}
+
+export interface Figure {
+  id: string;
+  slide: number;
+  kind: string;
+  status: FigureStatus;
+  versions: FigureVersion[];
+  can_new_picture: boolean;
+  chart: ChartData | null;
+}
+
+/** Text the model wrote itself: a heading, a card title, or a labelled note or quiz question. */
+export interface AiText {
+  id: string;
+  kind: 'heading' | 'label' | 'ai';
+  text: string;
+  item_key: string | null;
+  approved: boolean;
+}
+
 /** A slide (Slides mode) or a screen, one section of the page (Interactive lecture). */
 export interface EditorItem {
   key: string;
@@ -22,6 +56,8 @@ export interface EditorItem {
   deleted: boolean;
   edited: boolean;
   figures: number;
+  figure_ids: string[];
+  unapproved_ai_text: number;
   checks: Check[];
 }
 
@@ -43,6 +79,8 @@ export interface EditorState {
   can_undo: boolean;
   edit_count: number;
   patch: PatchPreview | null;
+  figures: Figure[];
+  ai_texts: AiText[];
   /** Short lived token that opens this project's generated pages in the sandboxed iframe. */
   page_token: string;
 }
@@ -67,4 +105,19 @@ export const KIND_LABEL: Record<string, string> = {
   tabs: 'Tabs',
   compare: 'Compare',
   quote: 'Quote',
+};
+
+export const FIGURE_KIND_LABEL: Record<string, string> = {
+  picture: 'Picture',
+  bar_chart: 'Bar chart',
+  line_chart: 'Line chart',
+  equation: 'Equations',
+  flow: 'Flow',
+  function_plot: 'Function plot',
+};
+
+export const AI_TEXT_LABEL: Record<AiText['kind'], string> = {
+  heading: 'AI written heading',
+  label: 'AI written card title',
+  ai: 'AI written text',
 };

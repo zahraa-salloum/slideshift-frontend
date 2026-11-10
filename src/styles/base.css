@@ -325,3 +325,73 @@ a:hover {
     scroll-behavior: auto !important;
   }
 }
+
+/* Cards and tables of the account and admin pages (Figma "Card", "Table"). */
+.panel {
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+.panel--flush {
+  padding: 0;
+  overflow: hidden;
+}
+.panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.panel--flush .panel__head {
+  margin: 0;
+  padding: var(--space-6) var(--space-6) var(--space-4);
+}
+.panel__head p {
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--color-text-secondary);
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 14px/1.4 var(--font-sans);
+}
+.data-table th {
+  padding: var(--space-3) var(--space-6);
+  border-block: 1px solid var(--color-border);
+  background: var(--color-hover);
+  color: var(--color-text-secondary);
+  font: 600 12px/1.4 var(--font-sans);
+  text-align: left;
+  white-space: nowrap;
+}
+.data-table td {
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+.data-table tr:last-child td {
+  border-bottom: 0;
+}
+.data-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.data-table .strong {
+  font-weight: 600;
+}
+.data-table tfoot td {
+  border-top: 1px solid var(--color-border);
+  font-weight: 600;
+}
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+}

@@ -35,7 +35,9 @@ import { IconButton } from '../../shared/ui/icon-button/icon-button';
 import { IconName } from '../../shared/ui/icon/icons';
 import { PageFrame } from '../../shared/ui/page-frame/page-frame';
 import { BadgeStatus, StatusBadge } from '../../shared/ui/status-badge/status-badge';
+import { CompareDialog, CompareDialogData } from './compare-dialog';
 import { EditorInspector } from './editor-inspector';
+import { FigureEditor } from './figure-editor';
 import { ProposedChange } from './proposed-change';
 import { PreviewDialog, PreviewDialogData } from './preview-dialog';
 
@@ -92,6 +94,7 @@ export function checkSummary(checks: Check[]): string {
     PageFrame,
     StatusBadge,
     EditorInspector,
+    FigureEditor,
     ProposedChange,
   ],
   templateUrl: './editor-page.html',
@@ -115,6 +118,8 @@ export class EditorPage {
   protected readonly busy = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<{ text: string; undo: boolean } | null>(null);
+  /** The figure open in the figure editor, by id. */
+  protected readonly openFigureId = signal<string | null>(null);
 
   protected readonly stateIcon = STATE_ICON;
   protected readonly stateWord = STATE_WORD;
@@ -141,6 +146,32 @@ export class EditorPage {
   protected readonly checks = computed(() =>
     this.lesson() ? (this.state()?.page_checks ?? []) : (this.current()?.checks ?? []),
   );
+  /** Figures shown on the current slide or screen, or found on its source slides. */
+  protected readonly currentFigures = computed(() => {
+    const item = this.current();
+    const all = this.state()?.figures ?? [];
+    if (!item) return [];
+    return all.filter(
+      (f) => item.figure_ids.includes(f.id) || item.source_slides.includes(f.slide),
+    );
+  });
+  protected readonly currentTexts = computed(() => {
+    const key = this.current()?.key;
+    return (this.state()?.ai_texts ?? []).filter((t) => t.item_key === key);
+  });
+  protected readonly openFigure = computed(
+    () => this.currentFigures().find((f) => f.id === this.openFigureId()) ?? null,
+  );
+  protected readonly openFigureNumber = computed(
+    () => this.currentFigures().findIndex((f) => f.id === this.openFigureId()) + 1,
+  );
+  protected readonly figureUrlFor = computed(() => {
+    const s = this.state();
+    const id = this.openFigureId();
+    const version = this.version();
+    return (key: string) =>
+      s && id ? this.api.figureUrl(s.project_id, id, key, s.page_token, version) : '';
+  });
   protected readonly badge = computed<{ status: BadgeStatus; label: string }>(() => {
     const failed = this.items().filter((i) => i.state === 'fail').length;
     if (failed)
@@ -190,6 +221,7 @@ export class EditorPage {
 
   protected select(item: EditorItem): void {
     this.selectedKey.set(item.key);
+    this.openFigureId.set(null);
     this.notice.set(null);
   }
 
@@ -259,6 +291,64 @@ export class EditorPage {
   protected reject(): void {
     const s = this.state();
     if (s) this.run('Rejecting', this.api.rejectChange(s.project_id)).subscribe();
+  }
+
+  protected chooseFigure(choice: { figure: string; key: string }): void {
+    const s = this.state();
+    if (!s) return;
+    this.run(
+      'Updating the figure',
+      this.api.chooseFigure(s.project_id, choice.figure, choice.key),
+    ).subscribe((next) => {
+      if (next) this.notice.set({ text: 'Figure updated and checked again.', undo: true });
+    });
+  }
+
+  protected saveNumbers(values: (number | null)[][]): void {
+    const s = this.state();
+    const id = this.openFigureId();
+    if (!s || !id) return;
+    this.run('Drawing the chart again', this.api.figureNumbers(s.project_id, id, values)).subscribe(
+      (next) => {
+        if (next)
+          this.notice.set({ text: 'Numbers saved. The chart says they are yours.', undo: true });
+      },
+    );
+  }
+
+  protected generatePicture(prompt: string): void {
+    const s = this.state();
+    const id = this.openFigureId();
+    if (!s || !id) return;
+    this.run('Asking the image model', this.api.newPicture(s.project_id, id, prompt)).subscribe();
+  }
+
+  protected approve(textId: string): void {
+    const s = this.state();
+    if (s) this.run('Saving', this.api.approveText(s.project_id, textId, true)).subscribe();
+  }
+
+  protected revoke(textId: string): void {
+    const s = this.state();
+    if (s) this.run('Saving', this.api.approveText(s.project_id, textId, false)).subscribe();
+  }
+
+  protected compare(): void {
+    const s = this.state();
+    const item = this.current();
+    if (!s || !item) return;
+    const waiting = this.currentTexts().filter((t) => !t.approved).length;
+    this.dialog.open<void, CompareDialogData>(CompareDialog, {
+      data: {
+        number: item.number,
+        slides: item.source_slides.map((n) => ({ number: n, url: this.originalUrl(n) })),
+        screenUrl: this.currentPage(),
+        note: waiting
+          ? `${waiting} piece${waiting === 1 ? '' : 's'} of AI written text on this screen ${waiting === 1 ? 'needs' : 'need'} your approval. Everything else should come from the slides.`
+          : 'Everything on this screen comes from the slides or was approved by you.',
+      },
+      ariaLabel: `Compare screen ${item.number} with its slides`,
+    });
   }
 
   protected download(kind: DownloadKind): void {

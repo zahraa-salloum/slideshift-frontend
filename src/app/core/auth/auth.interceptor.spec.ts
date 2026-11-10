@@ -88,6 +88,28 @@ describe('authInterceptor', () => {
     expect(auth.token).toBeNull();
   });
 
+  it('forgets the session hint only when the API ends the session', () => {
+    logIn('old');
+    expect(localStorage.getItem('ss_session')).toBe('1');
+
+    // The API is restarting: the session is not known, so the next load tries again.
+    auth.refresh().subscribe({ error: () => undefined });
+    backend.expectOne('/api/v1/auth/refresh').flush('', { status: 502, statusText: 'Bad Gateway' });
+    expect(auth.isAuthenticated()).toBe(false);
+    expect(localStorage.getItem('ss_session')).toBe('1');
+
+    auth.refresh().subscribe({ error: () => undefined });
+    backend.expectOne('/api/v1/auth/refresh').error(new ProgressEvent('error'));
+    expect(localStorage.getItem('ss_session')).toBe('1');
+
+    // The API says the session is over: forget it.
+    auth.refresh().subscribe({ error: () => undefined });
+    backend
+      .expectOne('/api/v1/auth/refresh')
+      .flush({ code: 'session_revoked', detail: 'x' }, unauthorized);
+    expect(localStorage.getItem('ss_session')).toBeNull();
+  });
+
   it('keeps the access token out of browser storage', () => {
     logIn('secret-token');
     expect(JSON.stringify({ ...localStorage })).not.toContain('secret-token');

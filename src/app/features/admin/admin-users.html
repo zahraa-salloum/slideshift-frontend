@@ -1,0 +1,103 @@
+@if (error(); as message) {
+  <ss-alert tone="error">{{ message }}</ss-alert>
+}
+<p class="sr-only" role="status">{{ notice() }}</p>
+@if (notice(); as message) {
+  <ss-alert tone="success" aria-hidden="true">{{ message }}</ss-alert>
+}
+
+<section class="panel panel--flush" aria-label="Lecturers">
+  @if (users().length) {
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Lecturer</th>
+            <th scope="col">Courses</th>
+            <th scope="col">This month</th>
+            <th scope="col">Limit</th>
+            <th scope="col">Model</th>
+            <th scope="col">Role</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of users(); track user.id) {
+            <tr [attr.aria-busy]="busy() === user.id">
+              <td>
+                <div class="who">
+                  <ss-avatar [name]="user.full_name" [size]="32" />
+                  <div>
+                    <span class="strong block">{{ user.full_name }}</span>
+                    <span class="muted">{{ user.email }}</span>
+                  </div>
+                </div>
+              </td>
+              <td>{{ user.courses.join(', ') }}</td>
+              <td class="spend">
+                <span [class]="'amount amount--' + tone(user)">
+                  {{ money(user.spent_usd) }}{{ user.limit_reached ? ' · limit reached' : '' }}
+                </span>
+                <ss-meter [value]="share(user)" [tone]="tone(user)" />
+              </td>
+              <td class="nowrap">
+                <span class="strong">{{ money(user.limit_usd) }}</span>
+                <button
+                  type="button"
+                  class="link"
+                  [disabled]="busy() === user.id"
+                  [attr.aria-label]="'Change the limit of ' + user.full_name"
+                  (click)="editLimit(user)"
+                >
+                  Change
+                </button>
+                @if (user.own_limit) {
+                  <button
+                    type="button"
+                    class="link"
+                    [disabled]="busy() === user.id"
+                    [attr.aria-label]="'Put ' + user.full_name + ' back on the default limit'"
+                    (click)="resetLimit(user)"
+                  >
+                    Reset
+                  </button>
+                }
+              </td>
+              <td>
+                <label>
+                  <span class="sr-only">Model for {{ user.full_name }}</span>
+                  <select
+                    class="ss-select ss-select--sm model"
+                    [disabled]="busy() === user.id || !models()"
+                    (change)="setModel(user, $event)"
+                  >
+                    <option value="" [selected]="!user.pipeline_model">
+                      Default ({{ defaultLabel() }})
+                    </option>
+                    @for (model of models()?.models ?? []; track model.id) {
+                      <option [value]="model.id" [selected]="user.pipeline_model === model.id">
+                        {{ model.label }}{{ price(model.id) }}
+                      </option>
+                    }
+                  </select>
+                </label>
+              </td>
+              <td>{{ user.role === 'admin' ? 'Admin' : 'Lecturer' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="foot">
+      <span class="muted">Showing {{ users().length }} of {{ total() }} people</span>
+      @if (users().length < total()) {
+        <button type="button" class="link link--box" (click)="more()">Load more</button>
+      }
+    </div>
+  } @else if (!error()) {
+    <p class="empty padded">No accounts yet.</p>
+  }
+</section>
+<p class="muted">
+  Prices are USD per million tokens, in and out. A change applies to new runs. Runs already going
+  keep their model.
+</p>

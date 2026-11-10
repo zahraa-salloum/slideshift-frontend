@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
+import { AuthService } from '../../../core/auth/auth.service';
 import { WorkspaceStore } from '../../../core/data/workspace.store';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { IconName } from '../../../shared/ui/icon/icons';
@@ -47,7 +48,7 @@ interface NavLink {
       }
       <nav aria-label="Account">
         <ul role="list">
-          @for (link of secondary; track link.path) {
+          @for (link of secondary(); track link.path) {
             <li>
               <a
                 class="nav-item"
@@ -125,8 +126,14 @@ export class Sidebar {
     { path: '/templates/lessons', label: 'Lesson templates', icon: 'customize' },
   ];
 
-  protected readonly secondary: NavLink[] = [
+  private readonly auth = inject(AuthService);
+
+  protected readonly secondary = computed<NavLink[]>(() => [
     { path: '/usage', label: 'Usage and plan', icon: 'bar-chart' },
     { path: '/help', label: 'Help and guide', icon: 'help' },
-  ];
+    // Only a link. The API checks the admin role on every admin request.
+    ...(this.auth.user()?.role === 'admin'
+      ? [{ path: '/admin', label: 'Admin', icon: 'admin' as const }]
+      : []),
+  ]);
 }

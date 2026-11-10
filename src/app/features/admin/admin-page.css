@@ -1,0 +1,55 @@
+/* Shared by the admin tabs. */
+:host {
+  display: grid;
+  gap: var(--space-6);
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+.panel h2 {
+  margin-bottom: var(--space-4);
+}
+.panel--flush h2,
+.panel__head h2 {
+  margin-bottom: 0;
+}
+.line {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.line__text {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font: 400 14px/1.4 var(--font-sans);
+}
+.muted {
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--color-text-secondary);
+}
+.amount {
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--color-text-secondary);
+}
+.amount--warn {
+  color: var(--color-warning);
+}
+.amount--error {
+  color: var(--color-error);
+}
+.empty {
+  padding: 0 var(--space-6) var(--space-6);
+  color: var(--color-text-secondary);
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .pair {
+    grid-template-columns: 1fr;
+  }
+}

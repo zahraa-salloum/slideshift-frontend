@@ -5,6 +5,7 @@ import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { AccountApi } from '../../../core/data/account.api';
+import { ProfilePhoto } from '../../../core/data/profile-photo.store';
 import { WorkspaceStore } from '../../../core/data/workspace.store';
 import { ThemeService } from '../../../core/theme/theme.service';
 import { Avatar } from '../../../shared/ui/avatar/avatar';
@@ -32,6 +33,7 @@ export class TopBar {
   protected readonly auth = inject(AuthService);
   protected readonly store = inject(WorkspaceStore);
   protected readonly theme = inject(ThemeService);
+  protected readonly photo = inject(ProfilePhoto);
   private readonly accountApi = inject(AccountApi);
   private readonly router = inject(Router);
 

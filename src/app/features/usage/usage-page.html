@@ -1,0 +1,143 @@
+<header class="page-header">
+  <div>
+    <h1 class="text-h1">Usage and plan</h1>
+    <p>Your AI usage this month. The limit resets on the 1st of every month.</p>
+  </div>
+</header>
+
+@if (error(); as message) {
+  <ss-alert tone="error">{{ message }}</ss-alert>
+} @else if (data(); as d) {
+  <section class="panel" aria-labelledby="this-month">
+    <p id="this-month" class="caption">{{ monthName() }}</p>
+    <p class="big">
+      <span class="big__value">{{ money(d.summary.spent_usd) }}</span>
+      <span class="big__of">of {{ money(d.summary.limit_usd) }} used</span>
+    </p>
+    <ss-meter class="meter" [value]="share()" [tone]="tone()" />
+    <div class="meter-text">
+      <span class="strong" [class.over]="d.summary.limit_reached">
+        {{ d.summary.limit_reached ? 'Limit reached' : percent() }}
+      </span>
+      <span>{{ money(left()) }} left · resets on {{ resets() }}</span>
+    </div>
+    <div class="stat-row">
+      <ss-stat-card data-flat label="Runs" [value]="d.runs" />
+      <ss-stat-card data-flat label="Slides converted" [value]="d.slides_converted" />
+      <ss-stat-card data-flat label="Figures read" [value]="d.figures_read" />
+      <ss-stat-card data-flat label="Average per run" [value]="money(d.average_per_run_usd)" />
+    </div>
+  </section>
+
+  <ss-alert [tone]="d.summary.limit_reached ? 'warning' : 'info'" class="spaced">
+    When you reach {{ money(d.summary.limit_usd) }}, new runs, repairs and AI changes pause until
+    the limit resets. You can still open your projects, edit them by hand and download them.
+  </ss-alert>
+
+  <section class="panel" aria-labelledby="per-day">
+    <div class="panel__head">
+      <h2 id="per-day" class="text-h1">Spend per day</h2>
+    </div>
+    <ss-day-chart
+      [month]="month()"
+      [series]="series()"
+      [highlight]="today"
+      caption="Spend per day this month"
+    />
+  </section>
+
+  <section class="panel panel--flush" aria-labelledby="per-project">
+    <div class="panel__head">
+      <h2 id="per-project" class="text-h1">Spend per project</h2>
+    </div>
+    @if (d.per_project.length) {
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Project</th>
+              <th scope="col">Course</th>
+              <th scope="col">Mode</th>
+              <th scope="col" class="num">Runs</th>
+              <th scope="col" class="num">Cost</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of d.per_project; track row.project_id ?? row.title) {
+              <tr>
+                <td class="strong">
+                  @if (row.project_id) {
+                    <a [routerLink]="['/projects', row.project_id]">{{ row.title }}</a>
+                  } @else {
+                    {{ row.title }}
+                  }
+                </td>
+                <td>{{ row.course_code }}</td>
+                <td>{{ row.mode ? modeLabel[row.mode] : '' }}</td>
+                <td class="num">{{ row.runs }}</td>
+                <td class="num">{{ money(row.cost_usd) }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3">Total</td>
+              <td class="num">{{ totalRuns() }}</td>
+              <td class="num">{{ money(d.summary.spent_usd) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    } @else {
+      <p class="empty">Nothing spent yet this month.</p>
+    }
+  </section>
+
+  <section aria-labelledby="plans">
+    <h2 id="plans" class="text-h1">Your plan</h2>
+    <p class="caption plans-intro">Need more each month? See what the other plans give.</p>
+    <div class="plans">
+      <article class="plan plan--on">
+        <div class="plan__head">
+          <h3>Starter</h3>
+          <span class="badge">Your plan</span>
+        </div>
+        <p class="plan__price">{{ money(d.summary.limit_usd) }} <span>of AI usage a month</span></p>
+        <p class="plan__text">Enough for a few decks every month.</p>
+        <ul role="list">
+          <li><ss-icon name="check-circle" [size]="16" /> Every feature in SlideShift</li>
+          <li><ss-icon name="check-circle" [size]="16" /> Usage limit resets monthly</li>
+        </ul>
+        <p class="plan__foot">Included with your account</p>
+      </article>
+      <article class="plan">
+        <h3>Plus</h3>
+        <p class="plan__price">$50 <span>of AI usage a month</span></p>
+        <p class="plan__text">For lecturers updating several courses.</p>
+        <ul role="list">
+          <li><ss-icon name="check-circle" [size]="16" /> Everything in Starter</li>
+          <li><ss-icon name="check-circle" [size]="16" /> More than twice the monthly usage</li>
+        </ul>
+        <button ssButton variant="primary" size="sm" type="button" (click)="planNote.set(true)">
+          Upgrade to Plus
+        </button>
+      </article>
+      <article class="plan">
+        <h3>Department</h3>
+        <p class="plan__price">Shared <span>monthly budget</span></p>
+        <p class="plan__text">One monthly budget for a whole department.</p>
+        <ul role="list">
+          <li><ss-icon name="check-circle" [size]="16" /> Usage shared by all lecturers</li>
+          <li><ss-icon name="check-circle" [size]="16" /> Course defaults for the department</li>
+        </ul>
+        <button ssButton size="sm" type="button" (click)="planNote.set(true)">Contact us</button>
+      </article>
+    </div>
+    @if (planNote()) {
+      <ss-alert tone="info" class="spaced" role="status">
+        Paid plans are not on sale yet. Your SlideShift admin can raise your monthly limit in the
+        meantime.
+      </ss-alert>
+    }
+  </section>
+}

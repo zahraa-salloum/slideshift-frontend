@@ -13,6 +13,13 @@ export const authGuard: CanActivateFn = (_route, state) => {
   });
 };
 
+/** Admin pages. The API checks the role again on every request; this only keeps the
+ * screens away from lecturers. */
+export const adminGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.user()?.role === 'admin' ? true : inject(Router).createUrlTree(['/']);
+};
+
 /** Log in and sign up pages. Signed in users go straight to Home. */
 export const guestGuard: CanActivateFn = () => {
   const auth = inject(AuthService);

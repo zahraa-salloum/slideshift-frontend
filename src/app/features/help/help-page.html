@@ -1,0 +1,97 @@
+<header class="page-header">
+  <div>
+    <h1 class="text-h1">Help and guide</h1>
+    <p>How SlideShift works, in short guides you can read in a few minutes.</p>
+  </div>
+</header>
+
+<div class="search" role="search">
+  <ss-icon name="search" [size]="20" />
+  <label for="help-search" class="sr-only">Search help</label>
+  <input
+    id="help-search"
+    type="search"
+    maxlength="100"
+    autocomplete="off"
+    placeholder='Search help, for example "checks" or "PowerPoint"'
+    [value]="query()"
+    (input)="search($event)"
+  />
+</div>
+<p class="sr-only" role="status">
+  {{ nothing() ? 'No guide or question matches.' : '' }}
+</p>
+
+@if (starts().length) {
+  <section aria-labelledby="getting-started">
+    <h2 id="getting-started" class="text-h1">Getting started</h2>
+    <div class="starts">
+      @for (guide of starts(); track guide.slug) {
+        <article class="card">
+          <span class="icon" aria-hidden="true"><ss-icon [name]="guide.icon" [size]="20" /></span>
+          <h3>{{ guide.title }}</h3>
+          <p class="summary">{{ guide.summary }}</p>
+          <div class="card__foot">
+            <span class="muted">{{ guide.minutes }} min read</span>
+            <a [routerLink]="['/help', guide.slug]" [attr.aria-label]="'Read guide: ' + guide.title"
+              >Read guide</a
+            >
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+}
+
+@if (topics().length) {
+  <section aria-labelledby="topics">
+    <h2 id="topics" class="text-h1">Topics</h2>
+    <div class="topics">
+      @for (guide of topics(); track guide.slug) {
+        <a class="topic" [routerLink]="['/help', guide.slug]">
+          <span class="icon" aria-hidden="true"><ss-icon [name]="guide.icon" [size]="20" /></span>
+          <span>
+            <span class="topic__title">{{ guide.title }}</span>
+            <span class="muted">{{ guide.summary }}</span>
+          </span>
+        </a>
+      }
+    </div>
+  </section>
+}
+
+@if (questions().length) {
+  <section aria-labelledby="questions">
+    <h2 id="questions" class="text-h1">Common questions</h2>
+    <div class="faq">
+      @for (item of questions(); track item.question; let first = $first) {
+        <details [open]="first">
+          <summary>
+            {{ item.question }}
+            <ss-icon name="chevron-down" [size]="16" />
+          </summary>
+          <p>{{ item.answer }}</p>
+        </details>
+      }
+    </div>
+  </section>
+}
+
+@if (nothing()) {
+  <p class="none">No guide or question matches "{{ query() }}". Try another word.</p>
+}
+
+<aside class="contact" aria-labelledby="still-stuck">
+  <span class="icon icon--white" aria-hidden="true"><ss-icon name="help" [size]="20" /></span>
+  <div class="contact__text">
+    <h2 id="still-stuck">Still stuck?</h2>
+    @if (supportEmail) {
+      <p>Write to the SlideShift team. Include the project name so we can look at the run.</p>
+    } @else {
+      <p>Ask your SlideShift admin. Include the project name so they can look at the run.</p>
+    }
+  </div>
+  @if (supportEmail) {
+    <a class="contact__button" [href]="'mailto:' + supportEmail">Contact support</a>
+  }
+</aside>

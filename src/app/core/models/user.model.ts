@@ -7,6 +7,21 @@ export interface User {
   full_name: string;
   role: Role;
   theme: ThemePreference;
+  university: string;
+  department: string;
+  has_photo: boolean;
+}
+
+export interface ProfileUpdate {
+  full_name?: string;
+  university?: string;
+  department?: string;
+  theme?: ThemePreference;
+}
+
+export interface PasswordChange {
+  current_password: string;
+  new_password: string;
 }
 
 export interface TokenResponse {

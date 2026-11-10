@@ -1,7 +1,9 @@
 import { Routes } from '@angular/router';
 
-import { authGuard, guestGuard } from './core/auth/auth.guards';
+import { adminGuard, authGuard, guestGuard } from './core/auth/auth.guards';
 import { SeoData } from './core/seo/seo.service';
+import { AdminContext } from './features/admin/admin-context';
+import { findGuide } from './features/help/help-content';
 import { WizardStore } from './features/new-project/wizard.store';
 
 const PUBLIC_DESCRIPTION =
@@ -99,9 +101,94 @@ export const routes: Routes = [
         'Built in templates for interactive lectures.',
         'customize',
       ),
-      soon('usage', 'Usage and plan', 'What you spent this month and your limit.', 'bar-chart'),
-      soon('help', 'Help and guide', 'How SlideShift works.', 'help'),
-      soon('profile', 'Profile and settings', 'Name, password and appearance.', 'user'),
+      {
+        path: 'usage',
+        title: 'Usage and plan',
+        loadComponent: () => import('./features/usage/usage-page').then((m) => m.UsagePage),
+        data: appPage,
+      },
+      {
+        path: 'help',
+        title: 'Help and guide',
+        loadComponent: () => import('./features/help/help-page').then((m) => m.HelpPage),
+        data: appPage,
+      },
+      {
+        path: 'help/:slug',
+        title: (route) => findGuide(route.paramMap.get('slug'))?.title ?? 'Help and guide',
+        loadComponent: () => import('./features/help/help-article').then((m) => m.HelpArticle),
+        data: appPage,
+      },
+      {
+        path: 'profile',
+        title: 'Profile and settings',
+        loadComponent: () => import('./features/profile/profile-page').then((m) => m.ProfilePage),
+        data: appPage,
+      },
+      {
+        path: 'admin',
+        canActivate: [adminGuard],
+        providers: [AdminContext],
+        loadComponent: () => import('./features/admin/admin-layout').then((m) => m.AdminLayout),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'costs' },
+          {
+            path: 'costs',
+            title: 'Admin costs',
+            loadComponent: () => import('./features/admin/admin-costs').then((m) => m.AdminCosts),
+            data: {
+              ...appPage,
+              description: 'Costs, errors and runs for everyone using SlideShift.',
+            },
+          },
+          {
+            path: 'errors',
+            title: 'Admin errors',
+            loadComponent: () => import('./features/admin/admin-errors').then((m) => m.AdminErrors),
+            data: {
+              ...appPage,
+              description: 'Every failure is counted by kind, so we know what to fix first.',
+            },
+          },
+          {
+            path: 'runs',
+            title: 'Admin runs',
+            loadComponent: () => import('./features/admin/admin-runs').then((m) => m.AdminRuns),
+            data: {
+              ...appPage,
+              description:
+                'Every run with its result, cost and time. Open one to see its attempts and checks.',
+            },
+          },
+          {
+            path: 'runs/:id',
+            title: 'Run details',
+            loadComponent: () =>
+              import('./features/admin/admin-run-detail').then((m) => m.AdminRunDetail),
+            data: { ...appPage, bare: true },
+          },
+          {
+            path: 'users',
+            title: 'Admin users',
+            loadComponent: () => import('./features/admin/admin-users').then((m) => m.AdminUsers),
+            data: {
+              ...appPage,
+              description:
+                "Change each lecturer's model or monthly limit. Everyone else uses the defaults in Models.",
+            },
+          },
+          {
+            path: 'models',
+            title: 'Admin models',
+            loadComponent: () => import('./features/admin/admin-models').then((m) => m.AdminModels),
+            data: {
+              ...appPage,
+              monthly: false,
+              description: 'Which model everyone uses, and the monthly limit per lecturer.',
+            },
+          },
+        ],
+      },
     ],
   },
   {

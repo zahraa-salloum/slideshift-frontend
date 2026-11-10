@@ -29,6 +29,11 @@ export class Login {
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly errorFor = errorFor;
+  /** A fixed message chosen by name, so a link can not put its own text on this page. */
+  protected readonly notice =
+    this.route.snapshot.queryParamMap.get('notice') === 'password_changed'
+      ? 'Your password was changed and you were logged out everywhere. Log in with the new one.'
+      : null;
 
   protected submit(): void {
     if (this.pending()) return;

@@ -149,6 +149,17 @@
         (accepted)="accept()"
         (rejected)="reject()"
       />
+    } @else if (openFigure(); as figure) {
+      <ss-figure-editor
+        [figure]="figure"
+        [number]="openFigureNumber()"
+        [urlFor]="figureUrlFor()"
+        [busy]="!!busy()"
+        (closed)="openFigureId.set(null)"
+        (chosen)="chooseFigure({ figure: figure.id, key: $event })"
+        (saveNumbers)="saveNumbers($event)"
+        (generate)="generatePicture($event)"
+      />
     } @else {
       <div class="bar">
         <button
@@ -184,6 +195,11 @@
               </button>
             }
           </div>
+        }
+        @if (lesson()) {
+          <button ssButton size="sm" type="button" [disabled]="!current()" (click)="compare()">
+            <ss-icon name="eye" [size]="16" /> Compare with original
+          </button>
         }
         <button
           ssIconButton
@@ -287,6 +303,12 @@
     [checks]="checks()"
     [lesson]="lesson()"
     [locked]="!!busy() || !!state()?.patch"
+    [figures]="currentFigures()"
+    [aiTexts]="currentTexts()"
     (propose)="propose($event)"
+    (approve)="approve($event)"
+    (revoke)="revoke($event)"
+    (chooseFigure)="chooseFigure($event)"
+    (openFigure)="openFigureId.set($event)"
   />
 </div>

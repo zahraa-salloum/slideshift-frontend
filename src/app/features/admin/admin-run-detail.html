@@ -1,0 +1,106 @@
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a routerLink="/admin/costs">Admin</a>
+  <span aria-hidden="true">/</span>
+  <a routerLink="/admin/runs">Runs</a>
+  <span aria-hidden="true">/</span>
+  <span aria-current="page" class="mono">{{ run()?.short_id ?? id() }}</span>
+</nav>
+
+@if (error(); as message) {
+  <ss-alert tone="error">{{ message }}</ss-alert>
+} @else if (run(); as r) {
+  <header class="head">
+    <div>
+      <h1 class="text-h1">Run {{ r.short_id }}</h1>
+      <p class="muted meta">
+        {{ r.project_title }} · {{ r.owner_name }} ({{ r.owner_email }}) · {{ mode[r.mode] }} ·
+        {{ started() }}
+      </p>
+    </div>
+    <div class="head__actions">
+      <ss-tone-tag [label]="r.result.label" [tone]="r.result.tone" />
+      @if (r.has_file) {
+        <button ssButton size="sm" type="button" [disabled]="downloading()" (click)="download(r)">
+          <ss-icon name="download" [size]="16" /> Download run.json
+        </button>
+      }
+    </div>
+  </header>
+  @if (downloadError(); as message) {
+    <ss-alert tone="error">{{ message }}</ss-alert>
+  }
+  @if (r.error) {
+    <ss-alert tone="error">{{ r.error }}</ss-alert>
+  }
+
+  <div class="stat-row">
+    <ss-stat-card label="Cost" [value]="money(r.cost_usd)" [sub]="r.model_label" />
+    <ss-stat-card
+      label="Tokens"
+      [value]="tokens(r.input_tokens) + ' in'"
+      [sub]="tokens(r.output_tokens) + ' out'"
+    />
+    <ss-stat-card label="Time" [value]="time(r.time_total, true) || '–'" sub="start to finish" />
+    <ss-stat-card label="Model calls" [value]="r.calls" [sub]="r.calls_note" />
+  </div>
+
+  @if (segments().length) {
+    <section class="panel" aria-labelledby="time-went">
+      <div class="panel__head">
+        <h2 id="time-went" class="text-h1">Where the time went</h2>
+        <p>{{ time(r.time_total, true) }}</p>
+      </div>
+      <div class="timeline" aria-hidden="true">
+        @for (part of segments(); track part.key) {
+          <span [class]="'seg seg--' + part.key" [style.flex-grow]="part.seconds"></span>
+        }
+      </div>
+      <ul class="legend" role="list">
+        @for (part of segments(); track part.key) {
+          <li>
+            <i [class]="'key seg--' + part.key" aria-hidden="true"></i>
+            {{ part.label }} {{ pct(part.share) }}
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <section class="panel panel--flush" aria-labelledby="attempts">
+    <div class="panel__head"><h2 id="attempts" class="text-h1">Attempts</h2></div>
+    @if (r.attempts.length) {
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Step</th>
+              <th scope="col">Part</th>
+              <th scope="col">Tokens in / out</th>
+              <th scope="col" class="num">Seconds</th>
+              <th scope="col">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (attempt of r.attempts; track $index) {
+              <tr>
+                <td class="strong">{{ attempt.step }}</td>
+                <td>{{ attempt.part }}</td>
+                <td>{{ tokens(attempt.input_tokens) }} / {{ tokens(attempt.output_tokens) }}</td>
+                <td class="num">{{ attempt.seconds }}</td>
+                <td>
+                  <ss-tone-tag [label]="attempt.result.label" [tone]="attempt.result.tone" />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="empty">
+        No attempts to show. The run has not started yet, or its record was not kept.
+      </p>
+    }
+  </section>
+} @else {
+  <p class="muted">Loading the run…</p>
+}

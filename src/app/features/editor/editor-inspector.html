@@ -28,7 +28,7 @@
       [attr.aria-selected]="tab() === 'figures'"
       (click)="tab.set('figures')"
     >
-      Figures ({{ item()?.figures ?? 0 }})
+      Figures ({{ figures().length }})
     </button>
   </div>
 
@@ -49,6 +49,15 @@
               </p>
             }
           </div>
+          @if (aiTexts().length) {
+            <ss-ai-approvals
+              [texts]="aiTexts()"
+              [noun]="noun()"
+              [busy]="locked()"
+              (approve)="approve.emit($event)"
+              (revoke)="revoke.emit($event)"
+            />
+          }
           <div class="small-row">
             <h3 class="small">Checks</h3>
             <span class="small-note">{{ checkSummary(checks()) }}</span>
@@ -113,22 +122,24 @@
           }
         }
         @case ('figures') {
-          <div class="figures-empty">
-            <span class="figures-empty__icon"><ss-icon name="image" [size]="24" /></span>
-            @if (item.figures) {
-              <p class="check__label">
-                {{ item.figures }} {{ item.figures === 1 ? 'figure' : 'figures' }} on this
-                {{ noun() }}
-              </p>
-              <p class="check__summary">
-                They are kept as pictures from your slides. Rebuilding them or making a new picture
-                comes in the figure editor.
-              </p>
-            } @else {
+          @if (figures().length) {
+            <ss-figure-cards
+              [figures]="figures()"
+              [noun]="noun()"
+              [busy]="locked()"
+              (choose)="chooseFigure.emit($event)"
+              (open)="openFigure.emit($event)"
+            />
+          } @else {
+            <div class="figures-empty">
+              <span class="figures-empty__icon"><ss-icon name="image" [size]="24" /></span>
               <p class="check__label">No figures on this {{ noun() }}</p>
-              <p class="check__summary">Pictures, charts and diagrams from a slide show up here.</p>
-            }
-          </div>
+              <p class="check__summary">
+                Pictures, charts and diagrams from a slide show up here, with options to rebuild
+                them or make a new picture.
+              </p>
+            </div>
+          }
         }
       }
     }

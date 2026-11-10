@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { Check, EditorItem, KIND_LABEL } from '../../core/models/editor.model';
+import { AiText, Check, EditorItem, Figure, KIND_LABEL } from '../../core/models/editor.model';
+import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
+import { AiApprovals } from './ai-approvals';
 import { checkSummary, slidesText } from './editor-page';
+import { FigureCards } from './figure-cards';
 
-type Tab = 'overview' | 'checks' | 'figures';
+export type Tab = 'overview' | 'checks' | 'figures';
 
 /**
  * The right hand panel of the editor: Overview, Checks and Figures tabs, and "Change this
@@ -14,7 +17,7 @@ type Tab = 'overview' | 'checks' | 'figures';
 @Component({
   selector: 'ss-editor-inspector',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, Icon],
+  imports: [FormsModule, Button, Icon, AiApprovals, FigureCards],
   templateUrl: './editor-inspector.html',
   styleUrl: './editor-inspector.css',
 })
@@ -24,9 +27,15 @@ export class EditorInspector {
   readonly lesson = input(false);
   /** True while a call runs or a proposed change waits for a decision. */
   readonly locked = input(false);
+  readonly figures = input<Figure[]>([]);
+  readonly aiTexts = input<AiText[]>([]);
   readonly propose = output<string>();
+  readonly approve = output<string>();
+  readonly revoke = output<string>();
+  readonly chooseFigure = output<{ figure: string; key: string }>();
+  readonly openFigure = output<string>();
 
-  protected readonly tab = signal<Tab>('overview');
+  readonly tab = signal<Tab>('overview');
   protected prompt = '';
 
   protected readonly noun = computed(() => (this.lesson() ? 'screen' : 'slide'));

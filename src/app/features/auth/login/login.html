@@ -4,6 +4,8 @@
 <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
   @if (error()) {
     <ss-alert tone="error">{{ error() }}</ss-alert>
+  } @else if (notice) {
+    <ss-alert tone="success">{{ notice }}</ss-alert>
   }
 
   <ss-text-field

@@ -1,0 +1,255 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+
+import { FIGURE_KIND_LABEL, Figure, FigureStatus } from '../../core/models/editor.model';
+import { Button } from '../../shared/ui/button/button';
+import { Icon } from '../../shared/ui/icon/icon';
+import { IconName } from '../../shared/ui/icon/icons';
+
+const STATUS: Record<FigureStatus, { label: string; tone: 'ok' | 'warn' | 'plain'; text: string }> =
+  {
+    picture: { label: 'Picture', tone: 'plain', text: 'The picture from your slide, as it is.' },
+    verified: {
+      label: 'Verified',
+      tone: 'ok',
+      text: 'Rebuilt as a diagram. Every label and number was found in the original.',
+    },
+    unverified: {
+      label: 'Unverified',
+      tone: 'warn',
+      text: 'No text inside this picture, so the diagram can not be checked. Compare it with the original.',
+    },
+    edited: {
+      label: 'Numbers edited',
+      tone: 'ok',
+      text: 'You changed the numbers, so the page says the numbers are yours.',
+    },
+    ai_image: {
+      label: 'AI picture',
+      tone: 'warn',
+      text: 'A new picture from the image model. Nothing checked what it shows.',
+    },
+  };
+
+/** The Figures tab: each figure of the slide or screen, its versions, and what can be done. */
+@Component({
+  selector: 'ss-figure-cards',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Button, Icon],
+  template: `
+    <p class="intro">
+      {{ figures().length }} {{ figures().length === 1 ? 'figure' : 'figures' }} on this
+      {{ noun() }}. Nothing changes on the page until you choose a version.
+    </p>
+    @for (figure of figures(); track figure.id; let i = $index) {
+      <article class="card">
+        <header class="head">
+          <span class="icon" aria-hidden="true"><ss-icon [name]="icon(figure)" [size]="20" /></span>
+          <div class="name">
+            <h3>Figure {{ i + 1 }}</h3>
+            <p>{{ kind(figure) }} · from slide {{ figure.slide }}</p>
+          </div>
+          <span [class]="'tag tag--' + status(figure).tone">
+            <ss-icon
+              [name]="status(figure).tone === 'warn' ? 'alert' : 'check-circle'"
+              [size]="16"
+            />
+            {{ status(figure).label }}
+          </span>
+        </header>
+        <p [class]="'text text--' + status(figure).tone">{{ status(figure).text }}</p>
+        <p class="small">Versions</p>
+        <div class="versions" role="group" [attr.aria-label]="'Versions of figure ' + (i + 1)">
+          @for (version of figure.versions; track version.key) {
+            <button
+              type="button"
+              class="version"
+              [class.version--on]="version.on_page"
+              [attr.aria-pressed]="version.on_page"
+              [disabled]="busy()"
+              [title]="
+                version.on_page
+                  ? version.label + ' is on the page'
+                  : 'Show ' + version.label + ' on the page'
+              "
+              (click)="!version.on_page && choose.emit({ figure: figure.id, key: version.key })"
+            >
+              <span class="thumb" aria-hidden="true">
+                <ss-icon [name]="versionIcon(version.key)" [size]="20" />
+              </span>
+              <span>{{ version.label }}</span>
+            </button>
+          }
+        </div>
+        <div class="actions">
+          @if (figure.chart) {
+            <button
+              ssButton
+              size="sm"
+              type="button"
+              [disabled]="busy()"
+              (click)="open.emit(figure.id)"
+            >
+              <ss-icon name="bar-chart" [size]="16" /> Edit numbers
+            </button>
+          }
+          @if (figure.can_new_picture) {
+            <button
+              ssButton
+              size="sm"
+              type="button"
+              [disabled]="busy()"
+              (click)="open.emit(figure.id)"
+            >
+              <ss-icon name="sparkle" [size]="16" /> New picture with AI
+            </button>
+          }
+          <button type="button" class="link" (click)="open.emit(figure.id)">Open editor</button>
+        </div>
+      </article>
+    }
+  `,
+  styles: `
+    .intro {
+      margin-bottom: var(--space-4);
+      font: 400 12px/1.5 var(--font-sans);
+      color: var(--color-text-secondary);
+    }
+    .card {
+      margin-bottom: var(--space-4);
+      padding: var(--space-3);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+    }
+    .head {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-3);
+    }
+    .icon {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      background: var(--color-info-tint);
+      color: var(--color-brand-primary);
+      flex-shrink: 0;
+    }
+    .name {
+      flex: 1;
+      min-width: 0;
+    }
+    h3 {
+      font: 600 14px/1.4 var(--font-sans);
+    }
+    .name p,
+    .small {
+      font: 400 12px/1.4 var(--font-sans);
+      color: var(--color-text-secondary);
+    }
+    .small {
+      margin: var(--space-3) 0 var(--space-2);
+      font-weight: 600;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      padding: 2px var(--space-2);
+      border-radius: var(--radius-sm);
+      font: 600 12px/1.4 var(--font-sans);
+      white-space: nowrap;
+    }
+    .tag--ok {
+      background: var(--color-success-tint);
+      color: var(--color-success);
+    }
+    .tag--warn {
+      background: var(--color-warning-tint);
+      color: var(--color-warning);
+    }
+    .tag--plain {
+      background: var(--color-hover);
+      color: var(--color-text-secondary);
+    }
+    .text {
+      margin-top: var(--space-2);
+      font: 400 12px/1.5 var(--font-sans);
+      color: var(--color-text-secondary);
+    }
+    .text--warn {
+      color: var(--color-warning);
+    }
+    .versions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+    .version {
+      display: grid;
+      gap: var(--space-1);
+      padding: 0;
+      border: 0;
+      background: none;
+      font: 400 12px/1.4 var(--font-sans);
+      color: var(--color-text-secondary);
+      cursor: pointer;
+    }
+    .thumb {
+      display: grid;
+      place-items: center;
+      width: 64px;
+      height: 40px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      background: var(--color-info-tint);
+      color: var(--color-brand-secondary);
+    }
+    .version--on {
+      color: var(--color-brand-primary);
+      font-weight: 600;
+    }
+    .version--on .thumb {
+      border: 2px solid var(--color-brand-primary);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+      margin-top: var(--space-3);
+    }
+    .link {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--color-brand-primary);
+      font: 600 12px/1.4 var(--font-sans);
+      cursor: pointer;
+    }
+  `,
+})
+export class FigureCards {
+  readonly figures = input.required<Figure[]>();
+  readonly noun = input('slide');
+  readonly busy = input(false);
+  readonly choose = output<{ figure: string; key: string }>();
+  readonly open = output<string>();
+
+  protected status(figure: Figure) {
+    return STATUS[figure.status];
+  }
+
+  protected kind(figure: Figure): string {
+    return FIGURE_KIND_LABEL[figure.kind] ?? figure.kind;
+  }
+
+  protected icon(figure: Figure): IconName {
+    return figure.chart ? 'bar-chart' : 'image';
+  }
+
+  protected versionIcon(key: string): IconName {
+    if (key === 'original') return 'image';
+    return key === 'diagram' ? 'bar-chart' : 'sparkle';
+  }
+}

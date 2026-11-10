@@ -1,0 +1,116 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { EMPTY, catchError, debounceTime, map, switchMap, tap } from 'rxjs';
+
+import { AdminApi } from '../../core/data/admin.api';
+import { toApiError } from '../../core/http/api-error';
+import { ResultFilter, RunFilters, RunPage } from '../../core/models/admin.model';
+import { Alert } from '../../shared/ui/alert/alert';
+import { Icon } from '../../shared/ui/icon/icon';
+import { ToneTag } from '../../shared/ui/tone-tag/tone-tag';
+import { formatMoney } from '../../shared/utils/format';
+import { AdminContext } from './admin-context';
+import { duration, monthLabel, when } from './admin-format';
+
+const RESULTS: { value: ResultFilter; label: string }[] = [
+  { value: 'passed', label: 'Passed' },
+  { value: 'review', label: 'Needs review' },
+  { value: 'failed', label: 'Failed' },
+  { value: 'stopped', label: 'Stopped' },
+  { value: 'running', label: 'Running or waiting' },
+];
+const MODE = { slides: 'Slides', lesson: 'Lecture' } as const;
+
+/** Figma "Admin · Runs": every run with its result, cost and time. Filters live in the URL. */
+@Component({
+  selector: 'ss-admin-runs',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, Alert, Icon, ToneTag],
+  templateUrl: './admin-runs.html',
+  styleUrls: ['./admin-page.css', './admin-runs.css'],
+})
+export class AdminRuns {
+  private readonly api = inject(AdminApi);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  protected readonly context = inject(AdminContext);
+
+  protected readonly results = RESULTS;
+  protected readonly mode = MODE;
+  protected readonly money = formatMoney;
+  protected readonly time = duration;
+  protected readonly started = when;
+
+  protected readonly filters = toSignal(
+    this.route.queryParamMap.pipe(
+      map((p): RunFilters => ({
+        q: p.get('q') ?? '',
+        result: (p.get('result') as ResultFilter | null) ?? '',
+        mode: (p.get('mode') as 'slides' | 'lesson' | null) ?? '',
+        owner: p.get('owner') ?? '',
+        model: p.get('model') ?? '',
+        page: Math.max(1, Number(p.get('page')) || 1),
+      })),
+    ),
+    { initialValue: { page: 1 } as RunFilters },
+  );
+  protected readonly data = signal<RunPage | null>(null);
+  protected readonly error = signal<string | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly pages = computed(() => {
+    const d = this.data();
+    return d ? Math.max(1, Math.ceil(d.total / d.page_size)) : 1;
+  });
+  protected readonly range = computed(() => {
+    const d = this.data();
+    if (!d || !d.total) return '';
+    const first = (d.page - 1) * d.page_size + 1;
+    return `Showing ${first} to ${first + d.items.length - 1} of ${d.total}`;
+  });
+  protected readonly monthName = computed(() => monthLabel(this.context.month()).split(' ')[0]);
+
+  constructor() {
+    const query = computed(() => ({ month: this.context.month(), filters: this.filters() }));
+    toObservable(query)
+      .pipe(
+        debounceTime(150), // typing in the search box
+        tap(() => {
+          this.loading.set(true);
+          this.error.set(null);
+        }),
+        switchMap(({ month, filters }) =>
+          this.api.runs(month, filters).pipe(
+            catchError((e: unknown) => {
+              this.error.set(toApiError(e).message);
+              this.loading.set(false);
+              return EMPTY;
+            }),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((page) => {
+        this.data.set(page);
+        this.loading.set(false);
+      });
+  }
+
+  protected set(key: keyof RunFilters, event: Event): void {
+    const value = (event.target as HTMLInputElement | HTMLSelectElement).value.slice(0, 100);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { [key]: value || null, page: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: key === 'q',
+    });
+  }
+
+  protected goTo(page: number): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { page: page > 1 ? page : null },
+      queryParamsHandling: 'merge',
+    });
+  }
+}

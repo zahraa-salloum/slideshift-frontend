@@ -70,21 +70,21 @@ export class AuthService {
 
   /**
    * Exchange the refresh cookie for a new access token. Concurrent callers share one
-   * request. If another tab rotated the cookie a moment ago, retry once with the new cookie.
+   * request. A cookie renewed a moment ago that never reached the browser is renewed again
+   * by the API, so a reload during a refresh does not log out.
    */
   refresh(): Observable<string> {
     this.refreshInFlight ??= this.http.post<TokenResponse>(`${this.api}/auth/refresh`, {}).pipe(
-      catchError((e: unknown) => {
-        const error = toApiError(e);
-        return error.code === 'session_rotated'
-          ? this.http.post<TokenResponse>(`${this.api}/auth/refresh`, {})
-          : throwError(() => error);
-      }),
       tap((r) => this.accept(r)),
       map((r) => r.access_token),
       catchError((e: unknown) => {
-        this.clear();
-        return throwError(() => toApiError(e));
+        const error = toApiError(e);
+        // Only the API saying "no session" ends it. When the API could not be reached
+        // (restarting, offline), the session is not known yet: forget the user for this
+        // page, but keep the hint so the next load tries the cookie again.
+        if (error.status === 401 || error.status === 403) this.clear();
+        else this.forgetUser();
+        return throwError(() => error);
       }),
       finalize(() => (this.refreshInFlight = null)),
       shareReplay({ bufferSize: 1, refCount: false }),
@@ -108,10 +108,15 @@ export class AuthService {
       });
   }
 
-  /** Session ended elsewhere (expired, revoked). Go to log in and come back afterwards. */
-  expireSession(returnUrl: string): void {
+  /**
+   * Session ended elsewhere (expired, revoked) or on purpose (password changed). Go to log in
+   * and come back afterwards. `notice` names a fixed message the log in page shows.
+   */
+  expireSession(returnUrl: string, notice?: 'password_changed'): void {
     this.clear();
-    void this.router.navigate(['/login'], { queryParams: { returnUrl: safeReturnUrl(returnUrl) } });
+    void this.router.navigate(['/login'], {
+      queryParams: { returnUrl: safeReturnUrl(returnUrl), notice },
+    });
   }
 
   setUser(user: User): void {
@@ -130,6 +135,11 @@ export class AuthService {
     this.accessToken = response.access_token;
     this.userState.set(response.user);
     this.writeHint(true);
+  }
+
+  private forgetUser(): void {
+    this.accessToken = null;
+    this.userState.set(null);
   }
 
   private clear(): void {
