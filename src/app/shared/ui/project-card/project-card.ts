@@ -44,6 +44,17 @@ const BADGE: Record<Project['status'], BadgeStatus> = {
 
     <ng-template #actions>
       <div class="menu" cdkMenu>
+        @if (project().status === 'failed') {
+          <!-- Opens the wizard with the same choices; the new run goes to this project. -->
+          <a
+            class="menu__item menu__item--compact"
+            cdkMenuItem
+            routerLink="/projects/new/mode"
+            [queryParams]="{ again: project().id }"
+          >
+            <span class="menu__label">Generate again</span>
+          </a>
+        }
         <button
           type="button"
           class="menu__item menu__item--compact"

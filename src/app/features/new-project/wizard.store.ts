@@ -72,6 +72,8 @@ interface Saved {
   slidesAi: SlidesAiSettings;
   lessonAi: LessonAiSettings;
   saveAsDefault: boolean;
+  /** The failed project this wizard generates again, or null for a new project. */
+  againOf: string | null;
 }
 
 /**
@@ -99,6 +101,8 @@ export class WizardStore {
   readonly slidesAi = signal<SlidesAiSettings>(RECOMMENDED_SLIDES_AI);
   readonly lessonAi = signal<LessonAiSettings>(RECOMMENDED_LESSON_AI);
   readonly saveAsDefault = signal(false);
+  /** "Generate again": the failed project that gets the new run. Null: a new project. */
+  readonly againOf = signal<string | null>(null);
   /** Set by the Look step from the readability check. Null while it is not known yet. */
   readonly colorsReadable = signal<boolean | null>(null);
 
@@ -151,6 +155,34 @@ export class WizardStore {
       components: withQuiz(ai.components, d.include_quiz),
     }));
     this.save();
+  }
+
+  /** Fill every step with the choices a failed project was made with. */
+  loadAgain(projectId: string, setup: ProjectCreate, deck: Deck): void {
+    this.againOf.set(projectId);
+    this.mode.set(setup.mode);
+    this.courseId.set(setup.course_id);
+    this.title.set(setup.title);
+    this.consent.set(true); // given when this deck was uploaded
+    this.deck.set(deck);
+    this.selected.set(new Set(setup.slides));
+    this.look.set({ ...this.look(), ...setup.look });
+    this.slidesAi.set({ ...this.slidesAi(), ...setup.slides_ai });
+    this.lessonAi.set({ ...this.lessonAi(), ...setup.lesson_ai });
+    this.saveAsDefault.set(false);
+    this.save();
+  }
+
+  /** Back to an empty wizard (a saved draft of another project is dropped). */
+  reset(): void {
+    this.clear();
+    this.againOf.set(null);
+    this.mode.set('slides');
+    this.courseId.set(null);
+    this.title.set('');
+    this.consent.set(false);
+    this.deck.set(null);
+    this.selected.set(new Set());
   }
 
   setDeck(deck: Deck | null): void {
@@ -212,6 +244,7 @@ export class WizardStore {
       slidesAi: this.slidesAi(),
       lessonAi: this.lessonAi(),
       saveAsDefault: this.saveAsDefault(),
+      againOf: this.againOf(),
     };
     try {
       this.storage?.setItem(STORAGE_KEY, JSON.stringify(saved));
@@ -246,6 +279,7 @@ export class WizardStore {
     if (saved.slidesAi) this.slidesAi.set({ ...this.slidesAi(), ...saved.slidesAi });
     if (saved.lessonAi) this.lessonAi.set({ ...this.lessonAi(), ...saved.lessonAi });
     this.saveAsDefault.set(saved.saveAsDefault === true);
+    this.againOf.set(typeof saved.againOf === 'string' ? saved.againOf : null);
   }
 }
 

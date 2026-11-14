@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { filter, map, startWith } from 'rxjs';
+import { filter, map, startWith, switchMap } from 'rxjs';
 
 import { WizardApi } from '../../core/data/wizard.api';
 import { WorkspaceStore } from '../../core/data/workspace.store';
@@ -51,9 +51,10 @@ export class WizardLayout {
     { initialValue: 'mode' as StepId },
   );
   protected readonly index = computed(() => STEPS.findIndex((s) => s.id === this.current()));
-  protected readonly heading = computed(() =>
-    this.index() >= 3 ? `New project · ${this.store.modeLabel()}` : 'New project',
-  );
+  protected readonly heading = computed(() => {
+    if (this.store.againOf()) return `Generate again · ${this.store.title()}`;
+    return this.index() >= 3 ? `New project · ${this.store.modeLabel()}` : 'New project';
+  });
   protected readonly canContinue = computed(() => {
     const step = this.current();
     if (step === 'mode') return true;
@@ -62,9 +63,10 @@ export class WizardLayout {
     if (step === 'look') return this.store.colorsReadable() !== false;
     return true;
   });
-  protected readonly startLabel = computed(() =>
-    this.store.mode() === 'slides' ? 'Start building slides' : 'Start building the lecture',
-  );
+  protected readonly startLabel = computed(() => {
+    if (this.store.againOf()) return 'Generate again';
+    return this.store.mode() === 'slides' ? 'Start building slides' : 'Start building the lecture';
+  });
 
   constructor() {
     this.workspace.loadCourses();
@@ -74,6 +76,33 @@ export class WizardLayout {
     if (mode === 'slides' || mode === 'lesson') this.store.mode.set(mode);
     const course = query.get('course');
     if (course) this.store.courseId.set(course);
+
+    // "Generate again" from a failed project's menu: ?again=<project id>.
+    const again = query.get('again');
+    if (again && again !== this.store.againOf()) this.loadAgain(again);
+    else if (!again && this.store.againOf() && this.index() === 0) {
+      // A new project started while a "Generate again" draft was saved: start clean.
+      this.store.reset();
+    }
+  }
+
+  private loadAgain(projectId: string): void {
+    this.starting.set(true);
+    this.api
+      .projectSetup(projectId)
+      .pipe(
+        switchMap((setup) => this.api.deck(setup.deck_id).pipe(map((deck) => ({ setup, deck })))),
+      )
+      .subscribe({
+        next: ({ setup, deck }) => {
+          this.store.loadAgain(projectId, setup, deck);
+          this.starting.set(false);
+        },
+        error: (e: unknown) => {
+          this.error.set(toApiError(e).message);
+          this.starting.set(false);
+        },
+      });
   }
 
   protected stepState(position: number): 'done' | 'current' | 'upcoming' {
@@ -107,7 +136,10 @@ export class WizardLayout {
     }
     this.starting.set(true);
     this.error.set(null);
-    this.api.createProject(this.store.request()).subscribe({
+    const again = this.store.againOf();
+    const request = this.store.request();
+    const sent = again ? this.api.rerunProject(again, request) : this.api.createProject(request);
+    sent.subscribe({
       next: (created) => {
         this.store.clear();
         this.workspace.loadCourses();

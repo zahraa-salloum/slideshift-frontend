@@ -28,6 +28,38 @@ describe('WizardStore', () => {
     store = TestBed.inject(WizardStore);
   });
 
+  it('opens again with the choices of a failed project, and keeps them over a reload', () => {
+    store.loadAgain(
+      'p1',
+      {
+        course_id: 'c1',
+        deck_id: 'd1',
+        title: 'Chapter 1',
+        mode: 'lesson',
+        slides: [1, 3],
+        look: { ...store.look(), colors: ['#111111', '#222222', '#000000', '#ffffff'] },
+        slides_ai: store.slidesAi(),
+        lesson_ai: { ...store.lessonAi(), structure: 'free' },
+        save_as_course_default: false,
+      },
+      deck,
+    );
+    expect(store.againOf()).toBe('p1');
+    expect(store.firstIncomplete()).toBeNull(); // nothing to fill in again
+    expect([...store.selected()]).toEqual([1, 3]); // not every slide, as a new upload would
+    expect(store.look().colors[0]).toBe('#111111'); // not the deck's suggested colours
+    expect(store.request().title).toBe('Chapter 1');
+
+    const reloaded = TestBed.runInInjectionContext(() => new WizardStore());
+    expect(reloaded.againOf()).toBe('p1');
+    expect(reloaded.mode()).toBe('lesson');
+
+    reloaded.reset();
+    expect(reloaded.againOf()).toBeNull();
+    expect(reloaded.deck()).toBeNull();
+    expect(sessionStorage.length).toBe(0);
+  });
+
   it('asks for the upload step until course, name, deck and consent are there', () => {
     expect(store.firstIncomplete()).toBe('upload');
     store.courseId.set('c1');

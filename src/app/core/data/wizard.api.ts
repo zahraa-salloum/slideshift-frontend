@@ -63,6 +63,21 @@ export class WizardApi {
     return this.http.post<ProjectCreated>(`${this.base}/projects`, body);
   }
 
+  /** The choices a project was made with, for "Generate again". Never calls the model. */
+  projectSetup(projectId: string): Observable<ProjectCreate> {
+    return this.http.get<ProjectCreate>(
+      `${this.base}/projects/${encodeURIComponent(projectId)}/setup`,
+    );
+  }
+
+  /** A new run of a failed project, on the same project. */
+  rerunProject(projectId: string, body: ProjectCreate): Observable<ProjectCreated> {
+    return this.http.post<ProjectCreated>(
+      `${this.base}/projects/${encodeURIComponent(projectId)}/rerun`,
+      body,
+    );
+  }
+
   run(projectId: string): Observable<Run> {
     return this.http.get<Run>(`${this.base}/projects/${encodeURIComponent(projectId)}/run`);
   }
