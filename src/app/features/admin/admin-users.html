@@ -81,7 +81,27 @@
                   (valueChange)="setModel(user, $event)"
                 />
               </td>
-              <td>{{ user.role === 'admin' ? 'Admin' : 'Lecturer' }}</td>
+              <td>
+                @if (user.role === 'admin') {
+                  <!-- Once an admin, always an admin: nothing to change here. -->
+                  <span class="you"
+                    >Admin
+                    @if (user.id === myId()) {
+                      <span class="muted">(you)</span>
+                    }
+                  </span>
+                } @else {
+                  <ss-dropdown
+                    class="role"
+                    size="sm"
+                    [label]="'Role for ' + user.full_name"
+                    [options]="roleOptions"
+                    [value]="user.role"
+                    [disabled]="busy() === user.id"
+                    (valueChange)="setRole(user, $event)"
+                  />
+                }
+              </td>
             </tr>
           }
         </tbody>

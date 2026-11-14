@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, filter, switchMap, tap } from 'rxjs';
 
+import { AuthService } from '../../core/auth/auth.service';
 import { AdminApi } from '../../core/data/admin.api';
 import { ApiError, toApiError } from '../../core/http/api-error';
 import {
@@ -14,6 +15,7 @@ import {
 import { Alert } from '../../shared/ui/alert/alert';
 import { Avatar } from '../../shared/ui/avatar/avatar';
 import { Dropdown, DropdownOption } from '../../shared/ui/dropdown/dropdown';
+import { ConfirmDialog, ConfirmDialogData } from '../../shared/ui/dialog/confirm-dialog';
 import { PromptDialog, PromptDialogData } from '../../shared/ui/dialog/prompt-dialog';
 import { Meter, limitTone } from '../../shared/ui/meter/meter';
 import { formatMoney } from '../../shared/utils/format';
@@ -34,6 +36,8 @@ export class AdminUsers {
   private readonly api = inject(AdminApi);
   private readonly dialog = inject(Dialog);
   private readonly context = inject(AdminContext);
+  private readonly auth = inject(AuthService);
+  protected readonly myId = computed(() => this.auth.user()?.id ?? null);
 
   private readonly remembered = this.context.recall<AdminUserPage>(usersKey(this.context.month()));
   /** Null until the first list arrives: a loading shape then, not "No accounts yet". */
@@ -47,6 +51,10 @@ export class AdminUsers {
     this.context.recall<ModelSettings>(SETTINGS_KEY),
   );
   protected readonly money = formatMoney;
+  protected readonly roleOptions: DropdownOption[] = [
+    { value: 'lecturer', label: 'Lecturer' },
+    { value: 'admin', label: 'Admin', hint: 'Sees every cost, run and lecturer' },
+  ];
 
   protected readonly defaultLabel = computed(() => {
     const m = this.models();
@@ -150,11 +158,31 @@ export class AdminUsers {
       });
   }
 
+  /** Lecturer to admin only, and it asks first: an admin stays an admin. */
+  protected setRole(user: AdminUser, value: string): void {
+    if (value !== 'admin' || user.role === 'admin') return;
+    this.dialog
+      .open<boolean, ConfirmDialogData>(ConfirmDialog, {
+        data: {
+          title: `Make ${user.full_name} an admin?`,
+          message:
+            'Admins see the costs, runs and settings of every lecturer, and can change limits, models and roles. This can not be undone: an admin stays an admin.',
+          confirmLabel: 'Make admin',
+          danger: true,
+        },
+        ariaLabel: 'Make admin',
+      })
+      .closed.pipe(filter((ok) => ok === true))
+      .subscribe(() =>
+        this.save(user, { role: 'admin' }, '', `${user.full_name} is now an admin.`),
+      );
+  }
+
   protected resetLimit(user: AdminUser): void {
     this.save(user, { monthly_limit_usd: null }, 'Limit reset');
   }
 
-  private save(user: AdminUser, body: AdminUserUpdate, done: string): void {
+  private save(user: AdminUser, body: AdminUserUpdate, done: string, message?: string): void {
     this.busy.set(user.id);
     this.error.set(null);
     this.notice.set(null);
@@ -164,7 +192,7 @@ export class AdminUsers {
         // The remembered list still has the old value; the next visit loads it fresh.
         this.context.remember(usersKey(this.context.month()), null);
         this.busy.set(null);
-        this.notice.set(`${done} for ${updated.full_name}. New runs use it.`);
+        this.notice.set(message ?? `${done} for ${updated.full_name}. New runs use it.`);
       },
       error: (e: ApiError) => {
         this.busy.set(null);

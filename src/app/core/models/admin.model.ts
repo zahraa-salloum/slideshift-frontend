@@ -170,6 +170,7 @@ export interface AdminUserPage {
 export interface AdminUserUpdate {
   pipeline_model?: string | null;
   monthly_limit_usd?: string | null;
+  role?: Role;
 }
 
 export interface ModelOption {

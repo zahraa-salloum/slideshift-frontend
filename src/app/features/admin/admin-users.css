@@ -27,6 +27,12 @@
 .model {
   min-width: 200px;
 }
+.role {
+  min-width: 140px;
+}
+.you {
+  white-space: nowrap;
+}
 .padded {
   padding-top: var(--space-6);
 }
