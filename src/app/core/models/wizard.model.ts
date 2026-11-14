@@ -41,6 +41,8 @@ export interface Deck {
   /** main, second, text, background */
   suggested_colors: string[];
   created_at: string;
+  /** Opens the slide pictures for 30 minutes (an <img> can not send the login). Not saved. */
+  picture_token?: string;
 }
 
 export interface Palette {

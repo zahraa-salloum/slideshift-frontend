@@ -195,13 +195,18 @@ export class WizardStore {
     };
   }
 
+  private withoutToken(deck: Deck | null): Deck | null {
+    return deck ? { ...deck, picture_token: undefined } : null;
+  }
+
   save(): void {
     const saved: Saved = {
       mode: this.mode(),
       courseId: this.courseId(),
       title: this.title(),
       consent: this.consent(),
-      deck: this.deck(),
+      // The picture token is left out: it is short lived, and the slides step asks again.
+      deck: this.withoutToken(this.deck()),
       selected: [...this.selected()],
       look: this.look(),
       slidesAi: this.slidesAi(),

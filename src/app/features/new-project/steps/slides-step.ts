@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
+import { WizardApi } from '../../../core/data/wizard.api';
 import { Alert } from '../../../shared/ui/alert/alert';
 import { WizardStore } from '../wizard.store';
 
@@ -43,9 +44,24 @@ import { WizardStore } from '../wizard.store';
         @for (slide of deck.slides; track slide.number) {
           <li>
             <label class="slide" [class.slide--off]="!store.selected().has(slide.number)">
-              <span class="thumb">
-                <span class="thumb__title">{{ slide.title }}</span>
-                <i></i><i></i><i class="short"></i>
+              <span
+                class="thumb"
+                [class.thumb--picture]="pictureOf(slide.number)"
+                [style.aspect-ratio]="shape()"
+              >
+                @if (pictureOf(slide.number); as src) {
+                  <img
+                    [src]="src"
+                    [alt]="'Slide ' + slide.number + ': ' + slide.title"
+                    loading="lazy"
+                    decoding="async"
+                    (load)="measure($event)"
+                    (error)="noPicture(slide.number)"
+                  />
+                } @else {
+                  <span class="thumb__title">{{ slide.title }}</span>
+                  <i></i><i></i><i class="short"></i>
+                }
               </span>
               <span class="pick">
                 <input
@@ -124,6 +140,22 @@ import { WizardStore } from '../wizard.store';
       outline: 2px solid var(--color-focus-ring);
       outline-offset: 2px;
     }
+    /* The real slide. A slide that is not 16:9 sits in the middle of the frame. */
+    .thumb--picture,
+    .slide--off .thumb--picture {
+      position: relative;
+      padding: 0;
+      background: var(--color-hover);
+    }
+    /* Pinned to the frame, so the whole slide shows; the frame takes the slides' shape. */
+    .thumb img {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
     .thumb__title {
       font: 600 12px/1.3 var(--font-sans);
       overflow: hidden;
@@ -165,6 +197,44 @@ import { WizardStore } from '../wizard.store';
 })
 export class SlidesStep {
   protected readonly store = inject(WizardStore);
+  private readonly api = inject(WizardApi);
+
+  /** From the upload, or asked for again (the saved draft never keeps it). */
+  private readonly token = signal(this.store.deck()?.picture_token ?? '');
+  /** Slides with no picture (a PowerPoint read without PowerPoint): the outline is shown. */
+  private readonly missing = signal(new Set<number>());
+
+  constructor() {
+    const deck = this.store.deck();
+    if (deck && !deck.picture_token) {
+      this.api.deck(deck.id).subscribe({
+        next: (fresh) => this.token.set(fresh.picture_token ?? ''),
+        error: () => undefined, // the outlines stay; choosing slides still works
+      });
+    }
+  }
+
+  protected pictureOf(slide: number): string {
+    const deck = this.store.deck();
+    const token = this.token();
+    if (!deck || !token || this.missing().has(slide)) return '';
+    return this.api.slidePictureUrl(deck.id, slide, token);
+  }
+
+  /** The frame's shape: 16:9 until the first picture tells the deck's real shape (4:3...). */
+  protected readonly shape = signal('16 / 9');
+  private measured = false;
+
+  protected measure(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (this.measured || !img.naturalWidth || !img.naturalHeight) return;
+    this.measured = true;
+    this.shape.set(`${img.naturalWidth} / ${img.naturalHeight}`);
+  }
+
+  protected noPicture(slide: number): void {
+    this.missing.update((set) => new Set(set).add(slide));
+  }
   protected readonly target = computed(() =>
     this.store.mode() === 'slides' ? 'new slides' : 'lecture',
   );

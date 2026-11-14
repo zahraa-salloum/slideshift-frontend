@@ -1,4 +1,4 @@
-import { HttpClient, HttpEvent } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -29,6 +29,17 @@ export class WizardApi {
       reportProgress: true,
       observe: 'events',
     });
+  }
+
+  /** The deck again, with a fresh picture token. Never calls the model. */
+  deck(id: string): Observable<Deck> {
+    return this.http.get<Deck>(`${this.base}/decks/${encodeURIComponent(id)}`);
+  }
+
+  /** A small picture of one slide, for "Choose the slides". */
+  slidePictureUrl(deckId: string, slide: number, token: string): string {
+    const query = new HttpParams().set('token', token).toString();
+    return `${this.base}/decks/${encodeURIComponent(deckId)}/slides/${slide}/picture?${query}`;
   }
 
   palettes(): Observable<Palette[]> {
