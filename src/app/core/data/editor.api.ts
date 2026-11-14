@@ -110,6 +110,12 @@ export class EditorApi {
     return `${this.base}/projects/${encodeURIComponent(projectId)}/pages/${name}?${query}`;
   }
 
+  /** A small picture of the new slide, for the slide list. `version` changes after an edit. */
+  pictureUrl(projectId: string, slide: string, token: string, version: string): string {
+    const query = new HttpParams().set('token', token).set('v', version).toString();
+    return `${this.base}/projects/${encodeURIComponent(projectId)}/pictures/${encodeURIComponent(slide)}?${query}`;
+  }
+
   originalUrl(projectId: string, slide: number, token: string): string {
     const query = new HttpParams().set('token', token).toString();
     return `${this.base}/projects/${encodeURIComponent(projectId)}/originals/${slide}?${query}`;

@@ -216,6 +216,13 @@ export class EditorPage {
     return this.pageUrl(this.lesson() ? `screen-${item.key}` : `slide-${item.key}`);
   }
 
+  /** The new slide, small, for the list. Screens of a lecture have no picture of their own. */
+  protected pictureUrl(item: EditorItem): string {
+    const s = this.state();
+    if (!s || this.lesson() || !item.picture) return '';
+    return this.api.pictureUrl(s.project_id, item.key, s.page_token, item.picture);
+  }
+
   protected originalUrl(slide: number): string {
     const s = this.state();
     return s ? this.api.originalUrl(s.project_id, slide, s.page_token) : '';

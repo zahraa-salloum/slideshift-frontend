@@ -115,7 +115,11 @@
             (click)="select(item)"
           >
             <span class="row__number">{{ item.number }}</span>
-            <span class="row__thumb" aria-hidden="true"></span>
+            <span class="row__thumb" aria-hidden="true">
+              @if (pictureUrl(item); as src) {
+                <img [src]="src" alt="" loading="lazy" decoding="async" />
+              }
+            </span>
             <span class="row__text">
               <span class="row__title">{{ item.title }}</span>
               <span class="row__kind">

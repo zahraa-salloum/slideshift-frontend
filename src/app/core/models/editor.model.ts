@@ -59,6 +59,8 @@ export interface EditorItem {
   figure_ids: string[];
   unapproved_ai_text: number;
   checks: Check[];
+  /** A picture of the new slide exists (Slides mode); changes after an edit. Empty: none. */
+  picture?: string;
 }
 
 export interface PatchPreview {
