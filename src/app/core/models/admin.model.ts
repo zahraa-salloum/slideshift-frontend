@@ -181,11 +181,16 @@ export interface ModelOption {
   price_per_image: number | null;
   note: string;
   recommended: boolean;
+  /** False: offered by the provider but without a price yet, so it can not be chosen. */
+  available: boolean;
 }
 
 export interface ModelSettings {
   provider: string;
   image_provider: string;
+  /** When Gemini's model list was read; null when the saved list is shown. */
+  listed_at: string | null;
+  list_error: string | null;
   models: ModelOption[];
   image_models: ModelOption[];
   pipeline_model: string;

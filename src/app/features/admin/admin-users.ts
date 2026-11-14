@@ -63,11 +63,13 @@ export class AdminUsers {
   /** Prices are USD per million tokens, in and out, as the note under the table says. */
   protected readonly modelOptions = computed<DropdownOption[]>(() => [
     { value: '', label: `Default (${this.defaultLabel()})`, hint: 'Follows the Models page' },
-    ...(this.models()?.models ?? []).map((m) => ({
-      value: m.id,
-      label: m.label,
-      hint: this.price(m.id).replace(/^ · /, ''),
-    })),
+    ...(this.models()?.models ?? [])
+      .filter((m) => m.available)
+      .map((m) => ({
+        value: m.id,
+        label: m.label,
+        hint: this.price(m.id).replace(/^ · /, ''),
+      })),
   ]);
 
   constructor() {

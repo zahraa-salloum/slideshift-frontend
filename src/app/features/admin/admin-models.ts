@@ -23,6 +23,18 @@ import { parseLimit } from './admin-format';
           This server runs the offline mock model, so it is the only model listed. Set
           SLIDESHIFT_PIPELINE_PROVIDER to gemini on the server to choose a Gemini model.
         </ss-alert>
+      } @else if (s.list_error) {
+        <ss-alert tone="warning">
+          {{ s.list_error }} These are the saved models; new Gemini models show once it answers.
+        </ss-alert>
+      }
+      @if (s.provider === 'gemini' || s.image_provider === 'gemini') {
+        <p class="listed" role="status">
+          <span>{{ listedText() }}</span>
+          <button type="button" class="link" [disabled]="checking()" (click)="checkAgain()">
+            {{ checking() ? 'Checking…' : 'Check again' }}
+          </button>
+        </p>
       }
       <form (submit)="save($event)" novalidate>
         <section class="ss-card" aria-labelledby="default-model">
@@ -39,6 +51,7 @@ import { parseLimit } from './admin-format';
                 [title]="model.label + (model.recommended ? ' (recommended)' : '')"
                 [description]="textModel(model)"
                 [checked]="model.id === pipeline()"
+                [disabled]="!model.available"
                 (picked)="pipeline.set($event)"
               />
             }
@@ -56,6 +69,7 @@ import { parseLimit } from './admin-format';
                 [title]="model.label"
                 [description]="imageModel(model)"
                 [checked]="model.id === image()"
+                [disabled]="!model.available"
                 (picked)="image.set($event)"
               />
             }
@@ -129,6 +143,15 @@ export class AdminModels {
   protected readonly pipeline = signal('');
   protected readonly image = signal('');
   protected readonly limit = signal('');
+  protected readonly checking = signal(false);
+  protected readonly listedText = computed(() => {
+    const s = this.settings();
+    if (!s?.listed_at) return 'Saved model list.';
+    const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(
+      new Date(s.listed_at),
+    );
+    return `Models Gemini offers, checked at ${time}. New ones without a price can not be chosen yet.`;
+  });
 
   protected readonly limitInvalid = computed(() => parseLimit(this.limit()) === null);
   protected readonly changed = computed(() => {
@@ -158,7 +181,24 @@ export class AdminModels {
     });
   }
 
+  /** Asks Gemini for its model list now. The form keeps what was changed in it. */
+  protected checkAgain(): void {
+    this.checking.set(true);
+    this.api.settings(true).subscribe({
+      next: (s) => {
+        this.checking.set(false);
+        if (this.changed()) this.settings.set(s);
+        else this.apply(s);
+      },
+      error: (e: ApiError) => {
+        this.checking.set(false);
+        this.loadError.set(e.message);
+      },
+    });
+  }
+
   protected textModel(model: ModelOption): string {
+    if (!model.available) return model.note;
     const price =
       model.input_price !== null
         ? `$${model.input_price.toFixed(2)} / $${(model.output_price ?? 0).toFixed(2)} per million tokens.`
@@ -167,6 +207,7 @@ export class AdminModels {
   }
 
   protected imageModel(model: ModelOption): string {
+    if (!model.available) return model.note;
     const price =
       model.price_per_image !== null
         ? `$${model.price_per_image} per picture.`

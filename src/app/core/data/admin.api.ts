@@ -64,8 +64,11 @@ export class AdminApi {
     return this.http.patch<AdminUser>(`${this.base}/admin/users/${encodeURIComponent(id)}`, body);
   }
 
-  settings(): Observable<ModelSettings> {
-    return this.http.get<ModelSettings>(`${this.base}/admin/settings`);
+  /** `refresh` asks Gemini for its model list again instead of the one kept for 15 minutes. */
+  settings(refresh = false): Observable<ModelSettings> {
+    return this.http.get<ModelSettings>(`${this.base}/admin/settings`, {
+      params: refresh ? { refresh: 'true' } : {},
+    });
   }
 
   saveSettings(body: ModelSettingsUpdate): Observable<ModelSettings> {
