@@ -96,7 +96,7 @@
   </div>
 </ng-template>
 
-<div class="layout">
+<div class="layout" [class.layout--focus]="focused()">
   <nav class="list" [attr.aria-label]="lesson() ? 'Screens' : 'Slides'">
     <div class="list__head">
       <h2>{{ lesson() ? 'Screens' : 'Slides' }}</h2>
@@ -200,6 +200,15 @@
           <button ssButton size="sm" type="button" [disabled]="!current()" (click)="compare()">
             <ss-icon name="eye" [size]="16" /> Compare with original
           </button>
+        } @else {
+          <button
+            ssIconButton
+            [icon]="focused() ? 'minimize' : 'maximize'"
+            [label]="focused() ? 'Show side panels' : 'Hide side panels'"
+            [variant]="focused() ? 'outline' : 'ghost'"
+            [attr.aria-pressed]="focused()"
+            (click)="focus.set(!focused())"
+          ></button>
         }
         <button
           ssIconButton
@@ -229,27 +238,29 @@
 
         @if (current(); as item) {
           @if (!lesson()) {
-            <section class="pane">
-              <h3 class="pane__label">Original slide</h3>
-              <img
-                class="original"
-                [src]="originalUrl(item.source_slides[0])"
-                [alt]="'Original slide ' + item.source_slides[0] + ': ' + item.title"
-                width="1280"
-                height="720"
-              />
-            </section>
-            <section class="pane">
-              <h3 class="pane__label pane__label--brand">
-                Template slide · {{ kindLabel(item.kind) }} layout · 1280 × 720
-              </h3>
-              <div class="result">
-                <ss-page-frame
-                  [src]="currentPage()"
-                  [label]="'Slide ' + item.number + ', new version'"
+            <div class="compare">
+              <section class="pane">
+                <h3 class="pane__label">Original slide</h3>
+                <img
+                  class="original"
+                  [src]="originalUrl(item.source_slides[0])"
+                  [alt]="'Original slide ' + item.source_slides[0] + ': ' + item.title"
+                  width="1280"
+                  height="720"
                 />
-              </div>
-            </section>
+              </section>
+              <section class="pane">
+                <h3 class="pane__label pane__label--brand">
+                  Template slide · {{ kindLabel(item.kind) }} layout · 1280 × 720
+                </h3>
+                <div class="result">
+                  <ss-page-frame
+                    [src]="currentPage()"
+                    [label]="'Slide ' + item.number + ', new version'"
+                  />
+                </div>
+              </section>
+            </div>
           } @else {
             <section class="pane pane--wide">
               <div class="pane__row">

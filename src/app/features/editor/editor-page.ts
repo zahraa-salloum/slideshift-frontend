@@ -120,6 +120,9 @@ export class EditorPage {
   protected readonly notice = signal<{ text: string; undo: boolean } | null>(null);
   /** The figure open in the figure editor, by id. */
   protected readonly openFigureId = signal<string | null>(null);
+  /** Template mode only: hides the slide list and the review panel so the original and the
+   * template slide sit side by side (Figma "Editor · Template · Side by side"). */
+  protected readonly focus = signal(false);
 
   protected readonly stateIcon = STATE_ICON;
   protected readonly stateWord = STATE_WORD;
@@ -129,6 +132,7 @@ export class EditorPage {
   protected readonly deviceWidth = DEVICE_WIDTH;
 
   protected readonly lesson = computed(() => this.state()?.mode === 'lesson');
+  protected readonly focused = computed(() => this.focus() && !this.lesson());
   protected readonly noun = computed(() => (this.lesson() ? 'screen' : 'slide'));
   protected readonly items = computed(() => (this.state()?.items ?? []).filter((i) => !i.deleted));
   protected readonly current = computed<EditorItem | null>(() => {

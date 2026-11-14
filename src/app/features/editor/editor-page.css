@@ -45,6 +45,29 @@
   min-height: 0;
 }
 
+/* Template mode "Side by side": side panels hidden, original and template slide in a row.
+   The panels stay in the page (hidden) so the prompt draft and tab are kept. */
+.layout.layout--focus {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.layout--focus .list,
+.layout--focus ss-editor-inspector {
+  display: none;
+}
+
+.layout--focus .compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.layout--focus .compare .pane {
+  max-width: none;
+  margin: 0;
+}
+
 /* Slide or screen list ("Slide list item": Default, Selected; Passed, Needs review, Failed) */
 .list {
   /* Holds the hidden screen reader labels in the rows. Without it they escape the scroll
@@ -355,6 +378,10 @@
 
   .layout {
     grid-template-columns: 1fr;
+  }
+
+  .layout--focus .compare {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .list {
