@@ -109,8 +109,7 @@ const STATUS: Record<FigureStatus, { label: string; tone: 'ok' | 'warn' | 'plain
             >
               <ss-icon name="bar-chart" [size]="16" /> Edit numbers
             </button>
-          }
-          @if (figure.can_new_picture) {
+          } @else if (figure.can_new_picture) {
             <button
               ssButton
               size="sm"
@@ -120,8 +119,10 @@ const STATUS: Record<FigureStatus, { label: string; tone: 'ok' | 'warn' | 'plain
             >
               <ss-icon name="sparkle" [size]="16" /> New picture with AI
             </button>
+          } @else {
+            <!-- One way into the figure editor per card, named after what can be done there. -->
+            <button type="button" class="link" (click)="open.emit(figure.id)">Open editor</button>
           }
-          <button type="button" class="link" (click)="open.emit(figure.id)">Open editor</button>
         </div>
       </article>
     }

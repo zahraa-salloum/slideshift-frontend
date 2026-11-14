@@ -76,12 +76,18 @@
   border-right: 1px solid var(--color-border);
 }
 
+/* Stays at the top while the list scrolls. It reaches over the list's padding so rows do not
+   show above or beside it. */
 .list__head {
+  position: sticky;
+  top: calc(-1 * var(--space-4));
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  /* No bottom padding: the 36 px hide button keeps the header at its old height. */
-  padding-left: var(--space-2);
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;
+  padding: var(--space-4) var(--space-4) var(--space-1) var(--space-6);
+  background: var(--color-surface);
 }
 
 .list__head h2 {
