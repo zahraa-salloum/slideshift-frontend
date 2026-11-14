@@ -25,8 +25,8 @@ const STATUS: Record<FigureStatus, { label: string; tone: 'ok' | 'warn' | 'plain
     },
     ai_image: {
       label: 'AI picture',
-      tone: 'warn',
-      text: 'A new picture from the image model. Nothing checked what it shows.',
+      tone: 'plain',
+      text: 'You chose this picture from the image model. The slide says it is AI generated.',
     },
   };
 
