@@ -45,8 +45,9 @@
   min-height: 0;
 }
 
-/* Template mode "Side by side": side panels hidden, original and template slide in a row.
-   The panels stay in the page (hidden) so the prompt draft and tab are kept. */
+/* Template mode "Side by side": side panels hidden. The panels stay in the page (hidden) so
+   the prompt draft and tab are kept. The two slides sit in a row through the .compare
+   container rule below. */
 .layout.layout--focus {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -54,18 +55,6 @@
 .layout--focus .list,
 .layout--focus ss-editor-inspector {
   display: none;
-}
-
-.layout--focus .compare {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6);
-  align-items: start;
-}
-
-.layout--focus .compare .pane {
-  max-width: none;
-  margin: 0;
 }
 
 /* Slide or screen list hidden on its own: the centre takes its space, the review panel stays. */
@@ -276,12 +265,15 @@
   color: var(--color-text-secondary);
 }
 
+/* Same 16:9 box as the template slide, so both line up. A 4:3 original gets side bars. */
 .original {
   width: 100%;
   height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-brand-white);
+  background: var(--color-hover);
 }
 
 .result {
@@ -418,10 +410,6 @@
   .layout,
   .layout--no-list:not(.layout--focus) {
     grid-template-columns: 1fr;
-  }
-
-  .layout--focus .compare {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .list {
