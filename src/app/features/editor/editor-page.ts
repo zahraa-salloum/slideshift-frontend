@@ -123,6 +123,8 @@ export class EditorPage {
   /** Template mode only: hides the slide list and the review panel so the original and the
    * template slide sit side by side (Figma "Editor · Template · Side by side"). */
   protected readonly focus = signal(false);
+  /** Hides only the slide or screen list, so the centre gets wider and the slides bigger. */
+  protected readonly listHidden = signal(false);
 
   protected readonly stateIcon = STATE_ICON;
   protected readonly stateWord = STATE_WORD;

@@ -96,13 +96,22 @@
   </div>
 </ng-template>
 
-<div class="layout" [class.layout--focus]="focused()">
-  <nav class="list" [attr.aria-label]="lesson() ? 'Screens' : 'Slides'">
+<div class="layout" [class.layout--focus]="focused()" [class.layout--no-list]="listHidden()">
+  <nav id="editor-list" class="list" [attr.aria-label]="lesson() ? 'Screens' : 'Slides'">
     <div class="list__head">
       <h2>{{ lesson() ? 'Screens' : 'Slides' }}</h2>
       @if (attention()) {
         <span class="list__attention">{{ attention() }} need review</span>
       }
+      <button
+        ssIconButton
+        icon="panel-left"
+        class="list__hide"
+        [label]="'Hide the ' + noun() + ' list'"
+        aria-controls="editor-list"
+        aria-expanded="true"
+        (click)="listHidden.set(true)"
+      ></button>
     </div>
     <ol role="list">
       @for (item of items(); track item.key) {
@@ -166,6 +175,17 @@
       />
     } @else {
       <div class="bar">
+        @if (listHidden() && !focused()) {
+          <button
+            ssIconButton
+            icon="panel-left"
+            class="bar__show-list"
+            [label]="'Show the ' + noun() + ' list'"
+            aria-controls="editor-list"
+            aria-expanded="false"
+            (click)="listHidden.set(false)"
+          ></button>
+        }
         <button
           ssIconButton
           icon="chevron-left"
