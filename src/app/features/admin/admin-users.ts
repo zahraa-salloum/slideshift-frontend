@@ -5,15 +5,22 @@ import { EMPTY, catchError, filter, switchMap, tap } from 'rxjs';
 
 import { AdminApi } from '../../core/data/admin.api';
 import { ApiError, toApiError } from '../../core/http/api-error';
-import { AdminUser, AdminUserUpdate, ModelSettings } from '../../core/models/admin.model';
+import {
+  AdminUser,
+  AdminUserPage,
+  AdminUserUpdate,
+  ModelSettings,
+} from '../../core/models/admin.model';
 import { Alert } from '../../shared/ui/alert/alert';
 import { Avatar } from '../../shared/ui/avatar/avatar';
 import { Dropdown, DropdownOption } from '../../shared/ui/dropdown/dropdown';
 import { PromptDialog, PromptDialogData } from '../../shared/ui/dialog/prompt-dialog';
 import { Meter, limitTone } from '../../shared/ui/meter/meter';
 import { formatMoney } from '../../shared/utils/format';
-import { AdminContext } from './admin-context';
+import { AdminContext, SETTINGS_KEY } from './admin-context';
 import { parseLimit } from './admin-format';
+
+const usersKey = (month: string) => `users:${month}`;
 
 /** Figma "Admin · Users": each lecturer's spend, limit and model, changed one at a time. */
 @Component({
@@ -28,13 +35,17 @@ export class AdminUsers {
   private readonly dialog = inject(Dialog);
   private readonly context = inject(AdminContext);
 
-  protected readonly users = signal<AdminUser[]>([]);
-  protected readonly total = signal(0);
+  private readonly remembered = this.context.recall<AdminUserPage>(usersKey(this.context.month()));
+  /** Null until the first list arrives: a loading shape then, not "No accounts yet". */
+  protected readonly users = signal<AdminUser[] | null>(this.remembered?.items ?? null);
+  protected readonly total = signal(this.remembered?.total ?? 0);
   protected readonly page = signal(1);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
   protected readonly busy = signal<string | null>(null);
-  protected readonly models = signal<ModelSettings | null>(null);
+  protected readonly models = signal<ModelSettings | null>(
+    this.context.recall<ModelSettings>(SETTINGS_KEY),
+  );
   protected readonly money = formatMoney;
 
   protected readonly defaultLabel = computed(() => {
@@ -52,15 +63,26 @@ export class AdminUsers {
   ]);
 
   constructor() {
-    this.api.settings().subscribe({ next: (m) => this.models.set(m) });
+    this.api.settings().subscribe({
+      next: (m) => {
+        this.context.remember(SETTINGS_KEY, m);
+        this.models.set(m);
+      },
+    });
     toObservable(this.context.month)
       .pipe(
-        tap(() => {
+        tap((month) => {
           this.page.set(1);
           this.error.set(null);
+          const remembered = this.context.recall<AdminUserPage>(usersKey(month));
+          if (remembered) {
+            this.users.set(remembered.items);
+            this.total.set(remembered.total);
+          }
         }),
         switchMap((month) =>
           this.api.users(month, 1).pipe(
+            tap((page) => this.context.remember(usersKey(month), page)),
             catchError((e: unknown) => {
               this.error.set(toApiError(e).message);
               return EMPTY;
@@ -80,7 +102,7 @@ export class AdminUsers {
     this.api.users(this.context.month(), next).subscribe({
       next: (page) => {
         this.page.set(next);
-        this.users.update((list) => [...list, ...page.items]);
+        this.users.update((list) => [...(list ?? []), ...page.items]);
         this.total.set(page.total);
       },
       error: (e: ApiError) => this.error.set(e.message),
@@ -138,7 +160,9 @@ export class AdminUsers {
     this.notice.set(null);
     this.api.updateUser(user.id, body).subscribe({
       next: (updated) => {
-        this.users.update((list) => list.map((u) => (u.id === updated.id ? updated : u)));
+        this.users.update((list) => list?.map((u) => (u.id === updated.id ? updated : u)) ?? null);
+        // The remembered list still has the old value; the next visit loads it fresh.
+        this.context.remember(usersKey(this.context.month()), null);
         this.busy.set(null);
         this.notice.set(`${done} for ${updated.full_name}. New runs use it.`);
       },

@@ -114,7 +114,11 @@
         <p class="empty padded">No runs match these filters.</p>
       }
     } @else {
-      <p class="empty padded">Loading runs…</p>
+      <div class="loading loading--table" aria-label="Loading runs">
+        @for (i of [1, 2, 3, 4, 5]; track i) {
+          <span></span>
+        }
+      </div>
     }
   </section>
 }

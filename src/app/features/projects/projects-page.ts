@@ -12,6 +12,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, map } from 'rxjs';
 
+import { PageMemory } from '../../core/data/page-memory';
 import { ProjectsApi } from '../../core/data/projects.api';
 import { WorkspaceStore } from '../../core/data/workspace.store';
 import { toApiError } from '../../core/http/api-error';
@@ -47,6 +48,13 @@ function pick<T extends string>(value: string | null, allowed: readonly T[]): T 
   return allowed.includes(value as T) ? (value as T) : null;
 }
 
+interface ProjectsView {
+  items: Project[];
+  total: number;
+  counts: StatusCounts;
+  courseCount: number;
+}
+
 /**
  * Figma "My projects". Filters live in the URL (?status=ready&mode=lesson&view=list), so
  * the back button, reloads and shared links keep them. Unknown values are ignored.
@@ -64,6 +72,7 @@ export class ProjectsPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   protected readonly store = inject(WorkspaceStore);
+  private readonly memory = inject(PageMemory);
 
   protected readonly filters = toSignal(
     this.route.queryParamMap.pipe(
@@ -98,6 +107,8 @@ export class ProjectsPage {
     ];
   });
   protected readonly subtitle = computed(() => {
+    // Before the first reply nothing is known; a blank line keeps the height, not "No projects".
+    if (!this.counts()) return ' ';
     const all = this.counts()?.all ?? 0;
     if (!all) return 'No projects yet';
     return `${plural(all, 'project')} in ${plural(this.courseCount(), 'course')}`;
@@ -152,8 +163,10 @@ export class ProjectsPage {
 
   protected rename(project: Project): void {
     this.actions.rename(project).subscribe({
-      next: (updated) =>
-        this.items.update((list) => list?.map((p) => (p.id === updated.id ? updated : p)) ?? null),
+      next: (updated) => {
+        this.items.update((list) => list?.map((p) => (p.id === updated.id ? updated : p)) ?? null);
+        this.memory.remember(this.memoryKey(), null); // remembered with the old name
+      },
       error: (e: unknown) => this.error.set(toApiError(e).message),
     });
   }
@@ -173,12 +186,28 @@ export class ProjectsPage {
    * tabs does not flash. The skeleton is only for the very first load.
    */
   private reload(): void {
+    // What this list showed last time appears at once; the request below refreshes it.
+    const seen = this.memory.recall<ProjectsView>(this.memoryKey());
+    if (seen) this.show(seen);
     this.refreshing.set(true);
     this.fetch(0, false);
   }
 
+  private memoryKey(): string {
+    const course = this.store.selectedCourseId() ?? 'all';
+    return `projects:${course}:${JSON.stringify(this.filters())}`;
+  }
+
+  private show(view: ProjectsView): void {
+    this.items.set(view.items);
+    this.total.set(view.total);
+    this.counts.set(view.counts);
+    this.courseCount.set(view.courseCount);
+  }
+
   private fetch(offset: number, append: boolean): void {
     const f = this.filters();
+    const key = this.memoryKey();
     // Only the latest request counts: a slow reply for the tab just left must not land.
     this.request?.unsubscribe();
     this.request = this.api
@@ -192,10 +221,14 @@ export class ProjectsPage {
       })
       .subscribe({
         next: (page) => {
-          this.items.update((list) => (append ? [...(list ?? []), ...page.items] : page.items));
-          this.total.set(page.total);
-          this.counts.set(page.counts);
-          this.courseCount.set(page.course_count);
+          const view: ProjectsView = {
+            items: append ? [...(this.items() ?? []), ...page.items] : page.items,
+            total: page.total,
+            counts: page.counts,
+            courseCount: page.course_count,
+          };
+          if (!append) this.memory.remember(key, view);
+          this.show(view);
           this.error.set(null);
           this.loadingMore.set(false);
           this.refreshing.set(false);

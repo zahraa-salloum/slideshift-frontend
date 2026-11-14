@@ -7,7 +7,15 @@
 }
 
 <section class="ss-card ss-card--flush" aria-label="Lecturers">
-  @if (users().length) {
+  @if (!users()) {
+    @if (!error()) {
+      <div class="loading loading--table" aria-busy="true" aria-label="Loading lecturers">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <span></span>
+        }
+      </div>
+    }
+  } @else if (users()?.length) {
     <div class="table-scroll">
       <table class="data-table">
         <thead>
@@ -80,8 +88,8 @@
       </table>
     </div>
     <div class="foot">
-      <span class="muted">Showing {{ users().length }} of {{ total() }} people</span>
-      @if (users().length < total()) {
+      <span class="muted">Showing {{ users()?.length }} of {{ total() }} people</span>
+      @if ((users()?.length ?? 0) < total()) {
         <button type="button" class="link link--box" (click)="more()">Load more</button>
       }
     </div>

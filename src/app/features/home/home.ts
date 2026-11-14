@@ -11,6 +11,7 @@ import { Dialog } from '@angular/cdk/dialog';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { PageMemory } from '../../core/data/page-memory';
 import { ProjectsApi } from '../../core/data/projects.api';
 import { WorkspaceStore } from '../../core/data/workspace.store';
 import { ApiError, toApiError } from '../../core/http/api-error';
@@ -26,6 +27,12 @@ import { ProjectCard } from '../../shared/ui/project-card/project-card';
 import { NewCourseDialog } from '../courses/new-course-dialog/new-course-dialog';
 import { ProjectActions } from '../projects/project-actions.service';
 
+interface HomeView {
+  projects: Project[];
+  total: number;
+  waiting: number;
+}
+
 @Component({
   selector: 'ss-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +46,7 @@ export class Home {
   private readonly actions = inject(ProjectActions);
   private readonly dialog = inject(Dialog);
   protected readonly store = inject(WorkspaceStore);
+  private readonly memory = inject(PageMemory);
 
   protected readonly projects = signal<Project[] | null>(null);
   protected readonly total = signal(0);
@@ -90,14 +98,28 @@ export class Home {
   }
 
   private load(courseId: string | null): void {
+    // What Home showed last time appears at once; the request below refreshes it.
+    const key = `home:${courseId ?? 'all'}`;
+    const seen = this.memory.recall<HomeView>(key);
+    if (seen) this.show(seen);
     this.projectsApi.list({ course_id: courseId, limit: 4, sort: 'last_edited' }).subscribe({
       next: (page) => {
-        this.projects.set(page.items);
-        this.total.set(page.total);
-        this.waiting.set(page.counts.needs_review);
+        const view: HomeView = {
+          projects: page.items,
+          total: page.total,
+          waiting: page.counts.needs_review,
+        };
+        this.memory.remember(key, view);
+        this.show(view);
         this.error.set(null);
       },
       error: (e: ApiError) => this.error.set(toApiError(e).message),
     });
+  }
+
+  private show(view: HomeView): void {
+    this.projects.set(view.projects);
+    this.total.set(view.total);
+    this.waiting.set(view.waiting);
   }
 }

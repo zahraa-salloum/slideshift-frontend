@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 
 import { AccountApi } from '../../core/data/account.api';
+import { PageMemory } from '../../core/data/page-memory';
 import { WorkspaceStore } from '../../core/data/workspace.store';
 import { ApiError } from '../../core/http/api-error';
 import { UsageDetails } from '../../core/models/usage.model';
@@ -13,6 +14,7 @@ import { Meter, limitTone } from '../../shared/ui/meter/meter';
 import { StatCard } from '../../shared/ui/stat-card/stat-card';
 import { formatMoney, formatResetDate } from '../../shared/utils/format';
 
+const USAGE_KEY = 'usage';
 const MODE_LABEL = { slides: 'Slides', lesson: 'Interactive lecture' } as const;
 
 /** Figma "Usage and plan": this month's spend, what it bought, where it went, and plans. */
@@ -26,8 +28,10 @@ const MODE_LABEL = { slides: 'Slides', lesson: 'Interactive lecture' } as const;
 export class UsagePage {
   private readonly api = inject(AccountApi);
   private readonly workspace = inject(WorkspaceStore);
+  private readonly memory = inject(PageMemory);
 
-  protected readonly data = signal<UsageDetails | null>(null);
+  /** What this page showed last time, at once; the request in the constructor refreshes it. */
+  protected readonly data = signal<UsageDetails | null>(this.memory.recall(USAGE_KEY));
   protected readonly error = signal<string | null>(null);
   protected readonly planNote = signal(false);
   protected readonly money = formatMoney;
@@ -68,7 +72,10 @@ export class UsagePage {
 
   constructor() {
     this.api.usageDetails().subscribe({
-      next: (data) => this.data.set(data),
+      next: (data) => {
+        this.memory.remember(USAGE_KEY, data);
+        this.data.set(data);
+      },
       error: (e: ApiError) => this.error.set(e.message),
     });
     // Keep the sidebar meter in step with this page.

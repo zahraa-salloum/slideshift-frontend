@@ -48,6 +48,30 @@
   font-family: var(--font-mono);
   font-size: 13px;
 }
+/* First visit to a tab, before its data arrives. Later visits show what it had. */
+.loading {
+  display: grid;
+  gap: var(--space-6);
+}
+.loading span {
+  display: block;
+  border-radius: var(--radius-lg);
+  background: var(--color-skeleton);
+}
+.loading__row {
+  height: 104px;
+}
+.loading__block {
+  height: 320px;
+}
+.loading--table {
+  gap: var(--space-3);
+  padding: var(--space-6);
+}
+.loading--table span {
+  height: 40px;
+  border-radius: var(--radius-md);
+}
 @media (max-width: 900px) {
   .pair {
     grid-template-columns: 1fr;

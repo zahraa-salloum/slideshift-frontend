@@ -101,6 +101,11 @@ import { lastSeen, percent } from './admin-format';
           <p class="empty">Code did not need to fix anything this month.</p>
         }
       </section>
+    } @else {
+      <div class="loading" aria-busy="true" aria-label="Loading errors">
+        <span class="loading__row"></span>
+        <span class="loading__block"></span>
+      </div>
     }
   `,
   styleUrl: './admin-page.css',
@@ -108,7 +113,7 @@ import { lastSeen, percent } from './admin-format';
 export class AdminErrors {
   private readonly api = inject(AdminApi);
 
-  private readonly loaded = loadForMonth((month) => this.api.errors(month));
+  private readonly loaded = loadForMonth('errors', (month) => this.api.errors(month));
   protected readonly data = this.loaded.data;
   protected readonly error = this.loaded.error;
   protected readonly fixedRate = computed(() => {

@@ -23,6 +23,8 @@ const RESULTS: { value: ResultFilter; label: string }[] = [
 ];
 const MODE = { slides: 'Slides', lesson: 'Lecture' } as const;
 
+const runsKey = (month: string, filters: RunFilters) => `runs:${month}:${JSON.stringify(filters)}`;
+
 /** Figma "Admin · Runs": every run with its result, cost and time. Filters live in the URL. */
 @Component({
   selector: 'ss-admin-runs',
@@ -72,7 +74,9 @@ export class AdminRuns {
     ),
     { initialValue: { page: 1 } as RunFilters },
   );
-  protected readonly data = signal<RunPage | null>(null);
+  protected readonly data = signal<RunPage | null>(
+    this.context.recall<RunPage>(runsKey(this.context.month(), this.filters())),
+  );
   protected readonly error = signal<string | null>(null);
   protected readonly loading = signal(true);
   protected readonly pages = computed(() => {
@@ -92,12 +96,15 @@ export class AdminRuns {
     toObservable(query)
       .pipe(
         debounceTime(150), // typing in the search box
-        tap(() => {
+        tap(({ month, filters }) => {
           this.loading.set(true);
           this.error.set(null);
+          const remembered = this.context.recall<RunPage>(runsKey(month, filters));
+          if (remembered) this.data.set(remembered);
         }),
         switchMap(({ month, filters }) =>
           this.api.runs(month, filters).pipe(
+            tap((page) => this.context.remember(runsKey(month, filters), page)),
             catchError((e: unknown) => {
               this.error.set(toApiError(e).message);
               this.loading.set(false);

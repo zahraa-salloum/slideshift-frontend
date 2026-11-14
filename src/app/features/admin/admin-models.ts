@@ -6,6 +6,7 @@ import { ModelOption, ModelSettings } from '../../core/models/admin.model';
 import { Alert } from '../../shared/ui/alert/alert';
 import { Button } from '../../shared/ui/button/button';
 import { ChoiceCard } from '../../shared/ui/choice-card/choice-card';
+import { AdminContext, SETTINGS_KEY } from './admin-context';
 import { parseLimit } from './admin-format';
 
 /** Figma "Admin · Models": the default model, the picture model and the monthly limit. */
@@ -106,12 +107,19 @@ import { parseLimit } from './admin-format';
           </button>
         </div>
       </form>
+    } @else {
+      <div class="loading" aria-busy="true" aria-label="Loading model settings">
+        <span class="loading__row"></span>
+        <span class="loading__block"></span>
+      </div>
     }
   `,
   styleUrls: ['./admin-page.css', './admin-models.css'],
 })
 export class AdminModels {
   private readonly api = inject(AdminApi);
+
+  private readonly context = inject(AdminContext);
 
   protected readonly settings = signal<ModelSettings | null>(null);
   protected readonly loadError = signal<string | null>(null);
@@ -141,8 +149,11 @@ export class AdminModels {
   });
 
   constructor() {
+    const remembered = this.context.recall<ModelSettings>(SETTINGS_KEY);
+    if (remembered) this.apply(remembered);
     this.api.settings().subscribe({
-      next: (s) => this.apply(s),
+      // A fresh copy replaces the remembered one, unless the form was already changed.
+      next: (s) => (this.changed() ? this.settings.set(s) : this.apply(s)),
       error: (e: ApiError) => this.loadError.set(e.message),
     });
   }
@@ -190,6 +201,7 @@ export class AdminModels {
   }
 
   private apply(s: ModelSettings): void {
+    this.context.remember(SETTINGS_KEY, s);
     this.settings.set(s);
     this.pipeline.set(s.pipeline_model);
     this.image.set(s.image_model);

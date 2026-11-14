@@ -86,6 +86,11 @@ import { percent } from './admin-format';
           }
         </section>
       </div>
+    } @else {
+      <div class="loading" aria-busy="true" aria-label="Loading costs">
+        <span class="loading__row"></span>
+        <span class="loading__block"></span>
+      </div>
     }
   `,
   styleUrl: './admin-page.css',
@@ -93,7 +98,7 @@ import { percent } from './admin-format';
 export class AdminCosts {
   private readonly api = inject(AdminApi);
 
-  private readonly loaded = loadForMonth((month) => this.api.costs(month));
+  private readonly loaded = loadForMonth('costs', (month) => this.api.costs(month));
   protected readonly data = this.loaded.data;
   protected readonly error = this.loaded.error;
   protected readonly money = formatMoney;
