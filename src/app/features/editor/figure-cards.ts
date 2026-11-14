@@ -16,7 +16,12 @@ const STATUS: Record<FigureStatus, { label: string; tone: 'ok' | 'warn' | 'plain
     unverified: {
       label: 'Unverified',
       tone: 'warn',
-      text: 'No text inside this picture, so the diagram can not be checked. Compare it with the original.',
+      text: 'No text inside this picture, so the diagram can not be checked. Compare it with the original, then press Looks right.',
+    },
+    checked: {
+      label: 'Checked by you',
+      tone: 'ok',
+      text: 'You compared this diagram with the original and said it is right.',
     },
     edited: {
       label: 'Numbers edited',
@@ -81,6 +86,19 @@ const STATUS: Record<FigureStatus, { label: string; tone: 'ok' | 'warn' | 'plain
           }
         </div>
         <div class="actions">
+          @if (figure.status === 'unverified' && diagramOnPage(figure)) {
+            <button
+              ssButton
+              variant="primary"
+              size="sm"
+              type="button"
+              [disabled]="busy()"
+              [title]="'I compared figure ' + (i + 1) + ' with the original and it is right'"
+              (click)="check.emit(figure.id)"
+            >
+              <ss-icon name="check-circle" [size]="16" /> Looks right
+            </button>
+          }
           @if (figure.chart) {
             <button
               ssButton
@@ -235,6 +253,12 @@ export class FigureCards {
   readonly busy = input(false);
   readonly choose = output<{ figure: string; key: string }>();
   readonly open = output<string>();
+  /** The lecturer compared an unverified diagram with the original and it is right. */
+  readonly check = output<string>();
+
+  protected diagramOnPage(figure: Figure): boolean {
+    return figure.versions.some((v) => v.key === 'diagram' && v.on_page);
+  }
 
   protected status(figure: Figure) {
     return STATUS[figure.status];

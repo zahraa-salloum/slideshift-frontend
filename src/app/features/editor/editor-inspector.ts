@@ -34,6 +34,7 @@ export class EditorInspector {
   readonly revoke = output<string>();
   readonly chooseFigure = output<{ figure: string; key: string }>();
   readonly openFigure = output<string>();
+  readonly checkFigure = output<string>();
 
   readonly tab = signal<Tab>('overview');
   protected prompt = '';

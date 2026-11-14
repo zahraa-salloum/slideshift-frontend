@@ -36,6 +36,16 @@
   margin-bottom: var(--space-6);
 }
 
+/* Both boxes take the height of the taller one, so the original and the version line up. */
+.pair > section {
+  display: flex;
+  flex-direction: column;
+}
+
+.pair .box {
+  flex: 1;
+}
+
 .label {
   display: flex;
   flex-wrap: wrap;

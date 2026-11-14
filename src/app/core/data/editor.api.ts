@@ -65,6 +65,11 @@ export class EditorApi {
     return this.http.post<EditorState>(this.figure(projectId, figureId, '/numbers'), { values });
   }
 
+  /** The lecturer compared a diagram that could not be checked with the original: it is right. */
+  checkFigure(projectId: string, figureId: string): Observable<EditorState> {
+    return this.http.post<EditorState>(this.figure(projectId, figureId, '/checked'), {});
+  }
+
   newPicture(projectId: string, figureId: string, prompt: string): Observable<EditorState> {
     return this.http.post<EditorState>(this.figure(projectId, figureId, '/picture'), { prompt });
   }

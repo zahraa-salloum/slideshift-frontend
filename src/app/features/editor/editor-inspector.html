@@ -129,6 +129,7 @@
               [busy]="locked()"
               (choose)="chooseFigure.emit($event)"
               (open)="openFigure.emit($event)"
+              (check)="checkFigure.emit($event)"
             />
           } @else {
             <div class="figures-empty">

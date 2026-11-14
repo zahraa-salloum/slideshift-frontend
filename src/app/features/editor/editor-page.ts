@@ -317,6 +317,14 @@ export class EditorPage {
     });
   }
 
+  protected checkFigure(figureId: string): void {
+    const s = this.state();
+    if (!s) return;
+    this.run('Saving', this.api.checkFigure(s.project_id, figureId)).subscribe((next) => {
+      if (next) this.notice.set({ text: 'Figure marked as checked by you.', undo: true });
+    });
+  }
+
   protected saveNumbers(values: (number | null)[][]): void {
     const s = this.state();
     const id = this.openFigureId();

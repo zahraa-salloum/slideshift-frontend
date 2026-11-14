@@ -10,7 +10,8 @@ export interface Check {
   summary: string;
 }
 
-export type FigureStatus = 'picture' | 'verified' | 'unverified' | 'edited' | 'ai_image';
+export type FigureStatus =
+  'picture' | 'verified' | 'unverified' | 'checked' | 'edited' | 'ai_image';
 
 export interface FigureVersion {
   /** "original", "diagram" or "image:<name>" */
