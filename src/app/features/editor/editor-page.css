@@ -47,6 +47,9 @@
 
 /* Slide or screen list ("Slide list item": Default, Selected; Passed, Needs review, Failed) */
 .list {
+  /* Holds the hidden screen reader labels in the rows. Without it they escape the scroll
+     and stretch the page on long decks. */
+  position: relative;
   overflow-y: auto;
   padding: var(--space-4);
   border-right: 1px solid var(--color-border);

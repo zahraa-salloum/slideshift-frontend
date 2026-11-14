@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -9,7 +10,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { Subscription, map } from 'rxjs';
 
 import { ProjectsApi } from '../../core/data/projects.api';
 import { WorkspaceStore } from '../../core/data/workspace.store';
@@ -81,6 +82,8 @@ export class ProjectsPage {
   protected readonly counts = signal<StatusCounts | null>(null);
   protected readonly courseCount = signal(0);
   protected readonly loadingMore = signal(false);
+  /** A new tab or filter is loading; the old cards stay on screen until it arrives. */
+  protected readonly refreshing = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected readonly tabs = computed(() => {
@@ -101,7 +104,10 @@ export class ProjectsPage {
   });
   protected readonly hasProjects = computed(() => (this.counts()?.all ?? 0) > 0);
 
+  private request: Subscription | null = null;
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
     // Reload whenever the URL filters or the course switcher change.
     effect(() => {
       this.filters();
@@ -162,14 +168,20 @@ export class ProjectsPage {
     });
   }
 
+  /**
+   * Keeps the cards already shown instead of going back to the loading skeleton, so switching
+   * tabs does not flash. The skeleton is only for the very first load.
+   */
   private reload(): void {
-    this.items.set(null);
+    this.refreshing.set(true);
     this.fetch(0, false);
   }
 
   private fetch(offset: number, append: boolean): void {
     const f = this.filters();
-    this.api
+    // Only the latest request counts: a slow reply for the tab just left must not land.
+    this.request?.unsubscribe();
+    this.request = this.api
       .list({
         course_id: this.store.selectedCourseId(),
         status: f.status,
@@ -186,11 +198,13 @@ export class ProjectsPage {
           this.courseCount.set(page.course_count);
           this.error.set(null);
           this.loadingMore.set(false);
+          this.refreshing.set(false);
         },
         error: (e: unknown) => {
           this.error.set(toApiError(e).message);
           this.items.update((list) => list ?? []);
           this.loadingMore.set(false);
+          this.refreshing.set(false);
         },
       });
   }

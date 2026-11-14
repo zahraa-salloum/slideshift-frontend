@@ -72,7 +72,13 @@
 
 @if (items(); as list) {
   @if (list.length) {
-    <ul [class]="filters().view === 'grid' ? 'card-grid' : 'rows'" role="list" aria-live="polite">
+    <ul
+      [class]="filters().view === 'grid' ? 'card-grid' : 'rows'"
+      [class.refreshing]="refreshing()"
+      [attr.aria-busy]="refreshing()"
+      role="list"
+      aria-live="polite"
+    >
       @for (project of list; track project.id) {
         <li>
           <ss-project-card

@@ -78,3 +78,9 @@
   border-radius: var(--radius-lg);
   background: var(--color-skeleton);
 }
+
+/* Dims the old cards only when the next tab is slow; a quick reply changes nothing visible. */
+.refreshing {
+  opacity: 0.6;
+  transition: opacity 150ms ease 250ms;
+}
