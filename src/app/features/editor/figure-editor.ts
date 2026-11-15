@@ -9,14 +9,60 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Observable } from 'rxjs';
 
-import { FIGURE_KIND_LABEL, Figure } from '../../core/models/editor.model';
+import { toApiError } from '../../core/http/api-error';
+import { FIGURE_KIND_LABEL, Figure, PictureDraft } from '../../core/models/editor.model';
 import { Alert } from '../../shared/ui/alert/alert';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
 import { PageFrame } from '../../shared/ui/page-frame/page-frame';
 
 const MAX_PROMPT = 1000;
+
+/** A style for a new picture: one click adds its sentence to the prompt, a second takes it out. */
+export interface PictureStyle {
+  label: string;
+  text: string;
+}
+
+/** The styles above the prompt. "Slide colours" is added when the course has colours to name. */
+export function pictureStyles(colors: string | undefined): PictureStyle[] {
+  const styles: PictureStyle[] = [
+    {
+      label: 'Clean and flat',
+      text: 'Draw it as a clean, flat illustration made of simple shapes.',
+    },
+    { label: 'Line drawing', text: 'Draw it as a simple line drawing with dark lines on white.' },
+    {
+      label: 'Same look, sharper',
+      text: 'Keep the same look and layout, only sharper and cleaner.',
+    },
+    { label: 'Realistic photo', text: 'Make it a realistic photo.' },
+    { label: 'No text', text: 'Leave out all writing: no words, letters or numbers.' },
+  ];
+  if (colors)
+    styles.splice(1, 0, { label: 'Slide colours', text: `Use mostly ${colors} colours.` });
+  return styles;
+}
+
+/** The prompt with a style's sentence added at the end, or taken out when it is there. */
+export function toggleStyle(prompt: string, text: string, max = MAX_PROMPT): string {
+  if (prompt.includes(text)) {
+    return prompt
+      .replace(text, '')
+      .replace(/[ \t]{2,}/g, ' ')
+      .trim();
+  }
+  const joined = prompt.trim() ? `${prompt.trim()} ${text}` : text;
+  return joined.length <= max ? joined : prompt;
+}
+
+/** A drafted prompt goes under what the lecturer already wrote, never over it. */
+export function withDraft(prompt: string, draft: string, max = MAX_PROMPT): string {
+  const joined = prompt.trim() ? `${prompt.trim()}\n\n${draft}` : draft;
+  return joined.slice(0, max);
+}
 
 /** "12", "" (a gap), or null when the text is not a number. */
 export function parseValue(text: string): number | null | undefined {
@@ -45,6 +91,8 @@ export class FigureEditor {
   /** Builds the address of one version of this figure. */
   readonly urlFor = input.required<(key: string) => string>();
   readonly busy = input(false);
+  /** Asks the text model for a first prompt (Write it for me). Not set: the button is hidden. */
+  readonly drafter = input<((figureId: string) => Observable<PictureDraft>) | null>(null);
   readonly closed = output<void>();
   readonly chosen = output<string>();
   readonly saveNumbers = output<(number | null)[][]>();
@@ -55,6 +103,10 @@ export class FigureEditor {
   protected readonly cells = signal<string[][]>([]);
   protected readonly cellError = signal<string | null>(null);
   protected prompt = '';
+  protected readonly styles = computed(() => pictureStyles(this.figure().colors));
+  protected readonly drafting = signal(false);
+  protected readonly draftNote = signal<string | null>(null);
+  protected readonly draftError = signal<string | null>(null);
   private seenId: string | null = null;
   private seen: string[] = [];
 
@@ -98,6 +150,8 @@ export class FigureEditor {
             figure.status === 'waiting' && made.length ? made[made.length - 1] : this.onPage(),
           );
           this.prompt = figure.prompt ?? '';
+          this.draftNote.set(null);
+          this.draftError.set(null);
         } else if (added.some((k) => k.startsWith('image:'))) {
           this.selected.set(added[added.length - 1]);
         } else if (!keys.includes(this.selected())) {
@@ -143,6 +197,41 @@ export class FigureEditor {
     }
     this.cellError.set(null);
     this.saveNumbers.emit(values as (number | null)[][]);
+  }
+
+  protected hasStyle(style: PictureStyle): boolean {
+    return this.prompt.includes(style.text);
+  }
+
+  protected setStyle(style: PictureStyle): void {
+    this.prompt = toggleStyle(this.prompt, style.text);
+  }
+
+  /** Write it for me: the drafted prompt fills the box (under any words already there). */
+  protected writeDraft(): void {
+    const drafter = this.drafter();
+    if (!drafter || this.drafting()) return;
+    const id = this.figure().id;
+    this.drafting.set(true);
+    this.draftError.set(null);
+    drafter(id).subscribe({
+      next: (draft) => {
+        if (this.figure().id !== id) return;
+        this.prompt = withDraft(this.prompt, draft.prompt);
+        this.draftNote.set(
+          !draft.labels.length
+            ? 'Written from the picture. Read it before you generate.'
+            : draft.from_slide
+              ? 'The labels are spelled as on your slide. Read it before you generate.'
+              : 'This picture has no text on the slide to check against: check every label.',
+        );
+        this.drafting.set(false);
+      },
+      error: (error: unknown) => {
+        this.draftError.set(toApiError(error).message);
+        this.drafting.set(false);
+      },
+    });
   }
 
   protected submitPrompt(): void {

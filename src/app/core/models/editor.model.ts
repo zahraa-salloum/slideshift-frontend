@@ -39,6 +39,16 @@ export interface Figure {
   chart: ChartData | null;
   /** The rebuilt diagram is too tall for a slide or a lecture screen, so the page shows the picture. */
   too_tall?: boolean;
+  /** The course colours in words ("teal and blue"), for the "Slide colours" picture style. */
+  colors?: string;
+}
+
+/** Write it for me: a first prompt for a new picture, written by the text model, to edit. */
+export interface PictureDraft {
+  prompt: string;
+  labels: string[];
+  /** The labels were checked against the text printed in the figure on the slide. */
+  from_slide: boolean;
 }
 
 /** Text the model wrote itself: a heading, a card title, or a labelled note or quiz question. */

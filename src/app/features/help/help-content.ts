@@ -59,7 +59,7 @@ export const GUIDES: Guide[] = [
       {
         heading: 'Good to know',
         paragraphs: [
-          'The PowerPoint download has one picture per slide, so its text can not be edited in PowerPoint yet.',
+          "The PowerPoint download is editable: its text, lists and tables are PowerPoint's own, and it opens in Google Slides too (File, then Import slides). Drawn diagrams and charts come as pictures.",
           'A slide marked Needs review passed the checks with a warning. Open it and compare it with the original before you share it.',
         ],
       },
@@ -292,9 +292,9 @@ export const QUESTIONS: Question[] = [
       'Your decks and projects are private to your account, and students see only what you download and share yourself. Your SlideShift admins see the cost and result of each run, and can open the full record of a run to find a problem. That record includes the text the run read from your slides.',
   },
   {
-    question: 'Why can I not edit the text in the PowerPoint download?',
+    question: 'Can I edit the PowerPoint download?',
     answer:
-      'The PowerPoint download has one picture per slide for now, so it looks exactly like the checked slide. Editable text is planned.',
+      "Yes. It is rebuilt from each checked slide: the text, lists and tables are editable and sit where they sit on the slide, and it opens in Google Slides too. Drawn diagrams and charts are pictures. A line may wrap a word earlier if your computer lacks the slide's font.",
   },
   {
     question: 'What happens when I reach my monthly limit?',

@@ -60,8 +60,8 @@
       <span
         ><span class="menu__label">PowerPoint (.pptx)</span
         ><span class="menu__meta"
-          >One picture per slide. It looks the same, but the text can not be edited in PowerPoint
-          yet.</span
+          >Editable text, lists and tables. Also opens in Google Slides. Diagrams are
+          pictures.</span
         ></span
       >
     </button>
@@ -200,6 +200,7 @@
         [figure]="figure"
         [number]="openFigureNumber()"
         [urlFor]="figureUrlFor()"
+        [drafter]="pictureDrafter()"
         [busy]="!!busy()"
         (closed)="openFigureId.set(null)"
         (chosen)="chooseFigure({ figure: figure.id, key: $event })"

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API_BASE_URL } from '../http/api.config';
-import { DownloadKind, EditorState, TextFit } from '../models/editor.model';
+import { DownloadKind, EditorState, PictureDraft, TextFit } from '../models/editor.model';
 
 const PAGE_NAME = /^(lesson|slide-\d{1,3}|screen-s\d{1,3}|patch-before|patch-after)$/;
 
@@ -94,6 +94,11 @@ export class EditorApi {
 
   newPicture(projectId: string, figureId: string, prompt: string): Observable<EditorState> {
     return this.http.post<EditorState>(this.figure(projectId, figureId, '/picture'), { prompt });
+  }
+
+  /** Write it for me: the text model describes the figure as a prompt. Nothing is made. */
+  pictureDraft(projectId: string, figureId: string): Observable<PictureDraft> {
+    return this.http.post<PictureDraft>(this.figure(projectId, figureId, '/picture-prompt'), {});
   }
 
   /** A lecture screen whose slide text was reworded: the lecturer compared it and it is fine. */

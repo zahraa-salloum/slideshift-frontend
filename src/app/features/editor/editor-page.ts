@@ -592,6 +592,12 @@ export class EditorPage {
     );
   }
 
+  /** Write it for me in the figure editor: one small call to the text model, nothing changes. */
+  protected readonly pictureDrafter = computed(() => {
+    const projectId = this.state()?.project_id;
+    return projectId ? (figureId: string) => this.api.pictureDraft(projectId, figureId) : null;
+  });
+
   protected generatePicture(prompt: string): void {
     const s = this.state();
     const id = this.openFigureId();

@@ -120,7 +120,36 @@
     <form class="panel" (ngSubmit)="submitPrompt()">
       <h3>New picture with AI</h3>
       <p class="hint">The image model gets your prompt and the original picture as a reference.</p>
-      <label class="field-label" for="picture-prompt">Prompt</label>
+      <div class="prompt-head">
+        <label class="field-label" for="picture-prompt">Prompt</label>
+        @if (drafter()) {
+          <button
+            type="button"
+            class="link"
+            [disabled]="busy() || drafting()"
+            [attr.aria-busy]="drafting()"
+            (click)="writeDraft()"
+          >
+            <ss-icon name="sparkle" [size]="16" />
+            {{ drafting() ? 'Writing…' : 'Write it for me' }}
+          </button>
+        }
+      </div>
+      <div class="styles" role="group" aria-label="Add a style to the prompt">
+        @for (style of styles(); track style.label) {
+          <button
+            type="button"
+            class="style"
+            [class.style--on]="hasStyle(style)"
+            [attr.aria-pressed]="hasStyle(style)"
+            [disabled]="busy()"
+            [title]="style.text"
+            (click)="setStyle(style)"
+          >
+            {{ style.label }}
+          </button>
+        }
+      </div>
       <textarea
         id="picture-prompt"
         name="prompt"
@@ -130,7 +159,14 @@
         [disabled]="busy()"
         placeholder="Describe the picture. Keep every label and number as in the original."
       ></textarea>
-      <p class="count">{{ prompt.length }} / {{ maxPrompt }}</p>
+      <div class="under">
+        @if (draftError(); as error) {
+          <p class="under__note under__note--error" role="alert">{{ error }}</p>
+        } @else if (draftNote(); as note) {
+          <p class="under__note" role="status">{{ note }}</p>
+        }
+        <p class="count">{{ prompt.length }} / {{ maxPrompt }}</p>
+      </div>
       <div class="panel__actions">
         <span class="hint"
           >One paid call. The picture becomes a version, it is not put on the page.</span
