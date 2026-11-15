@@ -130,7 +130,7 @@ const STATUS: Record<FigureStatus, { label: string; tone: 'ok' | 'warn' | 'plain
             >
               Keep original
             </button>
-            <button type="button" class="link" [disabled]="busy()" (click)="again.emit(figure.id)">
+            <button type="button" class="link" [disabled]="busy()" (click)="open.emit(figure.id)">
               Try again
             </button>
           } @else if (figure.status === 'unverified' && diagramOnPage(figure)) {
@@ -316,8 +316,6 @@ export class FigureCards {
   readonly open = output<string>();
   /** The lecturer compared an unverified diagram with the original and it is right. */
   readonly check = output<string>();
-  /** Ask the image model for another picture of a waiting figure. */
-  readonly again = output<string>();
   /** Put the newest AI picture of every waiting figure on the page. */
   readonly approveAll = output<{ figure: string; key: string }[]>();
 

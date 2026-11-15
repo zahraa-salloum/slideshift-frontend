@@ -358,17 +358,6 @@ export class EditorPage {
     });
   }
 
-  /** Try again: another picture from the image model, with the same prompt. */
-  protected pictureAgain(figureId: string): void {
-    const s = this.state();
-    if (!s) return;
-    this.run('Asking the image model', this.api.newPicture(s.project_id, figureId, '')).subscribe(
-      (next) => {
-        if (next) this.notice.set({ text: 'A new AI picture is ready to compare.', undo: false });
-      },
-    );
-  }
-
   protected reviewPictures(): void {
     const waiting = new Set(
       (this.state()?.figures ?? []).filter((f) => f.status === 'waiting').map((f) => f.id),

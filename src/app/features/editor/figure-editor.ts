@@ -84,7 +84,13 @@ export class FigureEditor {
         const keys = figure.versions.map((v) => v.key);
         const added = keys.filter((k) => !this.seen.includes(k));
         if (figure.id !== this.seenId) {
-          this.selected.set(this.onPage());
+          // A waiting AI picture opens on its newest version, with the prompt it was made from,
+          // so the lecturer can compare it and change the prompt before trying again.
+          const made = keys.filter((k) => k.startsWith('image:'));
+          this.selected.set(
+            figure.status === 'waiting' && made.length ? made[made.length - 1] : this.onPage(),
+          );
+          this.prompt = figure.prompt ?? '';
         } else if (added.some((k) => k.startsWith('image:'))) {
           this.selected.set(added[added.length - 1]);
         } else if (!keys.includes(this.selected())) {

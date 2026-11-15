@@ -32,6 +32,8 @@ export interface Figure {
   slide: number;
   kind: string;
   status: FigureStatus;
+  /** The prompt a new picture of this figure starts from, empty when none was made. */
+  prompt?: string;
   versions: FigureVersion[];
   can_new_picture: boolean;
   chart: ChartData | null;
