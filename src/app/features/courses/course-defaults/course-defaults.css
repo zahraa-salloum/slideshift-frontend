@@ -1,4 +1,5 @@
 .section-head p,
+.hint,
 .color__label,
 .font__name,
 .save-bar p,
@@ -68,6 +69,10 @@
 
 .section-head p {
   margin-top: var(--space-1);
+}
+
+.hint {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
 }
 
 .group {

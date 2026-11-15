@@ -4,6 +4,7 @@ import {
   LessonTemplate,
   PageStyle,
   PictureSettings,
+  SlidesFooter,
   SlidesLook,
 } from './course.model';
 import { Project } from './project.model';
@@ -74,6 +75,7 @@ export interface SlidesAiSettings {
   layouts: SlideLayout[];
   figure_mode: FigureMode;
   pictures: PictureSettings;
+  footer: SlidesFooter;
 }
 
 export interface LessonAiSettings {

@@ -30,6 +30,7 @@ import {
   LessonTemplate,
   PageStyle,
   PictureSettings,
+  SlidesFooter,
   SlidesLook,
 } from '../../../core/models/course.model';
 import { ColorCheck } from '../../../core/models/wizard.model';
@@ -60,6 +61,7 @@ export function completeDefaults(d: CourseDefaults): CourseDefaults {
   return {
     ...d,
     lesson_figure_mode: d.lesson_figure_mode ?? d.figure_mode,
+    slides_footer: d.slides_footer ?? 'number',
     slides_pictures: d.slides_pictures ?? DEFAULT_PICTURES,
     lesson_pictures: d.lesson_pictures ?? DEFAULT_PICTURES,
   };
@@ -148,6 +150,15 @@ export class CourseDefaultsPage {
     { value: 'scroll', label: 'One scrolling page', text: 'Best for phones and reading at home.' },
     { value: 'slides', label: 'Slides', text: 'One screen at a time.' },
   ];
+  /** The footer of every slide, written by SlideShift: the number on the right, the course on the left. */
+  protected readonly footerOptions = computed<Option<SlidesFooter>[]>(() => [
+    { value: 'number', label: 'Slide number', text: '3 / 17 on the right of every slide.' },
+    {
+      value: 'course',
+      label: 'Course and slide number',
+      text: `${this.course()?.code ?? 'Course'} · Chapter 1 on the left, 3 / 17 on the right.`,
+    },
+  ]);
   protected readonly figureOptions: Option<FigureMode>[] = [
     { value: 'keep', label: 'Keep as pictures', text: 'No extra cost.' },
     {
@@ -208,6 +219,10 @@ export class CourseDefaultsPage {
 
   protected setLevel(value: string): void {
     this.set('slides_change_level', value as ChangeLevel);
+  }
+
+  protected setFooter(value: string): void {
+    this.set('slides_footer', value as SlidesFooter);
   }
 
   protected setSlidesFigures(value: string): void {

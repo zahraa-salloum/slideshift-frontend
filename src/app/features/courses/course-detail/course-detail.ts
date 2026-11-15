@@ -71,7 +71,9 @@ export class CourseDetail {
       slides: LOOK[d.slides_look],
       slidesNote: `${CHANGE[d.slides_change_level]} · figures ${
         d.figure_mode === 'keep' ? 'as pictures' : 'redrawn'
-      }${d.slides_pictures?.mode === 'replace' ? ' · AI pictures' : ''}`,
+      }${d.slides_pictures?.mode === 'replace' ? ' · AI pictures' : ''}${
+        d.slides_footer === 'course' ? ' · course in the footer' : ''
+      }`,
       lesson: TEMPLATE[d.lesson_template],
       lessonNote: [
         d.lesson_page_style === 'scroll' ? 'Scrolling page' : 'Slides',

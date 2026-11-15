@@ -33,6 +33,7 @@ export const RECOMMENDED_SLIDES_AI: SlidesAiSettings = {
   layouts: ['title', 'bullets', 'steps', 'two_column', 'table', 'callout'],
   figure_mode: 'keep',
   pictures: DEFAULT_PICTURES,
+  footer: 'number',
 };
 
 export const RECOMMENDED_LESSON_AI: LessonAiSettings = {
@@ -148,6 +149,7 @@ export class WizardStore {
       change_level: d.slides_change_level,
       figure_mode: d.figure_mode,
       pictures: d.slides_pictures ?? DEFAULT_PICTURES,
+      footer: d.slides_footer ?? 'number',
       layouts: withQuiz(ai.layouts, d.include_quiz),
     }));
     this.lessonAi.update((ai) => ({

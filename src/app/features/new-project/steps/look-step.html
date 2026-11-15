@@ -186,6 +186,32 @@
         }
       </div>
     </fieldset>
+
+    @if (store.mode() === 'slides') {
+      <fieldset class="group">
+        <legend>Footer</legend>
+        <p class="hint">
+          The same on every slide, and in every project of the course. SlideShift writes it, never
+          the AI.
+        </p>
+        <div class="stack">
+          @for (footer of footers; track footer.value) {
+            <ss-choice-card
+              name="footer"
+              [value]="footer.value"
+              [title]="footer.label"
+              [description]="
+                footer.value === 'course'
+                  ? footerLine() + ' on the left, 3 / 17 on the right.'
+                  : footer.text
+              "
+              [checked]="store.slidesAi().footer === footer.value"
+              (picked)="setFooter($event)"
+            />
+          }
+        </div>
+      </fieldset>
+    }
   </div>
 
   <aside class="aside" aria-label="Example">

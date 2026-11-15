@@ -4,6 +4,8 @@ export type PageStyle = 'scroll' | 'slides';
 export type FigureMode = 'keep' | 'rebuild';
 export type ChangeLevel = 'faithful' | 'light' | 'rich';
 export type CourseFont = 'Inter' | 'Plus Jakarta Sans' | 'Source Serif 4';
+/** Footer of a template slide: the number on the right, and with "course" the course and chapter on the left. */
+export type SlidesFooter = 'number' | 'course';
 
 export type PictureKind = 'photo' | 'drawing';
 export type PictureStyle = 'match' | 'flat' | 'photo';
@@ -27,6 +29,8 @@ export const DEFAULT_PICTURES: PictureSettings = {
 export interface CourseDefaults {
   slides_look: SlidesLook;
   slides_change_level: ChangeLevel;
+  /** Missing on courses saved before it existed: the slide number alone. */
+  slides_footer?: SlidesFooter;
   lesson_template: LessonTemplate;
   lesson_page_style: PageStyle;
   keep_slide_structure: boolean;

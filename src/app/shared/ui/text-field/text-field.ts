@@ -78,6 +78,9 @@ let nextId = 0;
       border-radius: var(--radius-md);
       background: var(--color-surface);
       transition: border-color var(--motion-fast);
+      /* Clips what the browser paints inside the field (Chrome's square autofill box, which
+         left a thin blue line along the rounded top after the field lost focus). */
+      overflow: hidden;
     }
     .control:focus-within {
       border-color: var(--color-brand-primary);
@@ -97,7 +100,7 @@ let nextId = 0;
       height: 100%;
       padding: 0 var(--space-3);
       border: 0;
-      border-radius: var(--radius-md);
+      border-radius: 0;
       background: transparent;
       outline: none;
     }
@@ -118,6 +121,10 @@ let nextId = 0;
       color: var(--color-text-secondary);
       cursor: pointer;
       border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    }
+    /* Inside the clipped field, the keyboard focus ring is drawn inward so it stays visible. */
+    .toggle:focus-visible {
+      outline-offset: -3px;
     }
     .toggle[aria-pressed='true'] {
       color: var(--color-brand-primary);

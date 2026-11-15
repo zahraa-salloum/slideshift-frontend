@@ -27,6 +27,7 @@ describe('course defaults helpers', () => {
   it('fills fields older courses do not have', () => {
     const d = completeDefaults(OLD);
     expect(d.lesson_figure_mode).toBe('rebuild');
+    expect(d.slides_footer).toBe('number');
     expect(d.slides_pictures).toEqual(DEFAULT_PICTURES);
     expect(d.lesson_pictures).toEqual(DEFAULT_PICTURES);
   });

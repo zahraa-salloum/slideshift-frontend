@@ -220,6 +220,25 @@
         </fieldset>
 
         <ss-picture-options [value]="d.slides_pictures!" (changed)="setSlidesPictures($event)" />
+
+        <fieldset class="group">
+          <legend>Footer</legend>
+          <p class="hint">
+            Every chapter of this course gets the same footer. SlideShift writes it, never the AI.
+          </p>
+          <div class="row row--2">
+            @for (option of footerOptions(); track option.value) {
+              <ss-choice-card
+                name="slides-footer"
+                [value]="option.value"
+                [title]="option.label"
+                [description]="option.text"
+                [checked]="d.slides_footer === option.value"
+                (picked)="setFooter($event)"
+              />
+            }
+          </div>
+        </fieldset>
       </section>
 
       <!-- Interactive lecture -->

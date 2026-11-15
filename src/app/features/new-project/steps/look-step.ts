@@ -11,7 +11,12 @@ import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } fr
 
 import { WizardApi } from '../../../core/data/wizard.api';
 import { WorkspaceStore } from '../../../core/data/workspace.store';
-import { CourseFont, LessonTemplate, SlidesLook } from '../../../core/models/course.model';
+import {
+  CourseFont,
+  LessonTemplate,
+  SlidesFooter,
+  SlidesLook,
+} from '../../../core/models/course.model';
 import { ColorCheck, ColorSource } from '../../../core/models/wizard.model';
 import { ChoiceCard } from '../../../shared/ui/choice-card/choice-card';
 import { Icon } from '../../../shared/ui/icon/icon';
@@ -88,6 +93,24 @@ export class LookStep {
 
   protected setTemplate(value: string): void {
     this.store.look.update((look) => ({ ...look, lesson_template: value as LessonTemplate }));
+  }
+
+  /** The footer every slide gets, as in Course defaults. Written by SlideShift, never the AI. */
+  protected readonly footers: { value: SlidesFooter; label: string; text: string }[] = [
+    { value: 'number', label: 'Slide number', text: '3 / 17 on the right of every slide.' },
+    {
+      value: 'course',
+      label: 'Course and slide number',
+      text: 'The course and this project on the left, 3 / 17 on the right.',
+    },
+  ];
+  /** "CMPS 200 · Chapter 1", as the left of the footer will read. */
+  protected readonly footerLine = computed(
+    () => `${this.course()?.code ?? 'Course'} · ${this.store.title().trim() || 'Project'}`,
+  );
+
+  protected setFooter(value: string): void {
+    this.store.slidesAi.update((ai) => ({ ...ai, footer: value as SlidesFooter }));
   }
 
   protected setFont(font: CourseFont): void {
