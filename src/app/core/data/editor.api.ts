@@ -152,6 +152,12 @@ export class EditorApi {
     return `${this.base}/projects/${encodeURIComponent(projectId)}/pictures/${encodeURIComponent(slide)}?${query}`;
   }
 
+  /** A small picture of one screen of a lecture in slides style (from 1). */
+  screenPictureUrl(projectId: string, screen: number, token: string, version: string): string {
+    const query = new HttpParams().set('token', token).set('v', version).toString();
+    return `${this.base}/projects/${encodeURIComponent(projectId)}/screen-pictures/${screen}?${query}`;
+  }
+
   originalUrl(projectId: string, slide: number, token: string): string {
     const query = new HttpParams().set('token', token).toString();
     return `${this.base}/projects/${encodeURIComponent(projectId)}/originals/${slide}?${query}`;

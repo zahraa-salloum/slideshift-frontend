@@ -148,7 +148,13 @@
             <span class="row__number">{{ item.number }}</span>
             <span class="row__thumb" aria-hidden="true">
               @if (pictureUrl(item); as src) {
-                <img [src]="src" alt="" loading="lazy" decoding="async" />
+                <img
+                  [src]="src"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  (error)="pictureFailed(item.key)"
+                />
               } @else if (lesson()) {
                 <ss-screen-sketch [kind]="item.kind" />
               }

@@ -307,8 +307,26 @@ export class EditorPage {
   /** The new slide, small, for the list. Screens of a lecture have no picture of their own. */
   protected pictureUrl(item: EditorItem): string {
     const s = this.state();
-    if (!s || this.lesson() || !item.picture) return '';
-    return this.api.pictureUrl(s.project_id, item.key, s.page_token, item.picture);
+    if (!s || this.brokenPictures().has(item.key)) return '';
+    if (!this.lesson()) {
+      return item.picture
+        ? this.api.pictureUrl(s.project_id, item.key, s.page_token, item.picture)
+        : '';
+    }
+    // A lecture in slides style: the screen as the student sees it. The title screen is screen 1
+    // and takes the version of the page from the first section.
+    const version = item.key === TITLE_KEY ? this.items().at(0)?.picture : item.picture;
+    const screen = item.screens?.[0];
+    return version && screen
+      ? this.api.screenPictureUrl(s.project_id, screen, s.page_token, version)
+      : '';
+  }
+
+  /** Rows whose picture could not be loaded show their sketch instead. */
+  protected readonly brokenPictures = signal<ReadonlySet<string>>(new Set());
+
+  protected pictureFailed(key: string): void {
+    this.brokenPictures.update((keys) => new Set(keys).add(key));
   }
 
   protected originalUrl(slide: number): string {
