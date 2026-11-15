@@ -11,19 +11,19 @@ import { Button } from '../../../shared/ui/button/button';
 import { Dropdown, DropdownOption } from '../../../shared/ui/dropdown/dropdown';
 import { TextField } from '../../../shared/ui/text-field/text-field';
 
-/** Terms offered in the dialog: this term and the next two. */
-export function upcomingTerms(today: Date = new Date()): string[] {
-  const names = ['Spring', 'Summer', 'Fall'] as const;
+export const TERMS = ['Fall', 'Spring', 'Summer'] as const;
+export type TermName = (typeof TERMS)[number];
+
+/** The term a date falls in: January to May is Spring, June to August Summer, then Fall. */
+export function currentTerm(today: Date = new Date()): TermName {
   const month = today.getMonth();
-  let index = month < 5 ? 0 : month < 8 ? 1 : 2;
-  let year = today.getFullYear();
-  const terms: string[] = [];
-  for (let i = 0; i < 3; i++) {
-    terms.push(`${names[index]} ${year}`);
-    index = (index + 1) % 3;
-    if (index === 0) year++;
-  }
-  return terms;
+  return month < 5 ? 'Spring' : month < 8 ? 'Summer' : 'Fall';
+}
+
+/** Years offered in the dialog: this year and the next five. */
+export function upcomingYears(today: Date = new Date()): number[] {
+  const year = today.getFullYear();
+  return Array.from({ length: 6 }, (_, i) => year + i);
 }
 
 /** Figma "New course dialog". */
@@ -39,14 +39,16 @@ export class NewCourseDialog {
   private readonly store = inject(WorkspaceStore);
   private readonly router = inject(Router);
 
-  protected readonly terms = upcomingTerms();
-  protected readonly termOptions: DropdownOption[] = this.terms.map((t) => ({
-    value: t,
-    label: t,
+  protected readonly termOptions: DropdownOption[] = TERMS.map((t) => ({ value: t, label: t }));
+  private readonly years = upcomingYears();
+  protected readonly yearOptions: DropdownOption[] = this.years.map((y) => ({
+    value: String(y),
+    label: String(y),
   }));
   protected readonly form = inject(NonNullableFormBuilder).group({
     code: ['', [Validators.required, Validators.maxLength(32)]],
-    term: [this.terms[0], Validators.required],
+    term: [currentTerm() as string, Validators.required],
+    year: [String(this.years[0]), Validators.required],
     name: ['', [Validators.required, Validators.maxLength(120)]],
   });
   protected readonly pending = signal(false);
@@ -63,7 +65,9 @@ export class NewCourseDialog {
     if (this.form.invalid) return;
     this.pending.set(true);
     this.error.set(null);
-    this.store.createCourse(this.form.getRawValue()).subscribe({
+    const { code, term, year, name } = this.form.getRawValue();
+    // The course keeps one term text, such as "Fall 2026".
+    this.store.createCourse({ code, name, term: `${term} ${year}` }).subscribe({
       next: (course) => {
         this.ref.close(course);
         if (thenDefaults) void this.router.navigate(['/courses', course.id, 'defaults']);

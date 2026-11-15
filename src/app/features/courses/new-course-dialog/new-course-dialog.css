@@ -4,6 +4,13 @@
   gap: var(--space-4);
 }
 
+/* Term and year share the second column. */
+.when {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
 @media (max-width: 520px) {
   .row {
     grid-template-columns: 1fr;

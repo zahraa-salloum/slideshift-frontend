@@ -1,16 +1,13 @@
-import { upcomingTerms } from './new-course-dialog';
+import { currentTerm, upcomingYears } from './new-course-dialog';
 
-describe('upcomingTerms', () => {
-  it('starts at the current term and rolls into next year', () => {
-    expect(upcomingTerms(new Date(2026, 10, 10))).toEqual([
-      'Fall 2026',
-      'Spring 2027',
-      'Summer 2027',
-    ]);
-    expect(upcomingTerms(new Date(2027, 1, 1))).toEqual([
-      'Spring 2027',
-      'Summer 2027',
-      'Fall 2027',
-    ]);
+describe('course term and year', () => {
+  it('starts at the term of today', () => {
+    expect(currentTerm(new Date(2026, 10, 10))).toBe('Fall');
+    expect(currentTerm(new Date(2027, 1, 1))).toBe('Spring');
+    expect(currentTerm(new Date(2027, 6, 1))).toBe('Summer');
+  });
+
+  it('offers this year and the next five', () => {
+    expect(upcomingYears(new Date(2026, 10, 10))).toEqual([2026, 2027, 2028, 2029, 2030, 2031]);
   });
 });

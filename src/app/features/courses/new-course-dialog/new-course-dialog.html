@@ -18,15 +18,27 @@
         [required]="true"
         [error]="errorFor(form.controls.code, 'Course code')"
       />
-      <div>
-        <label class="field-label" for="course-term">Term</label>
-        <ss-dropdown
-          block
-          label="Term"
-          buttonId="course-term"
-          formControlName="term"
-          [options]="termOptions"
-        />
+      <div class="when">
+        <div>
+          <label class="field-label" for="course-term">Term</label>
+          <ss-dropdown
+            block
+            label="Term"
+            buttonId="course-term"
+            formControlName="term"
+            [options]="termOptions"
+          />
+        </div>
+        <div>
+          <label class="field-label" for="course-year">Year</label>
+          <ss-dropdown
+            block
+            label="Year"
+            buttonId="course-year"
+            formControlName="year"
+            [options]="yearOptions"
+          />
+        </div>
       </div>
     </div>
     <ss-text-field
