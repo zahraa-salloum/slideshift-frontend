@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map, startWith, switchMap } from 'rxjs';
 
+import { CoursesApi } from '../../core/data/courses.api';
 import { WizardApi } from '../../core/data/wizard.api';
 import { WorkspaceStore } from '../../core/data/workspace.store';
 import { toApiError } from '../../core/http/api-error';
@@ -36,6 +37,7 @@ export class WizardLayout {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(WizardApi);
   private readonly workspace = inject(WorkspaceStore);
+  private readonly courses = inject(CoursesApi);
 
   protected readonly steps = STEPS;
   protected readonly starting = signal(false);
@@ -74,8 +76,13 @@ export class WizardLayout {
     const query = this.route.snapshot.queryParamMap;
     const mode = query.get('mode');
     if (mode === 'slides' || mode === 'lesson') this.store.mode.set(mode);
+    // A project started from a course page: that course's saved defaults fill the steps. The
+    // course is fetched fresh, so defaults changed a moment ago in its settings are the ones used.
     const course = query.get('course');
-    if (course) this.store.courseId.set(course);
+    if (course) {
+      this.store.courseId.set(course);
+      this.courses.get(course).subscribe({ next: (c) => this.store.applyCourse(c) });
+    }
 
     // "Generate again" from a failed project's menu: ?again=<project id>.
     const again = query.get('again');
