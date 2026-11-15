@@ -116,7 +116,14 @@
     <div class="list__head">
       <h2>{{ lesson() ? 'Screens' : 'Slides' }}</h2>
       @if (attention()) {
-        <span class="list__attention">{{ attention() }} need review</span>
+        <button
+          type="button"
+          class="link list__attention"
+          [title]="'Go to the next ' + noun() + ' that needs review'"
+          (click)="reviewNext()"
+        >
+          {{ attention() }} need review
+        </button>
       }
       <button
         ssIconButton

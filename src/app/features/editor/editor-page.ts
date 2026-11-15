@@ -618,6 +618,20 @@ export class EditorPage {
     if (first) this.select(first);
   }
 
+  /**
+   * "N need review" in the list: the first slide or screen that needs review, then, pressed
+   * again while on one, the next one after it (back to the first after the last).
+   */
+  protected reviewNext(): void {
+    const flagged = this.rows().filter((i) => i.state !== 'pass');
+    if (!flagged.length) return;
+    const current = this.current();
+    const here = current && current.state !== 'pass' ? this.rows().indexOf(current) : -1;
+    const next =
+      here < 0 ? flagged[0] : (flagged.find((i) => this.rows().indexOf(i) > here) ?? flagged[0]);
+    this.select(next);
+  }
+
   protected preview(): void {
     const s = this.state();
     if (!s) return;

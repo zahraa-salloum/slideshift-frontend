@@ -95,8 +95,8 @@
   font: 600 14px/1.4 var(--font-sans);
 }
 
-.list__attention {
-  font: 400 12px/1.4 var(--font-sans);
+.link.list__attention {
+  font-weight: 400;
   color: var(--color-warning);
 }
 
