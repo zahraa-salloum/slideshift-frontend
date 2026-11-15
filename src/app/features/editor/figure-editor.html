@@ -170,7 +170,10 @@
               [size]="20"
             />
           </span>
-          {{ version.label }}{{ version.on_page ? ' · on page' : '' }}
+          <span>{{ version.label }}</span>
+          @if (version.on_page) {
+            <span class="on-page">On page</span>
+          }
         </button>
       }
     </div>

@@ -241,6 +241,12 @@ textarea {
   font-weight: 600;
 }
 
+/* "On page" sits on its own line under the version's name, so the row of versions stays even. */
+.on-page {
+  margin-top: calc(-1 * var(--space-1));
+  font-weight: 400;
+}
+
 .version--on .thumb {
   border: 2px solid var(--color-brand-primary);
 }

@@ -96,6 +96,15 @@ export class EditorApi {
     return this.http.post<EditorState>(this.figure(projectId, figureId, '/picture'), { prompt });
   }
 
+  /** A lecture screen whose slide text was reworded: the lecturer compared it and it is fine. */
+  markReviewed(projectId: string, key: string, reviewed: boolean): Observable<EditorState> {
+    const verb = reviewed ? 'reviewed' : 'unreviewed';
+    return this.http.post<EditorState>(
+      this.url(projectId, `/screens/${encodeURIComponent(key)}/${verb}`),
+      {},
+    );
+  }
+
   approveText(projectId: string, textId: string, approve: boolean): Observable<EditorState> {
     const verb = approve ? 'approve' : 'revoke';
     return this.http.post<EditorState>(

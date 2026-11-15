@@ -32,6 +32,8 @@ export class EditorInspector {
   readonly propose = output<string>();
   readonly approve = output<string>();
   readonly revoke = output<string>();
+  /** True: the lecturer compared a reworded screen and it is fine. False: takes that back. */
+  readonly reviewed = output<boolean>();
   readonly chooseFigure = output<{ figure: string; key: string }>();
   readonly openFigure = output<string>();
   readonly checkFigure = output<string>();
@@ -74,6 +76,20 @@ export class EditorInspector {
       );
     return parts.join(' ');
   });
+  /** Slide words the model reworded on this screen: shown as a card to review, like AI text. */
+  protected readonly changedWords = computed(
+    () => this.checks().find((c) => c.name === 'changed_words') ?? null,
+  );
+  /** The same, once the lecturer marked it as reviewed: a green card with Take back. */
+  protected readonly reviewedWords = computed(
+    () => this.checks().find((c) => c.name === 'changed_words_reviewed') ?? null,
+  );
+  /** The Overview's two checks to look at, without the reworded words that have their card. */
+  protected readonly overviewChecks = computed(() =>
+    this.needsAttention()
+      .filter((c) => c.name !== 'changed_words')
+      .slice(0, 2),
+  );
   protected readonly passed = computed(() => this.checks().filter((c) => c.status === 'pass'));
   protected readonly kindLabel = (kind: string) => KIND_LABEL[kind] ?? kind;
   protected readonly slidesText = slidesText;

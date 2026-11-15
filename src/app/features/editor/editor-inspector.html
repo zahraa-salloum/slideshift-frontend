@@ -61,6 +61,35 @@
               </span>
             </button>
           }
+          @if (changedWords(); as check) {
+            <div class="words">
+              <p class="words__kind"><ss-icon name="alert" [size]="16" /> {{ check.label }}</p>
+              <p class="words__text">{{ check.summary }}</p>
+              <button
+                type="button"
+                class="approve"
+                [disabled]="locked()"
+                (click)="reviewed.emit(true)"
+              >
+                Mark as reviewed
+              </button>
+            </div>
+          } @else if (reviewedWords(); as check) {
+            <div class="words words--done">
+              <p class="words__kind">
+                <ss-icon name="check-circle" [size]="16" /> Words changed · reviewed
+              </p>
+              <p class="words__text">{{ check.summary }}</p>
+              <button
+                type="button"
+                class="link"
+                [disabled]="locked()"
+                (click)="reviewed.emit(false)"
+              >
+                Take back
+              </button>
+            </div>
+          }
           @if (aiTexts().length) {
             <ss-ai-approvals
               [texts]="aiTexts()"
@@ -74,7 +103,7 @@
             <h3 class="small">Checks</h3>
             <span class="small-note">{{ checkSummary(checks()) }}</span>
           </div>
-          @for (check of needsAttention().slice(0, 2); track $index) {
+          @for (check of overviewChecks(); track $index) {
             <div class="check">
               <ss-icon
                 [name]="check.status === 'fail' ? 'x-circle' : 'alert'"
@@ -120,6 +149,16 @@
                       Open Figures
                     </button>
                   }
+                  @if (check.name === 'changed_words') {
+                    <button
+                      type="button"
+                      class="approve"
+                      [disabled]="locked()"
+                      (click)="reviewed.emit(true)"
+                    >
+                      Mark as reviewed
+                    </button>
+                  }
                 </div>
               </div>
             }
@@ -134,6 +173,16 @@
               <div>
                 <p class="check__label">{{ check.label }}</p>
                 <p class="check__summary">{{ check.summary }}</p>
+                @if (check.name === 'changed_words_reviewed') {
+                  <button
+                    type="button"
+                    class="link"
+                    [disabled]="locked()"
+                    (click)="reviewed.emit(false)"
+                  >
+                    Take back
+                  </button>
+                }
               </div>
             </div>
           }

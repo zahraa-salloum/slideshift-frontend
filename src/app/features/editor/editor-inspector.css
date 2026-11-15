@@ -208,3 +208,48 @@
   gap: var(--space-1);
   justify-items: start;
 }
+
+/* Reworded slide words: an orange card with "Mark as reviewed", in the style of the AI
+   written text cards and their Approve button (ai-approvals.ts). */
+.words {
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-tint);
+}
+
+.words--done {
+  background: var(--color-success-tint);
+}
+
+.words--done .words__kind {
+  color: var(--color-success);
+}
+
+.words__kind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: 600 12px/1.4 var(--font-sans);
+  color: var(--color-warning);
+}
+
+.words__text {
+  margin: var(--space-2) 0 var(--space-3);
+  font: 400 14px/1.4 var(--font-sans);
+}
+
+.approve {
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-brand-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-brand-primary);
+  font: 600 12px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.check .approve {
+  margin-top: var(--space-2);
+}

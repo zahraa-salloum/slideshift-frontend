@@ -562,6 +562,13 @@ export class EditorPage {
     if (s) this.run('Saving', this.api.approveText(s.project_id, textId, true)).subscribe();
   }
 
+  protected markReviewed(reviewed: boolean): void {
+    const s = this.state();
+    const key = this.current()?.key;
+    if (s && key)
+      this.run('Saving', this.api.markReviewed(s.project_id, key, reviewed)).subscribe();
+  }
+
   protected revoke(textId: string): void {
     const s = this.state();
     if (s) this.run('Saving', this.api.approveText(s.project_id, textId, false)).subscribe();
