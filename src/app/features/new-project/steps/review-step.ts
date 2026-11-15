@@ -65,6 +65,7 @@ export class ReviewStep {
     } else {
       const l = this.store.lessonAi();
       ai =
+        `${l.page_style === 'slides' ? 'Slides' : 'Scrolling page'} · ` +
         `${l.structure === 'free' ? 'AI may regroup slides' : 'original slides kept'} · ` +
         `${l.components.length} of 13 components · ${figures}`;
     }

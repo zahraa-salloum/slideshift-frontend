@@ -77,6 +77,29 @@
       />
     } @else {
       <fieldset class="group">
+        <legend>Page style</legend>
+        <p class="hint">How students move through the finished lecture.</p>
+        <div class="stack">
+          <ss-choice-card
+            name="page-style"
+            value="scroll"
+            title="One scrolling page"
+            description="One long page, read like an article. Best for phones and reading at home."
+            [checked]="store.lessonAi().page_style === 'scroll'"
+            (picked)="setPageStyle($event)"
+          />
+          <ss-choice-card
+            name="page-style"
+            value="slides"
+            title="Slides, one screen at a time"
+            description="Like a presentation. Previous and Next buttons, the arrow keys or a swipe move between screens."
+            [checked]="store.lessonAi().page_style === 'slides'"
+            (picked)="setPageStyle($event)"
+          />
+        </div>
+      </fieldset>
+
+      <fieldset class="group">
         <legend>Slide structure</legend>
         <p class="hint">How closely the lecture follows your deck.</p>
         <div class="stack">

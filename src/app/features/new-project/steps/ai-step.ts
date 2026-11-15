@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 
-import { PictureSettings } from '../../../core/models/course.model';
+import { PageStyle, PictureSettings } from '../../../core/models/course.model';
 
 import {
   ChangeLevel,
@@ -162,6 +162,10 @@ export class AiStep {
     this.store.lessonAi.update((ai) => ({ ...ai, pictures }));
   }
 
+  protected setPageStyle(value: string): void {
+    this.store.lessonAi.update((ai) => ({ ...ai, page_style: value as PageStyle }));
+  }
+
   protected setStructure(value: string): void {
     this.store.lessonAi.update((ai) => ({ ...ai, structure: value as 'free' | 'keep' }));
   }
@@ -202,6 +206,8 @@ export class AiStep {
 
   protected recommended(): void {
     if (this.store.mode() === 'slides') this.store.slidesAi.set(RECOMMENDED_SLIDES_AI);
-    else this.store.lessonAi.set(RECOMMENDED_LESSON_AI);
+    // The page style is how students read the lecture, not an AI setting, so it stays as chosen.
+    else
+      this.store.lessonAi.update((ai) => ({ ...RECOMMENDED_LESSON_AI, page_style: ai.page_style }));
   }
 }
