@@ -167,22 +167,25 @@
         </div>
 
         <fieldset class="group">
-          <legend>Slide look</legend>
-          <div class="tiles">
-            @for (look of looks; track look.value) {
-              <label class="look" [class.look--on]="d.slides_look === look.value">
-                <input
-                  type="radio"
-                  name="slides-look"
-                  class="sr-only"
-                  [checked]="d.slides_look === look.value"
-                  (change)="set('slides_look', look.value)"
-                />
-                <span [class]="'thumb thumb--' + look.value" aria-hidden="true">
-                  <i></i><i class="line"></i><i class="line short"></i>
-                </span>
-                <span class="look__name">{{ look.label }}</span>
-              </label>
+          <legend>Slide template</legend>
+          <div class="row row--3">
+            @for (look of looks(); track look.id) {
+              <ss-choice-card
+                name="slides-look"
+                [value]="look.id"
+                [title]="look.name"
+                [description]="look.description"
+                [checked]="d.slides_look === look.id"
+                (picked)="set('slides_look', $event)"
+              >
+                <a
+                  class="preview-link"
+                  target="_blank"
+                  [routerLink]="['/templates/slides', look.id]"
+                  [queryParams]="{ colors: colors().join(',') }"
+                  >Preview</a
+                >
+              </ss-choice-card>
             }
           </div>
         </fieldset>
@@ -250,37 +253,24 @@
 
         <fieldset class="group">
           <legend>Lesson template</legend>
-          <div class="tiles">
-            @for (template of templates; track template.value) {
-              <label class="look" [class.look--on]="d.lesson_template === template.value">
-                <input
-                  type="radio"
-                  name="lesson-template"
-                  class="sr-only"
-                  [checked]="d.lesson_template === template.value"
-                  (change)="set('lesson_template', template.value)"
-                />
-                <span [class]="'thumb thumb--lesson-' + template.value" aria-hidden="true">
-                  <i></i><i class="line"></i><i class="line short"></i>
-                </span>
-                <span class="look__name">{{ template.label }}</span>
-              </label>
-            }
-          </div>
-        </fieldset>
-
-        <fieldset class="group">
-          <legend>Page style</legend>
-          <div class="row row--2">
-            @for (style of pageStyles; track style.value) {
+          <div class="row row--3">
+            @for (template of templates(); track template.id) {
               <ss-choice-card
-                name="page-style"
-                [value]="style.value"
-                [title]="style.label"
-                [description]="style.text"
-                [checked]="d.lesson_page_style === style.value"
-                (picked)="setPageStyle($event)"
-              />
+                name="lesson-template"
+                [value]="template.id"
+                [title]="template.name"
+                [description]="template.description"
+                [checked]="d.lesson_template === template.id"
+                (picked)="set('lesson_template', $event)"
+              >
+                <a
+                  class="preview-link"
+                  target="_blank"
+                  [routerLink]="['/templates/lessons', template.id]"
+                  [queryParams]="{ colors: colors().join(',') }"
+                  >Preview</a
+                >
+              </ss-choice-card>
             }
           </div>
         </fieldset>

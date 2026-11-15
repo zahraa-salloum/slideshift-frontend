@@ -17,6 +17,7 @@ import { Router, RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 
 import { CoursesApi } from '../../../core/data/courses.api';
+import { TemplatesApi } from '../../../core/data/templates.api';
 import { WizardApi } from '../../../core/data/wizard.api';
 import { WorkspaceStore } from '../../../core/data/workspace.store';
 import { toApiError } from '../../../core/http/api-error';
@@ -27,12 +28,10 @@ import {
   CourseFont,
   DEFAULT_PICTURES,
   FigureMode,
-  LessonTemplate,
-  PageStyle,
   PictureSettings,
   SlidesFooter,
-  SlidesLook,
 } from '../../../core/models/course.model';
+import { Template } from '../../../core/models/template.model';
 import { ColorCheck } from '../../../core/models/wizard.model';
 import { Alert } from '../../../shared/ui/alert/alert';
 import { Button } from '../../../shared/ui/button/button';
@@ -131,24 +130,20 @@ export class CourseDefaultsPage {
     { id: 'lecture', label: 'Interactive lecture' },
   ];
   protected readonly fonts: CourseFont[] = ['Inter', 'Plus Jakarta Sans', 'Source Serif 4'];
-  protected readonly looks: { value: SlidesLook; label: string }[] = [
-    { value: 'classic', label: 'Classic' },
-    { value: 'modern', label: 'Modern' },
-    { value: 'minimal', label: 'Minimal' },
-  ];
-  protected readonly templates: { value: LessonTemplate; label: string }[] = [
-    { value: 'classic', label: 'Classic' },
-    { value: 'cards', label: 'Cards' },
-    { value: 'story', label: 'Story' },
-  ];
+  private readonly templatesApi = inject(TemplatesApi);
+  /** The built in templates, from the same list as the Templates pages and the wizard. */
+  protected readonly looks = toSignal(
+    this.templatesApi.list('slides').pipe(catchError(() => of<Template[]>([]))),
+    { initialValue: [] as Template[] },
+  );
+  protected readonly templates = toSignal(
+    this.templatesApi.list('lesson').pipe(catchError(() => of<Template[]>([]))),
+    { initialValue: [] as Template[] },
+  );
   protected readonly levels: Option<ChangeLevel>[] = [
     { value: 'faithful', label: 'Faithful', text: 'Same content, clean look.' },
     { value: 'light', label: 'Light', text: 'Steps and two columns where they fit.' },
     { value: 'rich', label: 'Rich', text: 'Adds quizzes and more structure.' },
-  ];
-  protected readonly pageStyles: Option<PageStyle>[] = [
-    { value: 'scroll', label: 'One scrolling page', text: 'Best for phones and reading at home.' },
-    { value: 'slides', label: 'Slides', text: 'One screen at a time.' },
   ];
   /** The footer of every slide, written by SlideShift: the number on the right, the course on the left. */
   protected readonly footerOptions = computed<Option<SlidesFooter>[]>(() => [
@@ -231,10 +226,6 @@ export class CourseDefaultsPage {
 
   protected setLessonFigures(value: string): void {
     this.set('lesson_figure_mode', value as FigureMode);
-  }
-
-  protected setPageStyle(value: string): void {
-    this.set('lesson_page_style', value as PageStyle);
   }
 
   protected setStructure(value: string): void {

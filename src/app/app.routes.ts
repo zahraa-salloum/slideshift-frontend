@@ -14,15 +14,6 @@ const seo = (description: string, index = false): { seo: SeoData } => ({
 });
 const appPage = seo('Your SlideShift workspace.');
 
-/** Screens designed in Figma that come in a later build round. */
-const soon = (path: string, title: string, summary: string, icon: string) => ({
-  path,
-  title,
-  loadComponent: () =>
-    import('./features/placeholder/placeholder-page').then((m) => m.PlaceholderPage),
-  data: { ...appPage, heading: title, summary, icon },
-});
-
 export const routes: Routes = [
   // Full screen flows without the sidebar, as in the Figma design.
   {
@@ -39,6 +30,22 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/editor/editor-page').then((m) => m.EditorPage),
     data: appPage,
+  },
+  {
+    path: 'templates/slides/:id',
+    title: 'Slide template',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/templates/template-preview').then((m) => m.TemplatePreview),
+    data: { ...appPage, kind: 'slides' },
+  },
+  {
+    path: 'templates/lessons/:id',
+    title: 'Lesson template',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/templates/template-preview').then((m) => m.TemplatePreview),
+    data: { ...appPage, kind: 'lesson' },
   },
   {
     path: 'projects/:id/progress',
@@ -97,13 +104,20 @@ export const routes: Routes = [
         loadComponent: () => import('./features/search/search-page').then((m) => m.SearchPage),
         data: appPage,
       },
-      soon('templates/slides', 'Slide templates', 'Built in looks for clean slides.', 'template'),
-      soon(
-        'templates/lessons',
-        'Lesson templates',
-        'Built in templates for interactive lectures.',
-        'customize',
-      ),
+      {
+        path: 'templates/slides',
+        title: 'Slide templates',
+        loadComponent: () =>
+          import('./features/templates/templates-page').then((m) => m.TemplatesPage),
+        data: { ...appPage, kind: 'slides' },
+      },
+      {
+        path: 'templates/lessons',
+        title: 'Lesson templates',
+        loadComponent: () =>
+          import('./features/templates/templates-page').then((m) => m.TemplatesPage),
+        data: { ...appPage, kind: 'lesson' },
+      },
       {
         path: 'usage',
         title: 'Usage and plan',

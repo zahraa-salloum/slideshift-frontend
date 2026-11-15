@@ -78,7 +78,7 @@ export const GUIDES: Guide[] = [
         heading: 'What you get',
         paragraphs: [
           'One page that works on phones and laptops. SlideShift plans sections such as steps, flip cards, tabs and quizzes from your slides, and draws them in your course colours.',
-          'You choose whether the page scrolls or moves screen by screen, and whether it keeps the order of your slides or groups them freely.',
+          'Students move through it one screen at a time, with Back and Next buttons, the arrow keys or a swipe. You choose whether it keeps the order of your slides or groups them freely.',
         ],
       },
       {

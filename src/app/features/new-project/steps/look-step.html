@@ -10,27 +10,26 @@
   <div>
     @if (store.mode() === 'slides') {
       <fieldset class="group">
-        <legend>Slide look</legend>
-        <p class="hint">Every slide uses the same look.</p>
-        <div class="looks">
-          @for (look of looks; track look.value) {
-            <label class="look" [class.look--on]="store.look().slides_look === look.value">
-              <input
-                type="radio"
-                name="slides-look"
-                class="sr-only"
-                [checked]="store.look().slides_look === look.value"
-                (change)="setLook(look.value)"
-              />
-              <span
-                class="look__thumb"
-                [class]="'look__thumb look__thumb--' + look.value"
-                aria-hidden="true"
+        <legend>Slide template</legend>
+        <p class="hint">Every slide uses the same template. Preview shows all its layouts.</p>
+        <div class="stack">
+          @for (look of looks(); track look.id) {
+            <ss-choice-card
+              name="slides-look"
+              [value]="look.id"
+              [title]="look.name"
+              [description]="look.description"
+              [checked]="store.look().slides_look === look.id"
+              (picked)="setLook($event)"
+            >
+              <a
+                class="preview-link"
+                target="_blank"
+                [routerLink]="['/templates/slides', look.id]"
+                [queryParams]="previewQuery()"
+                >Preview in your colours</a
               >
-                <i></i><i class="line"></i><i class="line short"></i>
-              </span>
-              <span class="look__name">{{ look.label }}</span>
-            </label>
+            </ss-choice-card>
           }
         </div>
         <p class="later">
@@ -40,17 +39,25 @@
     } @else {
       <fieldset class="group">
         <legend>Lesson template</legend>
-        <p class="hint">How the page is laid out. Students can use every template on a phone.</p>
+        <p class="hint">How the page looks. Students can use every template on a phone.</p>
         <div class="stack">
-          @for (template of templates; track template.value) {
+          @for (template of templates(); track template.id) {
             <ss-choice-card
               name="lesson-template"
-              [value]="template.value"
-              [title]="template.label"
-              [description]="template.text"
-              [checked]="store.look().lesson_template === template.value"
+              [value]="template.id"
+              [title]="template.name"
+              [description]="template.description"
+              [checked]="store.look().lesson_template === template.id"
               (picked)="setTemplate($event)"
-            />
+            >
+              <a
+                class="preview-link"
+                target="_blank"
+                [routerLink]="['/templates/lessons', template.id]"
+                [queryParams]="previewQuery()"
+                >Preview in your colours</a
+              >
+            </ss-choice-card>
           }
         </div>
       </fieldset>
@@ -216,23 +223,16 @@
 
   <aside class="aside" aria-label="Example">
     <h2>Example {{ store.mode() === 'slides' ? 'slide' : 'screen' }}</h2>
-    <div
-      class="preview lecturer-content"
-      [style.--p-main]="colors()[0]"
-      [style.--p-second]="colors()[1]"
-      [style.--p-text]="colors()[2]"
-      [style.--p-bg]="colors()[3]"
-      [style.font-family]="store.look().font + ', sans-serif'"
-      [class]="'preview lecturer-content preview--' + store.look().slides_look"
-    >
-      <p class="preview__title">A four step process</p>
-      <ol class="preview__steps">
-        <li>Read the problem</li>
-        <li>Plan the steps</li>
-        <li>Carry out the plan</li>
-        <li>Check the result</li>
-      </ol>
-    </div>
+    @if (example(); as page) {
+      <ss-example-frame
+        class="example"
+        [html]="page.html"
+        [label]="'Example ' + (store.mode() === 'slides' ? 'slide' : 'screen')"
+        [height]="store.mode() === 'slides' ? 720 : 900"
+      />
+    } @else {
+      <div class="example example--loading" aria-hidden="true"></div>
+    }
     <p class="note">
       Example content. Your own
       {{ store.mode() === 'slides' ? 'slides appear' : 'lecture appears' }} after you start.

@@ -38,7 +38,7 @@ export const RECOMMENDED_SLIDES_AI: SlidesAiSettings = {
 
 export const RECOMMENDED_LESSON_AI: LessonAiSettings = {
   structure: 'free',
-  page_style: 'scroll',
+  page_style: 'slides',
   components: [
     'text',
     'key_points',
@@ -155,7 +155,7 @@ export class WizardStore {
     this.lessonAi.update((ai) => ({
       ...ai,
       structure: d.keep_slide_structure ? 'keep' : 'free',
-      page_style: d.lesson_page_style,
+      page_style: 'slides',
       figure_mode: d.lesson_figure_mode ?? d.figure_mode,
       pictures: d.lesson_pictures ?? DEFAULT_PICTURES,
       components: withQuiz(ai.components, d.include_quiz),
@@ -174,7 +174,7 @@ export class WizardStore {
     this.selected.set(new Set(setup.slides));
     this.look.set({ ...this.look(), ...setup.look });
     this.slidesAi.set({ ...this.slidesAi(), ...setup.slides_ai });
-    this.lessonAi.set({ ...this.lessonAi(), ...setup.lesson_ai });
+    this.lessonAi.set({ ...this.lessonAi(), ...setup.lesson_ai, page_style: 'slides' });
     this.saveAsDefault.set(false);
     this.save();
   }
@@ -283,7 +283,9 @@ export class WizardStore {
     if (Array.isArray(saved.selected)) this.selected.set(new Set(saved.selected));
     if (saved.look) this.look.set({ ...this.look(), ...saved.look });
     if (saved.slidesAi) this.slidesAi.set({ ...this.slidesAi(), ...saved.slidesAi });
-    if (saved.lessonAi) this.lessonAi.set({ ...this.lessonAi(), ...saved.lessonAi });
+    // A lecture is always slides now: a draft saved as a scrolling page becomes slides too.
+    if (saved.lessonAi)
+      this.lessonAi.set({ ...this.lessonAi(), ...saved.lessonAi, page_style: 'slides' });
     this.saveAsDefault.set(saved.saveAsDefault === true);
     this.againOf.set(typeof saved.againOf === 'string' ? saved.againOf : null);
   }

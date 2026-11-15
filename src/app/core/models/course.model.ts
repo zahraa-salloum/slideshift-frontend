@@ -1,5 +1,7 @@
-export type SlidesLook = 'classic' | 'modern' | 'minimal';
-export type LessonTemplate = 'classic' | 'cards' | 'story';
+/** A slide template id from the Templates list (GET /templates?kind=slides), such as "classic". */
+export type SlidesLook = string;
+/** A lesson template id from the Templates list (GET /templates?kind=lesson), such as "classic". */
+export type LessonTemplate = string;
 export type PageStyle = 'scroll' | 'slides';
 export type FigureMode = 'keep' | 'rebuild';
 export type ChangeLevel = 'faithful' | 'light' | 'rich';
@@ -32,6 +34,7 @@ export interface CourseDefaults {
   /** Missing on courses saved before it existed: the slide number alone. */
   slides_footer?: SlidesFooter;
   lesson_template: LessonTemplate;
+  /** Not used any more: an interactive lecture is always slides. Kept as saved. */
   lesson_page_style: PageStyle;
   keep_slide_structure: boolean;
   include_quiz: boolean;

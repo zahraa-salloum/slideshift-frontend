@@ -3,13 +3,13 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, debounceTime, of, switchMap } from 'rxjs';
 
+import { TemplatesApi } from '../../../core/data/templates.api';
 import { WizardApi } from '../../../core/data/wizard.api';
+import { templateName } from '../../../core/models/template.model';
 import { WorkspaceStore } from '../../../core/data/workspace.store';
 import { formatMoney } from '../../../shared/utils/format';
 import { WizardStore } from '../wizard.store';
 
-const LOOK = { classic: 'Classic look', modern: 'Modern look', minimal: 'Minimal look' };
-const TEMPLATE = { classic: 'Classic template', cards: 'Cards template', story: 'Story template' };
 const SOURCE = {
   slides: 'colours from your slides',
   course: 'course colours',
@@ -30,6 +30,13 @@ export class ReviewStep {
   protected readonly store = inject(WizardStore);
   private readonly api = inject(WizardApi);
   private readonly workspace = inject(WorkspaceStore);
+  private readonly templatesApi = inject(TemplatesApi);
+  private readonly slideTemplates = toSignal(this.templatesApi.list('slides'), {
+    initialValue: [],
+  });
+  private readonly lessonTemplates = toSignal(this.templatesApi.list('lesson'), {
+    initialValue: [],
+  });
 
   protected readonly course = computed(
     () => this.workspace.courses()?.find((c) => c.id === this.store.courseId()) ?? null,
@@ -41,17 +48,19 @@ export class ReviewStep {
   );
 
   protected readonly pictures = computed(
-    () =>
-      (this.store.mode() === 'slides' ? this.store.slidesAi() : this.store.lessonAi()).pictures,
+    () => (this.store.mode() === 'slides' ? this.store.slidesAi() : this.store.lessonAi()).pictures,
   );
 
   protected readonly rows = computed(() => {
     const look = this.store.look();
     const lookText =
-      (this.store.mode() === 'slides' ? LOOK[look.slides_look] : TEMPLATE[look.lesson_template]) +
+      (this.store.mode() === 'slides'
+        ? `${templateName(look.slides_look, this.slideTemplates())} template`
+        : `${templateName(look.lesson_template, this.lessonTemplates())} template`) +
       ` · ${SOURCE[look.color_source]} · ${look.font}`;
     const p = this.pictures();
-    const kinds = p.kinds.length === 2 ? 'photos and drawings' : p.kinds[0] === 'photo' ? 'photos' : 'drawings';
+    const kinds =
+      p.kinds.length === 2 ? 'photos and drawings' : p.kinds[0] === 'photo' ? 'photos' : 'drawings';
     const figures =
       (this.figureMode() === 'keep' ? 'figures kept as pictures' : 'figures rebuilt as diagrams') +
       (p.mode === 'replace'
@@ -65,7 +74,6 @@ export class ReviewStep {
     } else {
       const l = this.store.lessonAi();
       ai =
-        `${l.page_style === 'slides' ? 'Slides' : 'Scrolling page'} · ` +
         `${l.structure === 'free' ? 'AI may regroup slides' : 'original slides kept'} · ` +
         `${l.components.length} of 13 components · ${figures}`;
     }

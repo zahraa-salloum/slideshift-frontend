@@ -1,0 +1,72 @@
+<header class="page-header">
+  <div>
+    <h1 class="text-h1">{{ text.title }}</h1>
+    <p>{{ text.summary }}</p>
+  </div>
+</header>
+
+@if (failed()) {
+  <ss-alert tone="error">The templates could not be loaded. Reload the page to try again.</ss-alert>
+} @else if (cards(); as cards) {
+  <ul class="grid" role="list">
+    @for (card of cards; track card.template.id) {
+      <li class="card">
+        <div class="thumbs" aria-hidden="true">
+          @if (card.main) {
+            @if (kind === 'slides') {
+              <ss-example-frame class="thumb" [html]="card.main.html" />
+              @if (card.side) {
+                <ss-example-frame class="thumb thumb--side" [html]="card.side.html" />
+              }
+            } @else {
+              <ss-example-frame class="thumb" [html]="card.main.html" [height]="800" />
+              <ss-example-frame
+                class="thumb thumb--phone"
+                [html]="card.main.html"
+                [width]="390"
+                [height]="760"
+              />
+            }
+          }
+        </div>
+        <div class="body">
+          <h2 class="name">{{ card.template.name }}</h2>
+          <p class="description">{{ card.template.description }}</p>
+          <p class="used">{{ defaultLine(card.template.default_in) }}</p>
+          <a
+            ssButton
+            size="sm"
+            [routerLink]="[
+              '/templates',
+              kind === 'slides' ? 'slides' : 'lessons',
+              card.template.id,
+            ]"
+          >
+            <ss-icon name="eye" [size]="16" /> Preview
+          </a>
+        </div>
+      </li>
+    }
+  </ul>
+
+  @if (kind === 'slides') {
+    <div class="later">
+      <div>
+        <h2>Your PowerPoint templates</h2>
+        <p>Upload your university's .pptx template, so slides come out in your own design.</p>
+      </div>
+      <span class="later__tag">Coming later</span>
+    </div>
+  } @else {
+    <ss-alert tone="info" class="note">
+      Templates are built in, so every lecture passes the same checks: only your colours, no added
+      text, and a layout that fits phones, tablets and laptops.
+    </ss-alert>
+  }
+} @else {
+  <ul class="grid" role="list" aria-busy="true">
+    @for (i of [1, 2, 3]; track i) {
+      <li class="card card--loading"><div class="thumbs"></div></li>
+    }
+  </ul>
+}

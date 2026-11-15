@@ -7,18 +7,17 @@ import {
   signal,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 
+import { TemplatesApi } from '../../../core/data/templates.api';
 import { WizardApi } from '../../../core/data/wizard.api';
 import { WorkspaceStore } from '../../../core/data/workspace.store';
-import {
-  CourseFont,
-  LessonTemplate,
-  SlidesFooter,
-  SlidesLook,
-} from '../../../core/models/course.model';
+import { CourseFont, SlidesFooter } from '../../../core/models/course.model';
+import { Template } from '../../../core/models/template.model';
 import { ColorCheck, ColorSource } from '../../../core/models/wizard.model';
 import { ChoiceCard } from '../../../shared/ui/choice-card/choice-card';
+import { ExampleFrame } from '../../../shared/ui/example-frame/example-frame';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { WizardStore } from '../wizard.store';
 
@@ -29,7 +28,7 @@ const ROLE_NAMES = ['Main', 'Second', 'Text', 'Background'];
 @Component({
   selector: 'ss-look-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChoiceCard, Icon],
+  imports: [RouterLink, ChoiceCard, ExampleFrame, Icon],
   templateUrl: './look-step.html',
   styleUrls: ['./step.css', './look-step.css'],
 })
@@ -44,16 +43,51 @@ export class LookStep {
   });
   protected readonly custom = signal<string[]>([...this.store.look().colors]);
 
-  protected readonly looks: { value: SlidesLook; label: string }[] = [
-    { value: 'classic', label: 'Classic' },
-    { value: 'modern', label: 'Modern' },
-    { value: 'minimal', label: 'Minimal' },
-  ];
-  protected readonly templates: { value: LessonTemplate; label: string; text: string }[] = [
-    { value: 'classic', label: 'Classic', text: 'Sections one after the other, calm and clear.' },
-    { value: 'cards', label: 'Cards', text: 'Each part in its own card, good for revision.' },
-    { value: 'story', label: 'Story', text: 'Big headings and steps, good for a walkthrough.' },
-  ];
+  private readonly templatesApi = inject(TemplatesApi);
+  /** The built in templates, from the same list as the Templates pages. */
+  protected readonly looks = toSignal(
+    this.templatesApi.list('slides').pipe(catchError(() => of<Template[]>([]))),
+    { initialValue: [] as Template[] },
+  );
+  protected readonly templates = toSignal(
+    this.templatesApi.list('lesson').pipe(catchError(() => of<Template[]>([]))),
+    { initialValue: [] as Template[] },
+  );
+  /**
+   * The example beside the choices: a real page from the pipeline in the chosen template and
+   * colours (a steps slide, or the example lecture), made again when either changes.
+   */
+  protected readonly example = toSignal(
+    toObservable(
+      computed(() => {
+        const look = this.store.look();
+        const slides = this.store.mode() === 'slides';
+        const id = slides ? look.slides_look : look.lesson_template;
+        return `${slides ? 'slides' : 'lesson'}|${id}|${look.colors.join(',')}`;
+      }),
+    ).pipe(
+      distinctUntilChanged(),
+      debounceTime(300),
+      switchMap((key) => {
+        const [kind, id, joined] = key.split('|');
+        const colors = joined.split(',');
+        const valid = colors.length === 4 && colors.every((c) => HEX.test(c));
+        return this.templatesApi
+          .example(kind === 'slides' ? 'slides' : 'lesson', id, valid ? colors : null)
+          .pipe(
+            map((ex) =>
+              kind === 'slides' ? ex.pages.find((p) => p.key === 'steps') : ex.pages[0],
+            ),
+            catchError(() => of(undefined)),
+          );
+      }),
+    ),
+  );
+
+  /** Preview link: the template's examples in the colours chosen here, in a new tab. */
+  protected previewQuery(): Record<string, string> {
+    return { colors: this.store.look().colors.join(',') };
+  }
   protected readonly fonts: CourseFont[] = ['Inter', 'Plus Jakarta Sans', 'Source Serif 4'];
 
   protected readonly course = computed(
@@ -88,11 +122,11 @@ export class LookStep {
   }
 
   protected setLook(value: string): void {
-    this.store.look.update((look) => ({ ...look, slides_look: value as SlidesLook }));
+    this.store.look.update((look) => ({ ...look, slides_look: value }));
   }
 
   protected setTemplate(value: string): void {
-    this.store.look.update((look) => ({ ...look, lesson_template: value as LessonTemplate }));
+    this.store.look.update((look) => ({ ...look, lesson_template: value }));
   }
 
   /** The footer every slide gets, as in Course defaults. Written by SlideShift, never the AI. */

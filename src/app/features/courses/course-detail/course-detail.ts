@@ -8,17 +8,20 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Dialog } from '@angular/cdk/dialog';
 import { Router, RouterLink } from '@angular/router';
 import { filter, forkJoin, switchMap } from 'rxjs';
 
 import { CoursesApi } from '../../../core/data/courses.api';
+import { TemplatesApi } from '../../../core/data/templates.api';
 import { ProjectsApi } from '../../../core/data/projects.api';
 import { WorkspaceStore } from '../../../core/data/workspace.store';
 import { toApiError } from '../../../core/http/api-error';
 import { Course } from '../../../core/models/course.model';
 import { Project } from '../../../core/models/project.model';
+import { templateName } from '../../../core/models/template.model';
 import { plural } from '../../../shared/utils/format';
 import { Alert } from '../../../shared/ui/alert/alert';
 import { Button } from '../../../shared/ui/button/button';
@@ -29,8 +32,6 @@ import { IconButton } from '../../../shared/ui/icon-button/icon-button';
 import { ProjectCard } from '../../../shared/ui/project-card/project-card';
 import { ProjectActions } from '../../projects/project-actions.service';
 
-const LOOK = { classic: 'Classic look', modern: 'Modern look', minimal: 'Minimal look' };
-const TEMPLATE = { classic: 'Classic template', cards: 'Cards template', story: 'Story template' };
 const CHANGE = { faithful: 'Faithful', light: 'Light changes', rich: 'Rich changes' };
 
 /** Figma "Course · CMPS 200": the course defaults and its projects. */
@@ -64,19 +65,25 @@ export class CourseDetail {
     const c = this.course();
     return c ? `${c.name} · ${c.term} · ${plural(c.project_count, 'project')}` : '';
   });
+  private readonly templatesApi = inject(TemplatesApi);
+  private readonly slideTemplates = toSignal(this.templatesApi.list('slides'), {
+    initialValue: [],
+  });
+  private readonly lessonTemplates = toSignal(this.templatesApi.list('lesson'), {
+    initialValue: [],
+  });
   protected readonly defaults = computed(() => {
     const d = this.course()?.defaults;
     if (!d) return null;
     return {
-      slides: LOOK[d.slides_look],
+      slides: `${templateName(d.slides_look, this.slideTemplates())} template`,
       slidesNote: `${CHANGE[d.slides_change_level]} · figures ${
         d.figure_mode === 'keep' ? 'as pictures' : 'redrawn'
       }${d.slides_pictures?.mode === 'replace' ? ' · AI pictures' : ''}${
         d.slides_footer === 'course' ? ' · course in the footer' : ''
       }`,
-      lesson: TEMPLATE[d.lesson_template],
+      lesson: `${templateName(d.lesson_template, this.lessonTemplates())} template`,
       lessonNote: [
-        d.lesson_page_style === 'scroll' ? 'Scrolling page' : 'Slides',
         d.keep_slide_structure ? 'keep slides' : 'regroup slides',
         d.include_quiz ? 'quiz' : 'no quiz',
         (d.lesson_figure_mode ?? d.figure_mode) === 'keep'

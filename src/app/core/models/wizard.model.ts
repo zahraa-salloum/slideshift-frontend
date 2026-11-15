@@ -80,6 +80,7 @@ export interface SlidesAiSettings {
 
 export interface LessonAiSettings {
   structure: 'free' | 'keep';
+  /** Always 'slides': an interactive lecture is shown one screen at a time. */
   page_style: PageStyle;
   components: LessonComponent[];
   ai_explanations: boolean;

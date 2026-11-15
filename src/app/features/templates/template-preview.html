@@ -1,0 +1,83 @@
+<header class="top">
+  <a routerLink="/" class="top__logo" aria-label="SlideShift home"
+    ><ss-logo [decorative]="true"
+  /></a>
+  <p class="top__title">
+    {{ example()?.template?.name ?? '' }} · {{ kind === 'slides' ? 'slide' : 'lesson' }} template
+  </p>
+  <a class="top__close" [routerLink]="back">Close preview</a>
+</header>
+
+<main class="body" id="main-content" tabindex="-1" [attr.aria-busy]="loading()">
+  <div class="head">
+    <div>
+      <h1 class="head__title">
+        @if (kind === 'slides') {
+          All {{ example()?.pages?.length ?? 8 }} layouts in the
+          {{ example()?.template?.name }} look
+        } @else {
+          All 13 components in the {{ example()?.template?.name }} template
+        }
+      </h1>
+      <p class="head__hint">
+        Example content.
+        {{
+          kind === 'slides'
+            ? 'The AI picks one layout for each of your slides.'
+            : 'The AI picks a component for each part of your lecture. Click through it as a student would.'
+        }}
+      </p>
+    </div>
+    <div class="controls">
+      @if (kind === 'lesson') {
+        <div class="seg" role="radiogroup" aria-label="Screen width">
+          @for (w of widths; track w) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="width() === w"
+              (click)="width.set(w)"
+            >
+              {{ w === 'phone' ? 'Phone' : w === 'tablet' ? 'Tablet' : 'Desktop' }}
+            </button>
+          }
+        </div>
+      }
+      <ss-dropdown
+        label="Colours"
+        size="sm"
+        [options]="colourOptions()"
+        [value]="colourChoice()"
+        (valueChange)="colourChoice.set($event)"
+      />
+    </div>
+  </div>
+
+  @if (failed()) {
+    <ss-alert tone="error"
+      >This template could not be shown. Close the preview and try again.</ss-alert
+    >
+  } @else if (example(); as ex) {
+    @if (kind === 'slides') {
+      <ul class="slides" role="list">
+        @for (page of ex.pages; track page.key) {
+          <li>
+            <ss-example-frame class="slide" [html]="page.html" [label]="page.label + ' layout'" />
+            <p class="slide__label">{{ page.label }}</p>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="device" [style.max-width]="deviceWidth()">
+        <ss-example-frame
+          class="lesson"
+          [src]="lessonUrl()"
+          label="Example lecture"
+          [width]="widthPx[width()]"
+          [height]="heightPx[width()]"
+          [interactive]="true"
+        />
+      </div>
+    }
+  }
+</main>
