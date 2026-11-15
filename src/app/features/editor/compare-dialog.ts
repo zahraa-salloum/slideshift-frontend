@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 
 import { Button } from '../../shared/ui/button/button';
@@ -33,12 +33,13 @@ export interface CompareDialogData {
             Original · {{ data.slides.length === 1 ? 'slide' : 'slides' }}
             {{ slideList() }}
           </h3>
-          @for (slide of data.slides; track slide.number) {
+          @for (slide of data.slides; track slide.number; let first = $first) {
             <img
               [src]="slide.url"
               [alt]="'Original slide ' + slide.number"
               width="1280"
               height="720"
+              (load)="first && measure($event)"
             />
           }
         } @else {
@@ -55,8 +56,8 @@ export interface CompareDialogData {
           <ss-page-frame
             [src]="data.screenUrl"
             [label]="'Screen ' + data.number"
-            [width]="820"
-            [height]="760"
+            [width]="screenWidth"
+            [height]="height()"
           />
         </div>
       </section>
@@ -116,10 +117,12 @@ export interface CompareDialogData {
       border-radius: var(--radius-md);
       color: var(--color-text-secondary);
     }
+    /* The screen is drawn in the shape of the first slide, with the same border, so the two are
+       one size side by side, whether the deck is 4:3 or 16:9. */
     .screen {
-      padding: 2px;
-      border: 2px solid var(--color-brand-primary);
+      border: 1px solid var(--color-brand-primary);
       border-radius: var(--radius-md);
+      overflow: hidden;
     }
     .note {
       padding: var(--space-4) var(--space-6);
@@ -136,6 +139,18 @@ export interface CompareDialogData {
 export class CompareDialog {
   protected readonly data = inject<CompareDialogData>(DIALOG_DATA);
   protected readonly ref = inject(DialogRef);
+
+  /** The width the screen is drawn at before it is scaled down, large enough to read. */
+  protected readonly screenWidth = 960;
+  /** Its height, in the shape of the first slide once that picture loads. */
+  protected readonly height = signal(540);
+
+  protected measure(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (img.naturalWidth && img.naturalHeight) {
+      this.height.set(Math.round((this.screenWidth * img.naturalHeight) / img.naturalWidth));
+    }
+  }
 
   protected slideList(): string {
     const numbers = this.data.slides.map((s) => s.number);
