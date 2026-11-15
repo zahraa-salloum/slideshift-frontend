@@ -44,6 +44,13 @@ import { TopBar } from './top-bar/top-bar';
       flex-direction: column;
       min-width: 0;
     }
+    /* The top bar stays at the top while the page scrolls. It is sticky here, on its own
+       element, since a sticky element only sticks inside its parent. */
+    .shell__body > ss-top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
     .shell__main {
       flex: 1;
       padding: var(--content-padding);
