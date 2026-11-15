@@ -26,12 +26,7 @@ export interface PreviewDialogData {
           @if (!data.lesson) {
             <p class="label">{{ page.label }}</p>
           }
-          <ss-page-frame
-            [src]="page.url"
-            [label]="page.label"
-            [width]="1280"
-            [height]="data.lesson ? 900 : 720"
-          />
+          <ss-page-frame [src]="page.url" [label]="page.label" [width]="1280" [height]="720" />
         </section>
       }
     </div>
@@ -62,8 +57,15 @@ export interface PreviewDialogData {
       max-width: 1000px;
       margin: 0 auto var(--space-8);
     }
+    /* The lecture is shown at a common laptop window size, 1280 by 720, scaled down in that
+       shape until all of it fits under the bar, so the Previous and Next buttons show without
+       scrolling the dialog. */
     .page--lesson {
-      max-width: 1280px;
+      max-width: min(
+        1280px,
+        calc((100dvh - var(--topbar-height) - 2 * var(--space-8)) * 1280 / 720)
+      );
+      margin-bottom: 0;
     }
     .label {
       margin-bottom: var(--space-2);
