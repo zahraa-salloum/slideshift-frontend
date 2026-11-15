@@ -93,6 +93,21 @@
         <span class="menu__warn-action">Review first</span>
       </button>
     }
+    @if (waitingPictures(); as n) {
+      <button
+        type="button"
+        class="menu__item menu__item--compact menu__warn"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="reviewPictures()"
+      >
+        <ss-icon name="alert" [size]="16" />
+        <span
+          >{{ n }} AI {{ n === 1 ? 'picture waits' : 'pictures wait' }} for approval. The download
+          uses the {{ n === 1 ? 'original' : 'originals' }}.</span
+        >
+        <span class="menu__warn-action">Review</span>
+      </button>
+    }
   </div>
 </ng-template>
 
@@ -220,7 +235,22 @@
             }
           </div>
         }
-        @if (lesson()) {
+        @if (editing()) {
+          <span class="editing-chip"><ss-icon name="pencil" [size]="16" /> Editing text</span>
+          <button type="button" class="link" [disabled]="!!busy()" (click)="stopEditing()">
+            Cancel
+          </button>
+          <button
+            ssButton
+            variant="primary"
+            size="sm"
+            type="button"
+            [disabled]="!!busy()"
+            (click)="saveText()"
+          >
+            {{ fit() && !fit()!.fits ? 'Save anyway' : 'Save and check' }}
+          </button>
+        } @else if (lesson()) {
           <button ssButton size="sm" type="button" [disabled]="!current()" (click)="compare()">
             <ss-icon name="eye" [size]="16" /> Compare with original
           </button>
@@ -234,9 +264,21 @@
             (click)="focus.set(!focused())"
           ></button>
         }
+        @if (!editing()) {
+          <button
+            ssButton
+            size="sm"
+            type="button"
+            [disabled]="!current()?.texts?.length || !!busy() || !!state()?.patch"
+            (click)="startEditing()"
+          >
+            <ss-icon name="pencil" [size]="16" /> Edit text
+          </button>
+        }
         <button
           ssIconButton
           icon="trash"
+          [hidden]="editing()"
           [label]="'Delete this ' + noun()"
           [disabled]="!current() || !!busy() || items().length < 2"
           (click)="remove()"
@@ -275,7 +317,8 @@
               </section>
               <section class="pane">
                 <h3 class="pane__label pane__label--brand">
-                  Template slide · {{ kindLabel(item.kind) }} layout · 1280 × 720
+                  Template slide ·
+                  {{ editing() ? 'editing text' : kindLabel(item.kind) + ' layout · 1280 × 720' }}
                 </h3>
                 <div class="result">
                   <ss-page-frame
@@ -288,7 +331,9 @@
           } @else {
             <section class="pane pane--wide">
               <div class="pane__row">
-                <h3 class="pane__label pane__label--brand">Live preview</h3>
+                <h3 class="pane__label pane__label--brand">
+                  Live preview{{ editing() ? ' · editing text' : '' }}
+                </h3>
                 <span class="pane__note">Interactive · sandboxed · {{ device() }} width</span>
               </div>
               <div class="result result--lesson" [style.max-width.px]="deviceWidth[device()] + 2">
@@ -333,6 +378,16 @@
     }
   </main>
 
+  @if (editing() && current(); as item) {
+    <ss-edit-text
+      [fields]="item.texts ?? []"
+      [draft]="draft()"
+      [fit]="fit()"
+      [noun]="noun()"
+      [where]="editWhere()"
+      (edited)="textEdited($event)"
+    />
+  } @else {
   <ss-editor-inspector
     [item]="current()"
     [checks]="checks()"
@@ -346,5 +401,8 @@
     (chooseFigure)="chooseFigure($event)"
     (openFigure)="openFigureId.set($event)"
     (checkFigure)="checkFigure($event)"
+    (againFigure)="pictureAgain($event)"
+    (approveFigures)="approveFigures($event)"
   />
+  }
 </div>

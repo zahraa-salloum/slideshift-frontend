@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
 import { FIGURE_KIND_LABEL, Figure, FigureStatus } from '../../core/models/editor.model';
 import { Button } from '../../shared/ui/button/button';
@@ -33,6 +33,11 @@ const STATUS: Record<FigureStatus, { label: string; tone: 'ok' | 'warn' | 'plain
       tone: 'plain',
       text: 'You chose this picture from the image model. The slide says it is AI generated.',
     },
+    waiting: {
+      label: 'Waiting',
+      tone: 'warn',
+      text: 'Made by AI in your look. Check that it shows the same thing as the original before you approve it.',
+    },
   };
 
 /** The Figures tab: each figure of the slide or screen, its versions, and what can be done. */
@@ -41,12 +46,31 @@ const STATUS: Record<FigureStatus, { label: string; tone: 'ok' | 'warn' | 'plain
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Button, Icon],
   template: `
-    <p class="intro">
-      {{ figures().length }} {{ figures().length === 1 ? 'figure' : 'figures' }} on this
-      {{ noun() }}. Nothing changes on the page until you choose a version.
-    </p>
+    @if (waiting().length; as n) {
+      <p class="intro">
+        {{ n }} AI {{ n === 1 ? 'picture' : 'pictures' }} on this {{ noun() }}. Until you approve
+        {{ n === 1 ? 'it' : 'one' }}, the {{ noun() }} uses the original.
+      </p>
+      @if (n > 1) {
+        <button
+          ssButton
+          size="sm"
+          type="button"
+          class="approve-all"
+          [disabled]="busy()"
+          (click)="approveAll.emit(waitingChoices())"
+        >
+          {{ n === 2 ? 'Approve both' : 'Approve all ' + n }}
+        </button>
+      }
+    } @else {
+      <p class="intro">
+        {{ figures().length }} {{ figures().length === 1 ? 'figure' : 'figures' }} on this
+        {{ noun() }}. Nothing changes on the page until you choose a version.
+      </p>
+    }
     @for (figure of figures(); track figure.id; let i = $index) {
-      <article class="card">
+      <article class="card" [class.card--waiting]="figure.status === 'waiting'">
         <header class="head">
           <span class="icon" aria-hidden="true"><ss-icon [name]="icon(figure)" [size]="20" /></span>
           <div class="name">
@@ -86,7 +110,30 @@ const STATUS: Record<FigureStatus, { label: string; tone: 'ok' | 'warn' | 'plain
           }
         </div>
         <div class="actions">
-          @if (figure.status === 'unverified' && diagramOnPage(figure)) {
+          @if (figure.status === 'waiting') {
+            <button
+              ssButton
+              variant="primary"
+              size="sm"
+              type="button"
+              [disabled]="busy()"
+              [title]="'Show the AI picture of figure ' + (i + 1) + ' on the ' + noun()"
+              (click)="choose.emit({ figure: figure.id, key: latestAi(figure) })"
+            >
+              Approve
+            </button>
+            <button
+              type="button"
+              class="link"
+              [disabled]="busy()"
+              (click)="choose.emit({ figure: figure.id, key: 'original' })"
+            >
+              Keep original
+            </button>
+            <button type="button" class="link" [disabled]="busy()" (click)="again.emit(figure.id)">
+              Try again
+            </button>
+          } @else if (figure.status === 'unverified' && diagramOnPage(figure)) {
             <button
               ssButton
               variant="primary"
@@ -99,7 +146,9 @@ const STATUS: Record<FigureStatus, { label: string; tone: 'ok' | 'warn' | 'plain
               <ss-icon name="check-circle" [size]="16" /> Looks right
             </button>
           }
-          @if (figure.chart) {
+          @if (figure.status === 'waiting') {
+            <!-- Approve, Keep original and Try again above. -->
+          } @else if (figure.chart) {
             <button
               ssButton
               size="sm"
@@ -138,6 +187,17 @@ const STATUS: Record<FigureStatus, { label: string; tone: 'ok' | 'warn' | 'plain
       padding: var(--space-3);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-lg);
+    }
+    .card--waiting {
+      border: 2px solid var(--color-brand-primary);
+      padding: calc(var(--space-3) - 1px);
+    }
+    .approve-all {
+      margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+    }
+    .link:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
     .head {
       display: flex;
@@ -256,6 +316,22 @@ export class FigureCards {
   readonly open = output<string>();
   /** The lecturer compared an unverified diagram with the original and it is right. */
   readonly check = output<string>();
+  /** Ask the image model for another picture of a waiting figure. */
+  readonly again = output<string>();
+  /** Put the newest AI picture of every waiting figure on the page. */
+  readonly approveAll = output<{ figure: string; key: string }[]>();
+
+  protected readonly waiting = computed(() =>
+    this.figures().filter((f) => f.status === 'waiting'),
+  );
+  protected readonly waitingChoices = computed(() =>
+    this.waiting().map((f) => ({ figure: f.id, key: this.latestAi(f) })),
+  );
+
+  protected latestAi(figure: Figure): string {
+    const made = figure.versions.filter((v) => v.key.startsWith('image:'));
+    return made[made.length - 1]?.key ?? 'original';
+  }
 
   protected diagramOnPage(figure: Figure): boolean {
     return figure.versions.some((v) => v.key === 'diagram' && v.on_page);

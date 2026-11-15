@@ -47,17 +47,33 @@
         } @else {
           <li>Figures stay as pictures, so no extra calls</li>
         }
+        @if (e.picture_calls) {
+          <li>
+            Up to {{ e.picture_calls }} photos and drawings made again by AI:
+            {{ e.picture_calls }} image {{ e.picture_calls === 1 ? 'call' : 'calls' }}
+          </li>
+        }
         <li>Speaker notes are never sent</li>
       </ul>
       <div class="cost">
         <p class="cost__label">Expected cost</p>
         <p class="cost__value">{{ cost() }}</p>
-        <p class="cost__note">Based on the model's prices and the token use of our test runs.</p>
+        <p class="cost__note">
+          Based on the model's prices and the token use of our test runs.
+          @if (e.picture_calls) {
+            AI pictures add up to {{ money(e.picture_usd) }}.
+          }
+        </p>
       </div>
     } @else {
       <p class="note">Working out the cost…</p>
     }
-    <p class="note">Time: usually a few minutes. Long decks and rebuilt figures take longer.</p>
+    <p class="note">
+      Time: usually a few minutes. Long decks and rebuilt figures take longer.
+      @if (pictures().mode === 'replace') {
+        AI pictures add about 10 seconds each.
+      }
+    </p>
     <p class="note">
       Your slides are sent to the AI model. You can leave the next page while it works.
     </p>

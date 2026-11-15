@@ -1,5 +1,11 @@
 import { ProjectMode } from './project.model';
-import { CourseFont, LessonTemplate, PageStyle, SlidesLook } from './course.model';
+import {
+  CourseFont,
+  LessonTemplate,
+  PageStyle,
+  PictureSettings,
+  SlidesLook,
+} from './course.model';
 import { Project } from './project.model';
 
 export type ChangeLevel = 'faithful' | 'light' | 'rich';
@@ -67,6 +73,7 @@ export interface SlidesAiSettings {
   change_level: ChangeLevel;
   layouts: SlideLayout[];
   figure_mode: FigureMode;
+  pictures: PictureSettings;
 }
 
 export interface LessonAiSettings {
@@ -78,6 +85,7 @@ export interface LessonAiSettings {
   diagram_kinds: DiagramKind[];
   unverified: 'keep_original' | 'show_with_warning';
   show_original_button: boolean;
+  pictures: PictureSettings;
 }
 
 export interface ProjectCreate {
@@ -104,6 +112,9 @@ export interface Estimate {
   extra_figure_calls: number;
   low_usd: string;
   high_usd: string;
+  /** AI pictures: at most one image call per figure, and what they cost. */
+  picture_calls: number;
+  picture_usd: string;
 }
 
 export type RunStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
@@ -125,4 +136,6 @@ export interface Run {
   created_at: string;
   started_at: string | null;
   finished_at: string | null;
+  /** AI pictures are made at the end of this run. */
+  ai_pictures?: boolean;
 }

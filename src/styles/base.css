@@ -425,3 +425,15 @@ input:-webkit-autofill:focus {
 input:autofill {
   filter: none;
 }
+
+/* "Editing text" in the editor bar while the lecturer changes the words of a slide. */
+.editing-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-3);
+  border-radius: 999px;
+  background: var(--color-info-tint);
+  color: var(--color-brand-primary);
+  font: 600 12px/1.6 var(--font-sans);
+}

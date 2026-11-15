@@ -64,12 +64,13 @@ export class CourseDetail {
       slides: LOOK[d.slides_look],
       slidesNote: `${CHANGE[d.slides_change_level]} · figures ${
         d.figure_mode === 'keep' ? 'as pictures' : 'redrawn'
-      }`,
+      }${d.slides_pictures?.mode === 'replace' ? ' · AI pictures' : ''}`,
       lesson: TEMPLATE[d.lesson_template],
       lessonNote: [
         d.lesson_page_style === 'scroll' ? 'Scrolling page' : 'Slides',
         d.keep_slide_structure ? 'keep slides' : 'regroup slides',
         d.include_quiz ? 'quiz' : 'no quiz',
+        ...(d.lesson_pictures?.mode === 'replace' ? ['AI pictures'] : []),
       ].join(' · '),
       font: d.font,
     };

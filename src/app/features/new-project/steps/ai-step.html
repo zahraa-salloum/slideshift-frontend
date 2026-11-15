@@ -69,6 +69,12 @@
           />
         </div>
       </fieldset>
+
+      <ss-picture-options
+        [value]="store.slidesAi().pictures"
+        [note]="pictureNote()"
+        (changed)="setSlidesPictures($event)"
+      />
     } @else {
       <fieldset class="group">
         <legend>Slide structure</legend>
@@ -210,6 +216,12 @@
           </div>
         }
       </fieldset>
+
+      <ss-picture-options
+        [value]="store.lessonAi().pictures"
+        [note]="pictureNote()"
+        (changed)="setLessonPictures($event)"
+      />
     }
   </div>
 
@@ -224,6 +236,12 @@
           Code builds every slide in your look and colours, then checks it: colours, lost or added
           text, footers and layout.
         </li>
+        @if (replacing()) {
+          <li>
+            The image model makes a new picture for about {{ store.figureCount() }} photos and
+            drawings, in your look.
+          </li>
+        }
         <li>You review each slide in the editor and download it as PDF or PowerPoint.</li>
       </ol>
     } @else {
@@ -236,6 +254,12 @@
           Code builds the page from your template, then checks it at phone, tablet and desktop
           width.
         </li>
+        @if (replacing()) {
+          <li>
+            The image model makes a new picture for about {{ store.figureCount() }} photos and
+            drawings, in your look.
+          </li>
+        }
         <li>
           You review each screen in the editor, approve any AI written text, and download the HTML.
         </li>

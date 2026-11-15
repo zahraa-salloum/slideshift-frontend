@@ -103,6 +103,11 @@
                 <div>
                   <p class="check__label">{{ check.label }}</p>
                   <p class="check__summary">{{ check.summary }}</p>
+                  @if (check.name === 'ai_pictures') {
+                    <button type="button" class="link" (click)="tab.set('figures')">
+                      Open Figures
+                    </button>
+                  }
                 </div>
               </div>
             }
@@ -130,6 +135,8 @@
               (choose)="chooseFigure.emit($event)"
               (open)="openFigure.emit($event)"
               (check)="checkFigure.emit($event)"
+              (again)="againFigure.emit($event)"
+              (approveAll)="approveFigures.emit($event)"
             />
           } @else {
             <div class="figures-empty">

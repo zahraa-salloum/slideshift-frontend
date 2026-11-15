@@ -40,13 +40,23 @@ export class ReviewStep {
       : this.store.lessonAi().figure_mode,
   );
 
+  protected readonly pictures = computed(
+    () =>
+      (this.store.mode() === 'slides' ? this.store.slidesAi() : this.store.lessonAi()).pictures,
+  );
+
   protected readonly rows = computed(() => {
     const look = this.store.look();
     const lookText =
       (this.store.mode() === 'slides' ? LOOK[look.slides_look] : TEMPLATE[look.lesson_template]) +
       ` · ${SOURCE[look.color_source]} · ${look.font}`;
+    const p = this.pictures();
+    const kinds = p.kinds.length === 2 ? 'photos and drawings' : p.kinds[0] === 'photo' ? 'photos' : 'drawings';
     const figures =
-      this.figureMode() === 'keep' ? 'figures kept as pictures' : 'figures rebuilt as diagrams';
+      (this.figureMode() === 'keep' ? 'figures kept as pictures' : 'figures rebuilt as diagrams') +
+      (p.mode === 'replace'
+        ? ` · ${kinds} replaced by AI${p.approval ? ', you approve each one' : ''}`
+        : '');
     let ai: string;
     if (this.store.mode() === 'slides') {
       const s = this.store.slidesAi();
@@ -81,6 +91,7 @@ export class ReviewStep {
     slide_count: Math.max(1, this.store.selectedCount()),
     figure_count: this.store.figureCount(),
     figure_mode: this.figureMode(),
+    picture_mode: this.pictures().mode,
   }));
 
   protected readonly estimate = toSignal(
@@ -103,6 +114,10 @@ export class ReviewStep {
       this.store.saveAsDefault();
       this.store.save();
     });
+  }
+
+  protected money(usd: string): string {
+    return formatMoney(usd);
   }
 
   protected setDefault(event: Event): void {

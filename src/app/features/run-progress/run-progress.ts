@@ -125,6 +125,19 @@ export class RunProgress {
     const checked = r ? r.passed + r.review + r.failed : 0;
     const started = !!r && r.status !== 'queued';
     const done = r?.status === 'done';
+    const message = r?.message ?? '';
+    const picturing = /AI picture|Sorting picture/.test(message);
+    const pictures: Phase[] = r?.ai_pictures
+      ? [
+          {
+            title: 'Make AI pictures',
+            detail: picturing
+              ? message
+              : 'Photos and drawings in your look · they wait for your approval in the editor',
+            state: done ? 'done' : picturing ? 'working' : 'waiting',
+          },
+        ]
+      : [];
     return [
       { title: 'Read the deck', detail: `${slides} slides`, state: 'done' },
       {
@@ -137,6 +150,7 @@ export class RunProgress {
         detail: `${checked} of ${slides} checked · colours, lost or added text, footer, layout`,
         state: done ? 'done' : checked > 0 ? 'working' : 'waiting',
       },
+      ...pictures,
       {
         title: 'Fix what failed',
         detail: 'Automatic fixes first, then one repair by the model',

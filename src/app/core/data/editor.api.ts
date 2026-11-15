@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API_BASE_URL } from '../http/api.config';
-import { DownloadKind, EditorState } from '../models/editor.model';
+import { DownloadKind, EditorState, TextFit } from '../models/editor.model';
 
 const PAGE_NAME = /^(lesson|slide-\d{1,3}|screen-s\d{1,3}|patch-before|patch-after)$/;
 
@@ -40,6 +40,28 @@ export class EditorApi {
   ): Observable<EditorState> {
     const target = mode === 'slides' ? { slide: Number(key) } : { section: key };
     return this.http.post<EditorState>(this.url(projectId, '/patch'), { prompt, ...target });
+  }
+
+  /** Edit text: new words for some fields of one slide or screen. Built and checked again. */
+  saveText(
+    projectId: string,
+    mode: 'slides' | 'lesson',
+    key: string,
+    fields: Record<string, string>,
+  ): Observable<EditorState> {
+    const target = mode === 'slides' ? { slide: Number(key) } : { section: key };
+    return this.http.post<EditorState>(this.url(projectId, '/text'), { fields, ...target });
+  }
+
+  /** Would the slide still fit with the new words? Nothing is saved. */
+  checkText(
+    projectId: string,
+    mode: 'slides' | 'lesson',
+    key: string,
+    fields: Record<string, string>,
+  ): Observable<TextFit> {
+    const target = mode === 'slides' ? { slide: Number(key) } : { section: key };
+    return this.http.post<TextFit>(this.url(projectId, '/text/check'), { fields, ...target });
   }
 
   acceptChange(projectId: string): Observable<EditorState> {

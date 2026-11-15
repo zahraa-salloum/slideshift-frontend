@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 
-import { Course } from '../../core/models/course.model';
+import { Course, DEFAULT_PICTURES } from '../../core/models/course.model';
 import { ProjectMode } from '../../core/models/project.model';
 import {
   Deck,
@@ -32,6 +32,7 @@ export const RECOMMENDED_SLIDES_AI: SlidesAiSettings = {
   change_level: 'light',
   layouts: ['title', 'bullets', 'steps', 'two_column', 'table', 'callout'],
   figure_mode: 'keep',
+  pictures: DEFAULT_PICTURES,
 };
 
 export const RECOMMENDED_LESSON_AI: LessonAiSettings = {
@@ -56,6 +57,7 @@ export const RECOMMENDED_LESSON_AI: LessonAiSettings = {
   diagram_kinds: ['bar_chart', 'line_chart', 'equation', 'flow'],
   unverified: 'keep_original',
   show_original_button: true,
+  pictures: DEFAULT_PICTURES,
 };
 
 const BRAND_COLORS = ['#0b6e85', '#4f9eaf', '#000000', '#ffffff'];
@@ -145,6 +147,7 @@ export class WizardStore {
       ...ai,
       change_level: d.slides_change_level,
       figure_mode: d.figure_mode,
+      pictures: d.slides_pictures ?? DEFAULT_PICTURES,
       layouts: withQuiz(ai.layouts, d.include_quiz),
     }));
     this.lessonAi.update((ai) => ({
@@ -152,6 +155,7 @@ export class WizardStore {
       structure: d.keep_slide_structure ? 'keep' : 'free',
       page_style: d.lesson_page_style,
       figure_mode: d.figure_mode,
+      pictures: d.lesson_pictures ?? DEFAULT_PICTURES,
       components: withQuiz(ai.components, d.include_quiz),
     }));
     this.save();

@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+
+import { PictureSettings } from '../../../core/models/course.model';
 
 import {
   ChangeLevel,
@@ -9,6 +11,7 @@ import {
 } from '../../../core/models/wizard.model';
 import { ChoiceCard } from '../../../shared/ui/choice-card/choice-card';
 import { Button } from '../../../shared/ui/button/button';
+import { PictureOptions } from '../../../shared/ui/picture-options/picture-options';
 import { RECOMMENDED_LESSON_AI, RECOMMENDED_SLIDES_AI, WizardStore } from '../wizard.store';
 
 interface Option<T extends string> {
@@ -25,7 +28,7 @@ function toggled<T>(items: readonly T[], item: T, on: boolean): T[] {
 @Component({
   selector: 'ss-ai-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChoiceCard, Button],
+  imports: [ChoiceCard, Button, PictureOptions],
   templateUrl: './ai-step.html',
   styleUrls: ['./step.css'],
   styles: `
@@ -118,6 +121,18 @@ export class AiStep {
     { value: 'function_plot', label: 'Function plot' },
   ];
 
+  /** AI pictures are on for the mode being made. */
+  protected readonly replacing = computed(
+    () =>
+      (this.store.mode() === 'slides' ? this.store.slidesAi() : this.store.lessonAi()).pictures
+        .mode === 'replace',
+  );
+  protected readonly pictureNote = computed(() => {
+    const n = this.store.figureCount();
+    if (!n) return 'These slides have no pictures, so nothing is sent to the image model.';
+    return `Up to ${n} ${n === 1 ? 'picture' : 'pictures'} in these slides · one image model call each · charts and diagrams are skipped`;
+  });
+
   constructor() {
     effect(() => {
       this.store.slidesAi();
@@ -137,6 +152,14 @@ export class AiStep {
 
   protected setSlidesFigures(value: string): void {
     this.store.slidesAi.update((ai) => ({ ...ai, figure_mode: value as FigureMode }));
+  }
+
+  protected setSlidesPictures(pictures: PictureSettings): void {
+    this.store.slidesAi.update((ai) => ({ ...ai, pictures }));
+  }
+
+  protected setLessonPictures(pictures: PictureSettings): void {
+    this.store.lessonAi.update((ai) => ({ ...ai, pictures }));
   }
 
   protected setStructure(value: string): void {

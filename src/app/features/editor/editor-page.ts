@@ -7,12 +7,13 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { Dialog } from '@angular/cdk/dialog';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import { Observable, filter, switchMap } from 'rxjs';
+import { Observable, concatMap, filter, from, last, switchMap } from 'rxjs';
 
 import { EditorApi } from '../../core/data/editor.api';
 import { ProjectsApi } from '../../core/data/projects.api';
@@ -22,6 +23,7 @@ import {
   Check,
   DownloadKind,
   EditorItem,
+  TextFit,
   EditorState,
   KIND_LABEL,
 } from '../../core/models/editor.model';
@@ -36,6 +38,7 @@ import { IconName } from '../../shared/ui/icon/icons';
 import { PageFrame } from '../../shared/ui/page-frame/page-frame';
 import { BadgeStatus, StatusBadge } from '../../shared/ui/status-badge/status-badge';
 import { CompareDialog, CompareDialogData } from './compare-dialog';
+import { EditTextPanel } from './edit-text-panel';
 import { EditorInspector } from './editor-inspector';
 import { FigureEditor } from './figure-editor';
 import { ProposedChange } from './proposed-change';
@@ -96,6 +99,7 @@ export function checkSummary(checks: Check[]): string {
     EditorInspector,
     FigureEditor,
     ProposedChange,
+    EditTextPanel,
   ],
   templateUrl: './editor-page.html',
   styleUrl: './editor-page.css',
@@ -113,6 +117,7 @@ export class EditorPage {
 
   protected readonly project = signal<Project | null>(null);
   protected readonly state = signal<EditorState | null>(null);
+  private readonly inspector = viewChild(EditorInspector);
   protected readonly selectedKey = signal<string | null>(null);
   protected readonly device = signal<Device>('desktop');
   protected readonly busy = signal<string | null>(null);
@@ -125,6 +130,12 @@ export class EditorPage {
   protected readonly focus = signal(false);
   /** Hides only the slide or screen list, so the centre gets wider and the slides bigger. */
   protected readonly listHidden = signal(false);
+  /** Edit text: the right hand panel shows a field for every text of the slide or screen. */
+  protected readonly editing = signal(false);
+  /** New words by field path, not saved yet. */
+  protected readonly draft = signal<Record<string, string>>({});
+  /** The fit check of the current draft. Null until checked, and again after any change. */
+  protected readonly fit = signal<TextFit | null>(null);
 
   protected readonly stateIcon = STATE_ICON;
   protected readonly stateWord = STATE_WORD;
@@ -149,6 +160,10 @@ export class EditorPage {
     () => this.items().filter((i) => i.state !== 'pass').length,
   );
   protected readonly version = computed(() => this.state()?.edit_count ?? 0);
+  /** AI pictures made by the run that still wait for the lecturer, in the whole deck. */
+  protected readonly waitingPictures = computed(
+    () => (this.state()?.figures ?? []).filter((f) => f.status === 'waiting').length,
+  );
   protected readonly checks = computed(() =>
     this.lesson() ? (this.state()?.page_checks ?? []) : (this.current()?.checks ?? []),
   );
@@ -233,6 +248,7 @@ export class EditorPage {
   // ------------------------------------------------------------- actions
 
   protected select(item: EditorItem): void {
+    this.stopEditing();
     this.selectedKey.set(item.key);
     this.openFigureId.set(null);
     this.notice.set(null);
@@ -322,6 +338,122 @@ export class EditorPage {
     if (!s) return;
     this.run('Saving', this.api.checkFigure(s.project_id, figureId)).subscribe((next) => {
       if (next) this.notice.set({ text: 'Figure marked as checked by you.', undo: true });
+    });
+  }
+
+  /** Approve every waiting AI picture of the slide, one after the other. */
+  protected approveFigures(choices: { figure: string; key: string }[]): void {
+    const s = this.state();
+    if (!s || !choices.length) return;
+    const calls = from(choices).pipe(
+      concatMap((c) => this.api.chooseFigure(s.project_id, c.figure, c.key)),
+      last(),
+    );
+    this.run('Updating the figures', calls).subscribe((next) => {
+      if (next)
+        this.notice.set({
+          text: `${choices.length} AI pictures approved and checked again.`,
+          undo: true,
+        });
+    });
+  }
+
+  /** Try again: another picture from the image model, with the same prompt. */
+  protected pictureAgain(figureId: string): void {
+    const s = this.state();
+    if (!s) return;
+    this.run('Asking the image model', this.api.newPicture(s.project_id, figureId, '')).subscribe(
+      (next) => {
+        if (next) this.notice.set({ text: 'A new AI picture is ready to compare.', undo: false });
+      },
+    );
+  }
+
+  protected reviewPictures(): void {
+    const waiting = new Set(
+      (this.state()?.figures ?? []).filter((f) => f.status === 'waiting').map((f) => f.id),
+    );
+    const first = this.items().find((i) => i.figure_ids.some((id) => waiting.has(id)));
+    if (first) this.select(first);
+    this.inspector()?.tab.set('figures');
+  }
+
+  protected readonly changedTexts = computed(() => {
+    const fields = this.current()?.texts ?? [];
+    const draft = this.draft();
+    const changed: Record<string, string> = {};
+    for (const field of fields) {
+      const value = draft[field.path];
+      if (value !== undefined && value.trim() && value.trim() !== field.value) changed[field.path] = value;
+    }
+    return changed;
+  });
+  protected readonly editWhere = computed(() => {
+    const item = this.current();
+    if (!item) return '';
+    return this.lesson()
+      ? `Screen ${item.number} · ${this.kindLabel(item.kind)}`
+      : `Slide ${item.number} · ${this.kindLabel(item.kind)} layout`;
+  });
+
+  protected startEditing(): void {
+    this.focus.set(false);
+    this.draft.set({});
+    this.fit.set(null);
+    this.notice.set(null);
+    this.editing.set(true);
+  }
+
+  protected stopEditing(): void {
+    this.editing.set(false);
+    this.draft.set({});
+    this.fit.set(null);
+  }
+
+  protected textEdited(change: { path: string; value: string }): void {
+    this.draft.update((d) => ({ ...d, [change.path]: change.value }));
+    this.fit.set(null); // the words changed, so check again before saving
+  }
+
+  /**
+   * Save and check: the slide is first built with the new words without saving. If it fits, the words
+   * are saved. If not, the warning shows and the button becomes "Save anyway", which saves them as
+   * they are (the Layout check then warns).
+   */
+  protected saveText(): void {
+    const s = this.state();
+    const item = this.current();
+    const fields = this.changedTexts();
+    if (!s || !item) return;
+    if (!Object.keys(fields).length) {
+      this.stopEditing();
+      return;
+    }
+    const save = () =>
+      this.run('Saving your text', this.api.saveText(s.project_id, s.mode, item.key, fields)).subscribe(
+        (next) => {
+          if (!next) return;
+          this.stopEditing();
+          this.notice.set({ text: 'Text saved and checked again.', undo: true });
+        },
+      );
+    const fit = this.fit();
+    if (fit && !fit.fits) {
+      save();
+      return;
+    }
+    this.busy.set('Checking that the text fits');
+    this.error.set(null);
+    this.api.checkText(s.project_id, s.mode, item.key, fields).subscribe({
+      next: (result) => {
+        this.busy.set(null);
+        this.fit.set(result);
+        if (result.fits) save();
+      },
+      error: (e: unknown) => {
+        this.busy.set(null);
+        this.error.set(toApiError(e).message);
+      },
     });
   }
 

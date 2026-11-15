@@ -55,6 +55,7 @@ export class WizardApi {
     slide_count: number;
     figure_count: number;
     figure_mode: string;
+    picture_mode: string;
   }): Observable<Estimate> {
     return this.http.post<Estimate>(`${this.base}/projects/estimate`, body);
   }

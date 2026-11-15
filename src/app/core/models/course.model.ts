@@ -5,6 +5,25 @@ export type FigureMode = 'keep' | 'rebuild';
 export type ChangeLevel = 'faithful' | 'light' | 'rich';
 export type CourseFont = 'Inter' | 'Plus Jakarta Sans' | 'Source Serif 4';
 
+export type PictureKind = 'photo' | 'drawing';
+export type PictureStyle = 'match' | 'flat' | 'photo';
+
+/** AI pictures: photos and drawings made again by the image model. Charts are set by figure_mode. */
+export interface PictureSettings {
+  mode: 'keep' | 'replace';
+  kinds: PictureKind[];
+  style: PictureStyle;
+  /** The new pictures wait in the editor, and the page keeps the original until approved. */
+  approval: boolean;
+}
+
+export const DEFAULT_PICTURES: PictureSettings = {
+  mode: 'keep',
+  kinds: ['photo', 'drawing'],
+  style: 'match',
+  approval: true,
+};
+
 export interface CourseDefaults {
   slides_look: SlidesLook;
   slides_change_level: ChangeLevel;
@@ -13,6 +32,8 @@ export interface CourseDefaults {
   keep_slide_structure: boolean;
   include_quiz: boolean;
   figure_mode: FigureMode;
+  slides_pictures?: PictureSettings;
+  lesson_pictures?: PictureSettings;
   font: CourseFont;
 }
 

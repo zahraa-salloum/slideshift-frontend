@@ -10,8 +10,9 @@ export interface Check {
   summary: string;
 }
 
+/** waiting: AI pictures made by the run wait for the lecturer; the page shows the original. */
 export type FigureStatus =
-  'picture' | 'verified' | 'unverified' | 'checked' | 'edited' | 'ai_image';
+  'picture' | 'verified' | 'unverified' | 'checked' | 'edited' | 'ai_image' | 'waiting';
 
 export interface FigureVersion {
   /** "original", "diagram" or "image:<name>" */
@@ -46,6 +47,24 @@ export interface AiText {
 }
 
 /** A slide (Slides mode) or a screen, one section of the page (Interactive lecture). */
+/** One text of a slide or screen that the lecturer can change (Edit text). */
+export interface TextField {
+  /** Where it is, such as "items.1.text". */
+  path: string;
+  /** "Step 2", "Row 3, column 2" */
+  label: string;
+  value: string;
+  /** The text before the lecturer first changed it, or null. */
+  was: string | null;
+}
+
+/** Would the page still fit with the new words? Nothing is saved. */
+export interface TextFit {
+  fits: boolean;
+  shrunk: boolean;
+  summary: string;
+}
+
 export interface EditorItem {
   key: string;
   number: number;
@@ -60,6 +79,8 @@ export interface EditorItem {
   figure_ids: string[];
   unapproved_ai_text: number;
   checks: Check[];
+  /** Every text of the slide or screen, in reading order. */
+  texts?: TextField[];
   /** A picture of the new slide exists (Slides mode); changes after an edit. Empty: none. */
   picture?: string;
 }
@@ -112,6 +133,8 @@ export const KIND_LABEL: Record<string, string> = {
 
 export const FIGURE_KIND_LABEL: Record<string, string> = {
   picture: 'Picture',
+  photo: 'Photo',
+  drawing: 'Drawing',
   bar_chart: 'Bar chart',
   line_chart: 'Line chart',
   equation: 'Equations',
