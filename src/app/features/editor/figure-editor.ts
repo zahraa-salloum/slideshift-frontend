@@ -64,6 +64,13 @@ export class FigureEditor {
   protected readonly onPage = computed(
     () => this.figure().versions.find((v) => v.on_page)?.key ?? 'original',
   );
+  /**
+   * The diagram is too tall for one screen or slide: the page can only show the picture, so the
+   * diagram can be looked at but not used, and its numbers are not edited.
+   */
+  protected readonly blocked = computed(
+    () => !!this.figure().too_tall && this.selected() === 'diagram',
+  );
   protected readonly selectedLabel = computed(
     () => this.figure().versions.find((v) => v.key === this.selected())?.label ?? '',
   );

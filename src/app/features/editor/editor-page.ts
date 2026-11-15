@@ -1,6 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -146,6 +149,8 @@ export class EditorPage {
   private readonly router = inject(Router);
   private readonly title = inject(Title);
   private readonly workspace = inject(WorkspaceStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   protected readonly project = signal<Project | null>(null);
   protected readonly state = signal<EditorState | null>(null);
@@ -219,14 +224,21 @@ export class EditorPage {
   protected readonly waitingPictures = computed(
     () => (this.state()?.figures ?? []).filter((f) => f.status === 'waiting').length,
   );
+  /** A lecture screen's own findings (changed words, figures to compare) come first, then the
+   * checks of the whole page. A template slide is checked on its own. */
   protected readonly checks = computed(() =>
-    this.lesson() ? (this.state()?.page_checks ?? []) : (this.current()?.checks ?? []),
+    this.lesson()
+      ? [...(this.current()?.checks ?? []), ...(this.state()?.page_checks ?? [])]
+      : (this.current()?.checks ?? []),
   );
-  /** Figures shown on the current slide or screen, or found on its source slides. */
+  /** Figures shown on the current slide or screen (and, for a slide, the ones it left out). */
   protected readonly currentFigures = computed(() => {
     const item = this.current();
     const all = this.state()?.figures ?? [];
     if (!item) return [];
+    // A lecture screen lists only the figures it shows: a quiz made from slides 8 to 58 showed a
+    // diagram of one of them. A template slide also lists its slide's figures it left out.
+    if (this.lesson()) return all.filter((f) => item.figure_ids.includes(f.id));
     return all.filter(
       (f) => item.figure_ids.includes(f.id) || item.source_slides.includes(f.slide),
     );
@@ -311,6 +323,24 @@ export class EditorPage {
     this.selectedKey.set(item.key);
     this.openFigureId.set(null);
     this.notice.set(null);
+    this.revealInList();
+  }
+
+  /** Keeps the chosen row in view in the list, after the arrows or a jump moved past it. */
+  private revealInList(): void {
+    afterNextRender(
+      () => {
+        const row = this.host.nativeElement.querySelector('.list [aria-current="true"]');
+        const list = row?.closest('.list');
+        if (!row || !list) return;
+        // Only when the row is out of view, or under the list's sticky heading.
+        const box = list.getBoundingClientRect();
+        const top = box.top + (list.querySelector('.list__head')?.clientHeight ?? 0);
+        const at = row.getBoundingClientRect();
+        if (at.top < top || at.bottom > box.bottom) row.scrollIntoView({ block: 'center' });
+      },
+      { injector: this.injector },
+    );
   }
 
   protected step(delta: number): void {

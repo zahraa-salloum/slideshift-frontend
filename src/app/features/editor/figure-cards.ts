@@ -40,6 +40,12 @@ const STATUS: Record<FigureStatus, { label: string; tone: 'ok' | 'warn' | 'plain
     },
   };
 
+const TOO_TALL = {
+  label: 'Picture',
+  tone: 'plain' as const,
+  text: 'The rebuilt diagram is too tall to fit on one screen, so the page shows the original picture.',
+};
+
 /** The Figures tab: each figure of the slide or screen, its versions, and what can be done. */
 @Component({
   selector: 'ss-figure-cards',
@@ -94,11 +100,13 @@ const STATUS: Record<FigureStatus, { label: string; tone: 'ok' | 'warn' | 'plain
               class="version"
               [class.version--on]="version.on_page"
               [attr.aria-pressed]="version.on_page"
-              [disabled]="busy()"
+              [disabled]="busy() || blocked(figure, version.key)"
               [title]="
-                version.on_page
-                  ? version.label + ' is on the page'
-                  : 'Show ' + version.label + ' on the page'
+                blocked(figure, version.key)
+                  ? 'Too tall to fit on one screen'
+                  : version.on_page
+                    ? version.label + ' is on the page'
+                    : 'Show ' + version.label + ' on the page'
               "
               (click)="!version.on_page && choose.emit({ figure: figure.id, key: version.key })"
             >
@@ -319,9 +327,7 @@ export class FigureCards {
   /** Put the newest AI picture of every waiting figure on the page. */
   readonly approveAll = output<{ figure: string; key: string }[]>();
 
-  protected readonly waiting = computed(() =>
-    this.figures().filter((f) => f.status === 'waiting'),
-  );
+  protected readonly waiting = computed(() => this.figures().filter((f) => f.status === 'waiting'));
   protected readonly waitingChoices = computed(() =>
     this.waiting().map((f) => ({ figure: f.id, key: this.latestAi(f) })),
   );
@@ -336,7 +342,12 @@ export class FigureCards {
   }
 
   protected status(figure: Figure) {
-    return STATUS[figure.status];
+    return figure.too_tall && figure.status === 'picture' ? TOO_TALL : STATUS[figure.status];
+  }
+
+  /** A version that can not be shown: the diagram of a figure too tall for a fixed page. */
+  protected blocked(figure: Figure, key: string): boolean {
+    return !!figure.too_tall && key === 'diagram';
   }
 
   protected kind(figure: Figure): string {

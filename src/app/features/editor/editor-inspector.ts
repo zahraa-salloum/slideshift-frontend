@@ -44,10 +44,17 @@ export class EditorInspector {
   protected readonly needsAttention = computed(() =>
     this.checks().filter((c) => c.status === 'warn' || c.status === 'fail'),
   );
-  /** Figures the lecturer still has to look at: unchecked diagrams and AI pictures to approve. */
-  protected readonly figuresToLook = computed(() =>
-    this.figures().filter((f) => f.status === 'unverified' || f.status === 'waiting'),
-  );
+  /**
+   * Figures shown on this screen or slide that the lecturer still has to look at: unchecked
+   * diagrams and AI pictures to approve. The Figures tab also lists figures that are only on the
+   * source slides (a quiz made from slides 8 to 30); those are shown elsewhere, so not counted here.
+   */
+  protected readonly figuresToLook = computed(() => {
+    const shown = new Set(this.item()?.figure_ids ?? []);
+    return this.figures().filter(
+      (f) => shown.has(f.id) && (f.status === 'unverified' || f.status === 'waiting'),
+    );
+  });
   protected readonly figuresNote = computed(() => {
     const look = this.figuresToLook();
     const toCheck = look.filter((f) => f.status === 'unverified').length;

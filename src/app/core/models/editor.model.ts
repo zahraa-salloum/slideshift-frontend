@@ -37,6 +37,8 @@ export interface Figure {
   versions: FigureVersion[];
   can_new_picture: boolean;
   chart: ChartData | null;
+  /** The rebuilt diagram is too tall for a slide or a lecture screen, so the page shows the picture. */
+  too_tall?: boolean;
 }
 
 /** Text the model wrote itself: a heading, a card title, or a labelled note or quiz question. */

@@ -213,12 +213,6 @@
           [disabled]="position() <= 0"
           (click)="step(-1)"
         ></button>
-        <h2 class="bar__title" aria-live="polite">
-          @if (current(); as item) {
-            {{ noun() === 'slide' ? 'Slide' : 'Screen' }} {{ screensText(item) }} of
-            {{ screenCount() }}
-          }
-        </h2>
         <button
           ssIconButton
           icon="chevron-right"
@@ -226,6 +220,12 @@
           [disabled]="position() >= rows().length - 1"
           (click)="step(1)"
         ></button>
+        <h2 class="bar__title" aria-live="polite">
+          @if (current(); as item) {
+            {{ noun() === 'slide' ? 'Slide' : 'Screen' }} {{ screensText(item) }} of
+            {{ screenCount() }}
+          }
+        </h2>
         <span class="bar__spacer"></span>
         @if (lesson()) {
           <div class="segmented" role="group" aria-label="Width">

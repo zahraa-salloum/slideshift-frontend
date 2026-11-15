@@ -74,7 +74,7 @@
             <h3 class="small">Checks</h3>
             <span class="small-note">{{ checkSummary(checks()) }}</span>
           </div>
-          @for (check of needsAttention().slice(0, 2); track check.name) {
+          @for (check of needsAttention().slice(0, 2); track $index) {
             <div class="check">
               <ss-icon
                 [name]="check.status === 'fail' ? 'x-circle' : 'alert'"
@@ -100,7 +100,7 @@
           <p class="small-note">
             {{
               lesson()
-                ? 'The whole page is checked together'
+                ? 'This screen first, then the whole page, which is checked together'
                 : 'Checked after the last change to this slide'
             }}
           </p>
@@ -109,7 +109,7 @@
               <h3 class="small">Needs attention</h3>
               <span class="small-note">{{ needsAttention().length }}</span>
             </div>
-            @for (check of needsAttention(); track check.name) {
+            @for (check of needsAttention(); track $index) {
               <div class="check check--box" [class.check--fail]="check.status === 'fail'">
                 <ss-icon [name]="check.status === 'fail' ? 'x-circle' : 'alert'" [size]="20" />
                 <div>
@@ -128,7 +128,7 @@
             <h3 class="small">Passed</h3>
             <span class="small-note">{{ passed().length }}</span>
           </div>
-          @for (check of passed(); track check.name) {
+          @for (check of passed(); track $index) {
             <div class="check">
               <ss-icon name="check-circle" [size]="20" class="state state--pass" />
               <div>

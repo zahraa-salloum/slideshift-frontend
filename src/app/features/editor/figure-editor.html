@@ -9,10 +9,13 @@
       variant="primary"
       size="sm"
       type="button"
-      [disabled]="busy() || selected() === onPage()"
+      [disabled]="busy() || selected() === onPage() || blocked()"
+      [title]="blocked() ? 'Too tall to fit on one screen, so it can not be used' : ''"
       (click)="chosen.emit(selected())"
     >
-      {{ selected() === onPage() ? 'On the page' : 'Use this version' }}
+      {{
+        selected() === onPage() ? 'On the page' : blocked() ? 'Too tall to use' : 'Use this version'
+      }}
     </button>
   </div>
 </div>
@@ -31,7 +34,13 @@
     <section>
       <h3 class="label label--brand">
         {{ selectedLabel() }}
-        {{ selected() === onPage() ? '· on the page' : '· preview, not on the page yet' }}
+        {{
+          selected() === onPage()
+            ? '· on the page'
+            : blocked()
+              ? '· too tall to fit on one screen, can not be used'
+              : '· preview, not on the page yet'
+        }}
         @if (selected().startsWith('image:')) {
           <span class="ai"><ss-icon name="sparkle" [size]="16" /> AI generated image</span>
         }
@@ -51,7 +60,7 @@
     </section>
   </div>
 
-  @if (figure().chart; as chart) {
+  @if (!figure().too_tall && figure().chart; as chart) {
     <section class="panel">
       <h3>Edit numbers</h3>
       <p class="hint">
