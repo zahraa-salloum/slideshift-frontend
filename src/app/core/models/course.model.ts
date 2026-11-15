@@ -31,7 +31,10 @@ export interface CourseDefaults {
   lesson_page_style: PageStyle;
   keep_slide_structure: boolean;
   include_quiz: boolean;
+  /** Figures of slides. */
   figure_mode: FigureMode;
+  /** Figures of an interactive lecture. Null on courses saved before it existed: use figure_mode. */
+  lesson_figure_mode?: FigureMode | null;
   slides_pictures?: PictureSettings;
   lesson_pictures?: PictureSettings;
   font: CourseFont;
@@ -56,6 +59,15 @@ export interface CourseCreate {
   code: string;
   name: string;
   term: string;
+}
+
+/** PATCH /courses/{id}: only the fields sent change. */
+export interface CourseUpdate {
+  code?: string;
+  name?: string;
+  term?: string;
+  colors?: string[];
+  defaults?: CourseDefaults;
 }
 
 export interface CourseRef {

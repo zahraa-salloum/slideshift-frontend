@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API_BASE_URL } from '../http/api.config';
-import { Course, CourseCreate } from '../models/course.model';
+import { Course, CourseCreate, CourseUpdate } from '../models/course.model';
 
 @Injectable({ providedIn: 'root' })
 export class CoursesApi {
@@ -20,5 +20,9 @@ export class CoursesApi {
 
   create(body: CourseCreate): Observable<Course> {
     return this.http.post<Course>(this.base, body);
+  }
+
+  update(id: string, body: CourseUpdate): Observable<Course> {
+    return this.http.patch<Course>(`${this.base}/${encodeURIComponent(id)}`, body);
   }
 }

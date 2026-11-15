@@ -154,7 +154,7 @@ export class WizardStore {
       ...ai,
       structure: d.keep_slide_structure ? 'keep' : 'free',
       page_style: d.lesson_page_style,
-      figure_mode: d.figure_mode,
+      figure_mode: d.lesson_figure_mode ?? d.figure_mode,
       pictures: d.lesson_pictures ?? DEFAULT_PICTURES,
       components: withQuiz(ai.components, d.include_quiz),
     }));

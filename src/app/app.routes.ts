@@ -75,12 +75,15 @@ export const routes: Routes = [
           import('./features/courses/course-list/course-list').then((m) => m.CourseList),
         data: appPage,
       },
-      soon(
-        'courses/:id/defaults',
-        'Course defaults',
-        'Colours, look and AI options for new projects.',
-        'customize',
-      ),
+      {
+        path: 'courses/:id/defaults',
+        title: 'Course defaults',
+        loadComponent: () =>
+          import('./features/courses/course-defaults/course-defaults').then(
+            (m) => m.CourseDefaultsPage,
+          ),
+        data: appPage,
+      },
       {
         path: 'courses/:id',
         title: 'Course',

@@ -70,6 +70,9 @@ export class CourseDetail {
         d.lesson_page_style === 'scroll' ? 'Scrolling page' : 'Slides',
         d.keep_slide_structure ? 'keep slides' : 'regroup slides',
         d.include_quiz ? 'quiz' : 'no quiz',
+        (d.lesson_figure_mode ?? d.figure_mode) === 'keep'
+          ? 'figures as pictures'
+          : 'figures redrawn',
         ...(d.lesson_pictures?.mode === 'replace' ? ['AI pictures'] : []),
       ].join(' · '),
       font: d.font,

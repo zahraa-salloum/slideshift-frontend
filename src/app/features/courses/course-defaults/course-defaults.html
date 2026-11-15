@@ -1,0 +1,341 @@
+<nav aria-label="Breadcrumb" class="crumbs">
+  <ol role="list">
+    <li><a routerLink="/courses">Courses</a></li>
+    @if (course(); as c) {
+      <li>
+        <a [routerLink]="['/courses', c.id]">{{ c.code }}</a>
+      </li>
+    }
+    <li aria-current="page">Defaults</li>
+  </ol>
+</nav>
+
+@if (notFound()) {
+  <ss-empty-state
+    icon="course"
+    title="Course not found"
+    text="It may have been removed, or the link is wrong."
+  >
+    <a ssButton routerLink="/courses">Back to courses</a>
+  </ss-empty-state>
+} @else if (loadError(); as message) {
+  <ss-alert tone="error">{{ message }}</ss-alert>
+} @else if (course() && defaults()) {
+  @let c = course()!;
+  @let d = defaults()!;
+
+  <header class="page-header">
+    <div>
+      <h1 class="text-h1">Course defaults</h1>
+      <p>
+        New projects in {{ c.code }} start with these settings. Existing projects keep their own.
+      </p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Default sections">
+      @for (link of sections; track link.id) {
+        <a
+          [href]="'#' + link.id"
+          [attr.aria-current]="activeSection() === link.id ? 'true' : null"
+          (click)="jump($event, link.id)"
+          >{{ link.label }}</a
+        >
+      }
+    </nav>
+
+    <form class="sections" (submit)="$event.preventDefault(); save()">
+      <!-- Colours and font -->
+      <section id="colours" class="ss-card" aria-labelledby="colours-title">
+        <div class="section-head">
+          <h2 id="colours-title" class="text-h2" tabindex="-1">Colours and font</h2>
+          <p>Generated slides and lectures may only use these four colours.</p>
+        </div>
+
+        <fieldset class="group">
+          <legend>Colours</legend>
+          <div class="colors lecturer-content">
+            @for (role of roles; track role; let i = $index) {
+              <div class="color">
+                <label class="color__label" [for]="'color-' + i">{{ role }}</label>
+                <div class="color__field">
+                  <input
+                    type="color"
+                    class="color__picker"
+                    [value]="pickerValue(colors()[i])"
+                    [attr.aria-label]="'Pick the ' + role.toLowerCase() + ' colour'"
+                    (input)="setColor(i, $event)"
+                  />
+                  <input
+                    type="text"
+                    class="color__hex"
+                    maxlength="7"
+                    spellcheck="false"
+                    autocomplete="off"
+                    [id]="'color-' + i"
+                    [value]="colors()[i]"
+                    [attr.aria-invalid]="!isHex(colors()[i])"
+                    (input)="setColor(i, $event)"
+                  />
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="color-actions">
+            @if (!colorsValid()) {
+              <p class="readable readable--bad" role="alert">
+                <ss-icon name="alert" [size]="16" /> Write each colour as # and six letters or
+                numbers, like #0b6e85
+              </p>
+            } @else if (check(); as result) {
+              @if (result.readable) {
+                <p class="readable readable--ok" role="status">
+                  <ss-icon name="check-circle" [size]="16" /> Text is easy to read on every colour
+                  pair
+                </p>
+              } @else {
+                <p class="readable readable--bad" role="alert">
+                  <ss-icon name="alert" [size]="16" />
+                  <span>Some text would be hard to read: {{ result.problems.join(' · ') }}</span>
+                </p>
+              }
+            } @else {
+              <span></span>
+            }
+            @if (palettes().length) {
+              <button
+                type="button"
+                class="link-button"
+                [attr.aria-expanded]="showPalettes()"
+                aria-controls="palettes"
+                (click)="showPalettes.set(!showPalettes())"
+              >
+                {{ showPalettes() ? 'Hide palettes' : 'Pick a ready made palette' }}
+              </button>
+            }
+          </div>
+
+          @if (showPalettes()) {
+            <div id="palettes" class="palettes" role="group" aria-label="Ready made palettes">
+              @for (palette of palettes(); track palette.name) {
+                <button
+                  type="button"
+                  class="palette lecturer-content"
+                  [attr.aria-pressed]="samePalette(palette.colors)"
+                  [attr.aria-label]="palette.name"
+                  [title]="palette.name"
+                  (click)="usePalette(palette.colors)"
+                >
+                  @for (color of palette.colors; track $index) {
+                    <span [style.background]="color"></span>
+                  }
+                </button>
+              }
+            </div>
+          }
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Font</legend>
+          <div class="tiles">
+            @for (font of fonts; track font) {
+              <label class="tile font" [class.tile--on]="d.font === font">
+                <input
+                  type="radio"
+                  name="font"
+                  class="sr-only"
+                  [checked]="d.font === font"
+                  (change)="set('font', font)"
+                />
+                <span class="font__sample" [style.font-family]="font + ', serif'" aria-hidden="true"
+                  >Aa</span
+                >
+                <span class="font__name">{{ font }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+      </section>
+
+      <!-- Slides -->
+      <section id="slides" class="ss-card" aria-labelledby="slides-title">
+        <div class="section-head">
+          <h2 id="slides-title" class="text-h2" tabindex="-1">Slides</h2>
+          <p>Used when a project in this course makes slides.</p>
+        </div>
+
+        <fieldset class="group">
+          <legend>Slide look</legend>
+          <div class="tiles">
+            @for (look of looks; track look.value) {
+              <label class="look" [class.look--on]="d.slides_look === look.value">
+                <input
+                  type="radio"
+                  name="slides-look"
+                  class="sr-only"
+                  [checked]="d.slides_look === look.value"
+                  (change)="set('slides_look', look.value)"
+                />
+                <span [class]="'thumb thumb--' + look.value" aria-hidden="true">
+                  <i></i><i class="line"></i><i class="line short"></i>
+                </span>
+                <span class="look__name">{{ look.label }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>How much may change</legend>
+          <div class="row row--3">
+            @for (level of levels; track level.value) {
+              <ss-choice-card
+                name="change-level"
+                [value]="level.value"
+                [title]="level.label"
+                [description]="level.text"
+                [checked]="d.slides_change_level === level.value"
+                (picked)="setLevel($event)"
+              />
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Figures</legend>
+          <div class="row row--2">
+            @for (option of figureOptions; track option.value) {
+              <ss-choice-card
+                name="slides-figures"
+                [value]="option.value"
+                [title]="option.label"
+                [description]="option.text"
+                [checked]="d.figure_mode === option.value"
+                (picked)="setSlidesFigures($event)"
+              />
+            }
+          </div>
+        </fieldset>
+
+        <ss-picture-options [value]="d.slides_pictures!" (changed)="setSlidesPictures($event)" />
+      </section>
+
+      <!-- Interactive lecture -->
+      <section id="lecture" class="ss-card" aria-labelledby="lecture-title">
+        <div class="section-head">
+          <h2 id="lecture-title" class="text-h2" tabindex="-1">Interactive lecture</h2>
+          <p>Used when a project in this course makes an interactive lecture.</p>
+        </div>
+
+        <fieldset class="group">
+          <legend>Lesson template</legend>
+          <div class="tiles">
+            @for (template of templates; track template.value) {
+              <label class="look" [class.look--on]="d.lesson_template === template.value">
+                <input
+                  type="radio"
+                  name="lesson-template"
+                  class="sr-only"
+                  [checked]="d.lesson_template === template.value"
+                  (change)="set('lesson_template', template.value)"
+                />
+                <span [class]="'thumb thumb--lesson-' + template.value" aria-hidden="true">
+                  <i></i><i class="line"></i><i class="line short"></i>
+                </span>
+                <span class="look__name">{{ template.label }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Page style</legend>
+          <div class="row row--2">
+            @for (style of pageStyles; track style.value) {
+              <ss-choice-card
+                name="page-style"
+                [value]="style.value"
+                [title]="style.label"
+                [description]="style.text"
+                [checked]="d.lesson_page_style === style.value"
+                (picked)="setPageStyle($event)"
+              />
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Slide structure</legend>
+          <div class="row row--2">
+            <ss-choice-card
+              name="structure"
+              value="free"
+              title="Let the AI regroup the slides"
+              description="Merge or split slides so the lecture flows."
+              [checked]="!d.keep_slide_structure"
+              (picked)="setStructure($event)"
+            />
+            <ss-choice-card
+              name="structure"
+              value="keep"
+              title="Keep the original slides"
+              description="One screen for each slide."
+              [checked]="d.keep_slide_structure"
+              (picked)="setStructure($event)"
+            />
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Quizzes</legend>
+          <label class="check">
+            <input type="checkbox" [checked]="d.include_quiz" (change)="setQuiz($event)" />
+            <span>
+              Let the AI add quiz questions
+              <small
+                >New questions are labelled "AI added" and wait for your approval. Slides can use
+                the quiz layout too.</small
+              >
+            </span>
+          </label>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Figures</legend>
+          <div class="row row--2">
+            @for (option of figureOptions; track option.value) {
+              <ss-choice-card
+                name="lesson-figures"
+                [value]="option.value"
+                [title]="option.label"
+                [description]="option.text"
+                [checked]="d.lesson_figure_mode === option.value"
+                (picked)="setLessonFigures($event)"
+              />
+            }
+          </div>
+        </fieldset>
+
+        <ss-picture-options [value]="d.lesson_pictures!" (changed)="setLessonPictures($event)" />
+      </section>
+
+      @if (saveError(); as message) {
+        <ss-alert tone="error">{{ message }}</ss-alert>
+      }
+
+      <div class="save-bar">
+        <p>Changes apply to new projects only. Existing projects keep their settings.</p>
+        <div class="save-bar__actions">
+          <a ssButton variant="ghost" [routerLink]="['/courses', c.id]">Cancel</a>
+          <button ssButton variant="primary" type="submit" [disabled]="!canSave()">
+            {{ saving() ? 'Saving…' : 'Save defaults' }}
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+} @else {
+  <div class="skeleton" aria-busy="true" aria-label="Loading course defaults"></div>
+}
