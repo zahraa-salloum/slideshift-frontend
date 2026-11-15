@@ -85,8 +85,9 @@ export class UploadStep {
       const id = this.store.courseId();
       untracked(() => {
         if (!courses?.length) return;
-        const course = courses.find((c) => c.id === id) ?? (id ? null : courses[0]);
-        if (course && !id) this.store.applyCourse(course);
+        // A course in the saved draft that was deleted since: start again from the first course.
+        const kept = courses.find((c) => c.id === id);
+        if (!kept) this.store.applyCourse(courses[0]);
       });
     });
   }

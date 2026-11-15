@@ -384,8 +384,11 @@ a:hover {
 
 /* The open list of <ss-dropdown> (shared/ui/dropdown). It lives in the overlay container,
    outside the component, so its styles are global. Built on the course menu above. */
+/* The list is at least as wide as its field (the overlay's min width, set from the field), as
+   native selects and most design systems do. It grows wider only for a longer option. */
 .ss-dropdown-list {
-  max-width: min(420px, calc(100vw - 32px));
+  min-width: 100%;
+  max-width: calc(100vw - 32px);
   max-height: min(320px, 60vh);
   margin: 0;
   overflow-y: auto;

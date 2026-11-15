@@ -88,7 +88,7 @@ const POSITIONS: ConnectedPosition[] = [
         class="menu ss-dropdown-list"
         [id]="listId"
         [attr.aria-label]="label()"
-        [cdkListboxValue]="[current()]"
+        [cdkListboxValue]="listValue()"
         (cdkListboxValueChange)="pick($event)"
       >
         @for (option of options(); track option.value) {
@@ -143,6 +143,15 @@ export class Dropdown implements ControlValueAccessor {
 
   /** The form value when used with a form control, else the bound value. */
   protected readonly current = computed(() => (this.usesForm ? this.written() : this.value()));
+  /**
+   * The listbox's value: the current one only when it is among the options. A value with no
+   * option (a course deleted since it was picked, kept in the wizard's draft) made the CDK listbox
+   * throw, and the list then opened in the top left corner of the page.
+   */
+  protected readonly listValue = computed(() => {
+    const value = this.current();
+    return this.options().some((o) => o.value === value) ? [value] : [];
+  });
   protected readonly isDisabled = computed(() => this.disabled() || this.formDisabled());
   protected readonly selectedLabel = computed(
     () => this.options().find((o) => o.value === this.current())?.label ?? '',
