@@ -42,7 +42,6 @@ let nextId = 0;
         [disabled]="disabled()"
         spellcheck="false"
         (input)="onInput($event)"
-        (blur)="onTouched()"
       />
       @if (type() === 'password') {
         <button
@@ -160,6 +159,7 @@ export class TextField implements ControlValueAccessor {
   );
 
   private onChange: (value: string) => void = () => undefined;
+  /** Not called on blur: a field is marked touched only when its form is sent (see errorFor). */
   protected onTouched: () => void = () => undefined;
 
   protected onInput(event: Event): void {

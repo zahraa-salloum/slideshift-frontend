@@ -34,9 +34,13 @@ const MESSAGES: Record<string, (label: string) => string> = {
   requiredTrue: () => 'Please agree to continue.',
 };
 
-/** The message for a control's first error, shown only once the field was touched. */
+/**
+ * The message for a control's first error, shown only after the lecturer pressed the form's
+ * button (it calls markAllAsTouched). Leaving a field or typing in it shows nothing, so a form
+ * is not red before anyone tried to send it. After that, errors clear as they are fixed.
+ */
 export function errorFor(control: AbstractControl | null, label: string): string | null {
-  if (!control || !control.errors || !(control.touched || control.dirty)) return null;
+  if (!control || !control.errors || !control.touched) return null;
   const key = Object.keys(control.errors)[0];
   if (key === 'server') return String(control.errors['server']);
   return MESSAGES[key]?.(label) ?? `Check your ${label.toLowerCase()}.`;

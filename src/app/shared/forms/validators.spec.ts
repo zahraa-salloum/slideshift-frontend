@@ -21,10 +21,15 @@ describe('form validators', () => {
     expect(group.get('repeat')?.errors).toBeNull();
   });
 
-  it('only shows errors after the field was touched', () => {
-    const control = new FormControl('', Validators.required);
+  it('only shows errors after the form was sent', () => {
+    const control = new FormControl('', [Validators.required, Validators.email]);
     expect(errorFor(control, 'Email')).toBeNull();
-    control.markAsTouched();
-    expect(errorFor(control, 'Email')).toBe('Enter your email.');
+    control.setValue('name@');
+    control.markAsDirty();
+    expect(errorFor(control, 'Email')).toBeNull(); // typing alone shows nothing
+    control.markAsTouched(); // the form's button marks every field
+    expect(errorFor(control, 'Email')).toBe('Enter an email like name@mail.aub.edu.');
+    control.setValue('name@mail.aub.edu');
+    expect(errorFor(control, 'Email')).toBeNull(); // and it clears once fixed
   });
 });
