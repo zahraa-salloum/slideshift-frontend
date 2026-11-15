@@ -49,6 +49,18 @@
               </p>
             }
           </div>
+          @if (figuresToLook().length; as n) {
+            <button type="button" class="look" (click)="tab.set('figures')">
+              <ss-icon name="alert" [size]="20" class="state state--review" />
+              <span>
+                <span class="check__label"
+                  >{{ n }} {{ n === 1 ? 'figure needs' : 'figures need' }} a look</span
+                >
+                <span class="check__summary">{{ figuresNote() }}</span>
+                <span class="link">Open Figures</span>
+              </span>
+            </button>
+          }
           @if (aiTexts().length) {
             <ss-ai-approvals
               [texts]="aiTexts()"

@@ -70,6 +70,8 @@ export interface TextFit {
 export interface EditorItem {
   key: string;
   number: number;
+  /** Lecture as slides: the screens this section is shown on, as the student counts them. */
+  screens?: number[];
   title: string;
   kind: string;
   source_slides: number[];
@@ -101,6 +103,8 @@ export interface EditorState {
   mode: ProjectMode;
   run_status: string;
   items: EditorItem[];
+  /** Slides, or the screens a student moves through (title screen and split parts included). */
+  screen_count?: number;
   page_checks: Check[];
   can_undo: boolean;
   edit_count: number;

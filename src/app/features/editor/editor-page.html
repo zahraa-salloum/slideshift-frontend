@@ -129,7 +129,7 @@
       ></button>
     </div>
     <ol role="list">
-      @for (item of items(); track item.key) {
+      @for (item of rows(); track item.key) {
         <li>
           <button
             type="button"
@@ -142,6 +142,8 @@
             <span class="row__thumb" aria-hidden="true">
               @if (pictureUrl(item); as src) {
                 <img [src]="src" alt="" loading="lazy" decoding="async" />
+              } @else if (lesson()) {
+                <ss-screen-sketch [kind]="item.kind" />
               }
             </span>
             <span class="row__text">
@@ -150,6 +152,9 @@
                 {{ kindLabel(item.kind) }}
                 @if (lesson() && item.source_slides.length) {
                   · {{ slidesText(item.source_slides) }}
+                }
+                @if ((item.screens?.length ?? 0) > 1) {
+                  · screens {{ screensText(item) }}
                 }
               </span>
             </span>
@@ -209,14 +214,16 @@
           (click)="step(-1)"
         ></button>
         <h2 class="bar__title" aria-live="polite">
-          {{ noun() === 'slide' ? 'Slide' : 'Screen' }} {{ current()?.number ?? '' }} of
-          {{ items().length }}
+          @if (current(); as item) {
+            {{ noun() === 'slide' ? 'Slide' : 'Screen' }} {{ screensText(item) }} of
+            {{ screenCount() }}
+          }
         </h2>
         <button
           ssIconButton
           icon="chevron-right"
           [label]="'Next ' + noun()"
-          [disabled]="position() >= items().length - 1"
+          [disabled]="position() >= rows().length - 1"
           (click)="step(1)"
         ></button>
         <span class="bar__spacer"></span>
@@ -251,7 +258,13 @@
             {{ fit() && !fit()!.fits ? 'Save anyway' : 'Save and check' }}
           </button>
         } @else if (lesson()) {
-          <button ssButton size="sm" type="button" [disabled]="!current()" (click)="compare()">
+          <button
+            ssButton
+            size="sm"
+            type="button"
+            [disabled]="!current() || onTitle()"
+            (click)="compare()"
+          >
             <ss-icon name="eye" [size]="16" /> Compare with original
           </button>
         } @else {
@@ -280,7 +293,7 @@
           icon="trash"
           [hidden]="editing()"
           [label]="'Delete this ' + noun()"
-          [disabled]="!current() || !!busy() || items().length < 2"
+          [disabled]="!current() || onTitle() || !!busy() || items().length < 2"
           (click)="remove()"
         ></button>
       </div>
@@ -348,7 +361,13 @@
             <section class="from">
               <div>
                 <p class="pane__note">From the original</p>
-                <p class="from__slides">{{ slidesText(item.source_slides) || 'No slide' }}</p>
+                <p class="from__slides">
+                  {{
+                    onTitle()
+                      ? 'The lecture title and subtitle'
+                      : slidesText(item.source_slides) || 'No slide'
+                  }}
+                </p>
               </div>
               <div class="from__thumbs">
                 @for (n of item.source_slides; track n) {
@@ -388,20 +407,20 @@
       (edited)="textEdited($event)"
     />
   } @else {
-  <ss-editor-inspector
-    [item]="current()"
-    [checks]="checks()"
-    [lesson]="lesson()"
-    [locked]="!!busy() || !!state()?.patch"
-    [figures]="currentFigures()"
-    [aiTexts]="currentTexts()"
-    (propose)="propose($event)"
-    (approve)="approve($event)"
-    (revoke)="revoke($event)"
-    (chooseFigure)="chooseFigure($event)"
-    (openFigure)="openFigureId.set($event)"
-    (checkFigure)="checkFigure($event)"
-    (approveFigures)="approveFigures($event)"
-  />
+    <ss-editor-inspector
+      [item]="current()"
+      [checks]="checks()"
+      [lesson]="lesson()"
+      [locked]="!!busy() || !!state()?.patch || onTitle()"
+      [figures]="currentFigures()"
+      [aiTexts]="currentTexts()"
+      (propose)="propose($event)"
+      (approve)="approve($event)"
+      (revoke)="revoke($event)"
+      (chooseFigure)="chooseFigure($event)"
+      (openFigure)="openFigureId.set($event)"
+      (checkFigure)="checkFigure($event)"
+      (approveFigures)="approveFigures($event)"
+    />
   }
 </div>

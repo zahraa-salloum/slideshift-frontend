@@ -1,5 +1,6 @@
-import { Check } from '../../core/models/editor.model';
-import { checkSummary, slidesText } from './editor-page';
+import { Check, EditorItem } from '../../core/models/editor.model';
+import { sketchOf } from '../../shared/ui/screen-sketch/screen-sketch';
+import { TITLE_KEY, checkSummary, screensText, slidesText, titleRow } from './editor-page';
 
 const check = (status: Check['status']): Check => ({
   name: status,
@@ -21,5 +22,25 @@ describe('editor helpers', () => {
     expect(checkSummary([check('fail'), check('warn'), check('warn')])).toBe(
       '0 passed · 2 warnings · 1 failed',
     );
+  });
+
+  it('names the screens a section of a lecture takes', () => {
+    const item = (number: number, screens?: number[]) => ({ number, screens }) as EditorItem;
+    expect(screensText(item(4))).toBe('4');
+    expect(screensText(item(20, [20]))).toBe('20');
+    expect(screensText(item(73, [73, 74, 75, 76, 77]))).toBe('73–77');
+  });
+
+  it('sketches a screen by its component', () => {
+    expect(sketchOf('flip_cards')).toBe('boxes');
+    expect(sketchOf('table')).toBe('grid');
+    expect(sketchOf('figure')).toBe('figure');
+    expect(sketchOf('key_points')).toBe('lines');
+  });
+
+  it('lists the title screen first, as screen 1', () => {
+    const row = titleRow();
+    expect([row.key, row.number, screensText(row), row.state]).toEqual([TITLE_KEY, 1, '1', 'pass']);
+    expect(titleRow('review').state).toBe('review');
   });
 });

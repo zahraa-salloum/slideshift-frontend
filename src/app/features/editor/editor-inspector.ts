@@ -44,6 +44,29 @@ export class EditorInspector {
   protected readonly needsAttention = computed(() =>
     this.checks().filter((c) => c.status === 'warn' || c.status === 'fail'),
   );
+  /** Figures the lecturer still has to look at: unchecked diagrams and AI pictures to approve. */
+  protected readonly figuresToLook = computed(() =>
+    this.figures().filter((f) => f.status === 'unverified' || f.status === 'waiting'),
+  );
+  protected readonly figuresNote = computed(() => {
+    const look = this.figuresToLook();
+    const toCheck = look.filter((f) => f.status === 'unverified').length;
+    const toApprove = look.length - toCheck;
+    const parts: string[] = [];
+    if (toCheck)
+      parts.push(
+        toCheck === 1
+          ? 'A rebuilt diagram could not be checked. Compare it with the original.'
+          : `${toCheck} rebuilt diagrams could not be checked. Compare them with the originals.`,
+      );
+    if (toApprove)
+      parts.push(
+        toApprove === 1
+          ? 'An AI picture waits for your approval.'
+          : `${toApprove} AI pictures wait for your approval.`,
+      );
+    return parts.join(' ');
+  });
   protected readonly passed = computed(() => this.checks().filter((c) => c.status === 'pass'));
   protected readonly kindLabel = (kind: string) => KIND_LABEL[kind] ?? kind;
   protected readonly slidesText = slidesText;

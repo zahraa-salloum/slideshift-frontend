@@ -117,15 +117,15 @@
   border-radius: var(--radius-md);
   background: none;
   text-align: left;
+}
+
+button.row:hover {
+  background: var(--color-hover);
   cursor: pointer;
 }
 
-.row:hover {
-  background: var(--color-hover);
-}
-
 .row--on,
-.row--on:hover {
+button.row--on:hover {
   background: var(--color-info-tint);
 }
 
@@ -218,7 +218,6 @@
 .bar__spacer {
   flex: 1;
 }
-
 
 .scroll {
   flex: 1;

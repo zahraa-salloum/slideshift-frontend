@@ -37,6 +37,7 @@ import { IconButton } from '../../shared/ui/icon-button/icon-button';
 import { IconName } from '../../shared/ui/icon/icons';
 import { PageFrame } from '../../shared/ui/page-frame/page-frame';
 import { BadgeStatus, StatusBadge } from '../../shared/ui/status-badge/status-badge';
+import { ScreenSketch } from '../../shared/ui/screen-sketch/screen-sketch';
 import { CompareDialog, CompareDialogData } from './compare-dialog';
 import { EditTextPanel } from './edit-text-panel';
 import { EditorInspector } from './editor-inspector';
@@ -64,6 +65,36 @@ export function slidesText(numbers: number[]): string {
   const sorted = [...numbers].sort((a, b) => a - b);
   if (sorted.length === 1) return `slide ${sorted[0]}`;
   return `slides ${sorted[0]} to ${sorted[sorted.length - 1]}`;
+}
+
+/** "17" or "17–18": the screens a section of a lecture is shown on. */
+export function screensText(item: EditorItem): string {
+  const screens = item.screens ?? [];
+  if (screens.length < 2) return String(item.number);
+  return `${screens[0]}–${screens[screens.length - 1]}`;
+}
+
+/** The key of the title screen row: not a section, so it can not be edited, deleted or changed. */
+export const TITLE_KEY = 'title-screen';
+
+/** The title screen a lecture as slides opens on, as a row of the list. */
+export function titleRow(state: EditorItem['state'] = 'pass'): EditorItem {
+  return {
+    key: TITLE_KEY,
+    number: 1,
+    screens: [1],
+    title: 'Title screen',
+    kind: 'title',
+    source_slides: [],
+    state,
+    reason: '',
+    deleted: false,
+    edited: false,
+    figures: 0,
+    figure_ids: [],
+    unapproved_ai_text: 0,
+    checks: [],
+  };
 }
 
 export function checkSummary(checks: Check[]): string {
@@ -96,6 +127,7 @@ export function checkSummary(checks: Check[]): string {
     IconButton,
     PageFrame,
     StatusBadge,
+    ScreenSketch,
     EditorInspector,
     FigureEditor,
     ProposedChange,
@@ -142,20 +174,43 @@ export class EditorPage {
   protected readonly kindLabel = (kind: string) => KIND_LABEL[kind] ?? kind;
   protected readonly slidesText = slidesText;
   protected readonly checkSummary = checkSummary;
+  protected readonly screensText = screensText;
   protected readonly deviceWidth = DEVICE_WIDTH;
 
   protected readonly lesson = computed(() => this.state()?.mode === 'lesson');
   protected readonly focused = computed(() => this.focus() && !this.lesson());
   protected readonly noun = computed(() => (this.lesson() ? 'screen' : 'slide'));
   protected readonly items = computed(() => (this.state()?.items ?? []).filter((i) => !i.deleted));
+  /** The lecture title or subtitle was written by the model and is not approved yet. */
+  protected readonly titleWaits = computed(() =>
+    (this.state()?.ai_texts ?? []).some((t) => t.item_key === null && !t.approved),
+  );
+  /** The rows of the list: the items, after the title screen when the lecture has one. */
+  protected readonly rows = computed(() =>
+    this.titleScreen()
+      ? [titleRow(this.titleWaits() ? 'review' : 'pass'), ...this.items()]
+      : this.items(),
+  );
   protected readonly current = computed<EditorItem | null>(() => {
-    const items = this.items();
-    return items.find((i) => i.key === this.selectedKey()) ?? items.at(0) ?? null;
+    const rows = this.rows();
+    return (
+      rows.find((i) => i.key === this.selectedKey()) ?? this.items().at(0) ?? rows.at(0) ?? null
+    );
   });
+  /** The title screen is shown: it is made by code from the lecture title, so only viewed. */
+  protected readonly onTitle = computed(() => this.current()?.key === TITLE_KEY);
   protected readonly position = computed(() => {
     const current = this.current();
-    return current ? this.items().indexOf(current) : -1;
+    return current ? this.rows().indexOf(current) : -1;
   });
+  /** What the student counts: for a lecture as slides, the title screen and split parts too. */
+  protected readonly screenCount = computed(
+    () => this.state()?.screen_count || this.items().length,
+  );
+  /** A lecture as slides opens on a title screen that no section of the list shows. */
+  protected readonly titleScreen = computed(
+    () => this.lesson() && (this.items().at(0)?.screens?.[0] ?? 1) > 1,
+  );
   protected readonly attention = computed(
     () => this.items().filter((i) => i.state !== 'pass').length,
   );
@@ -178,7 +233,9 @@ export class EditorPage {
   });
   protected readonly currentTexts = computed(() => {
     const key = this.current()?.key;
-    return (this.state()?.ai_texts ?? []).filter((t) => t.item_key === key);
+    // The lecture title and subtitle belong to no section: they are on the title screen.
+    const own = key === TITLE_KEY ? null : key;
+    return (this.state()?.ai_texts ?? []).filter((t) => t.item_key === own);
   });
   protected readonly openFigure = computed(
     () => this.currentFigures().find((f) => f.id === this.openFigureId()) ?? null,
@@ -206,7 +263,7 @@ export class EditorPage {
   protected readonly meta = computed(() => {
     const p = this.project();
     if (!p) return '';
-    const count = this.items().length;
+    const count = this.screenCount();
     const what = this.lesson()
       ? `${plural(count, 'screen')} from ${plural(p.slide_count, 'slide')}`
       : plural(count, 'slide');
@@ -230,6 +287,8 @@ export class EditorPage {
   protected currentPage(): string {
     const item = this.current();
     if (!item) return '';
+    // The whole lecture opens on its title screen.
+    if (item.key === TITLE_KEY) return this.pageUrl('lesson');
     return this.pageUrl(this.lesson() ? `screen-${item.key}` : `slide-${item.key}`);
   }
 
@@ -255,14 +314,14 @@ export class EditorPage {
   }
 
   protected step(delta: number): void {
-    const next = this.items()[this.position() + delta];
+    const next = this.rows()[this.position() + delta];
     if (next) this.select(next);
   }
 
   protected remove(): void {
     const item = this.current();
     const s = this.state();
-    if (!item || !s) return;
+    if (!item || !s || this.onTitle()) return;
     const ref = this.dialog.open<boolean, ConfirmDialogData>(ConfirmDialog, {
       data: {
         title: `Delete ${this.noun()} ${item.number}?`,
@@ -283,7 +342,8 @@ export class EditorPage {
       .subscribe((next) => {
         if (!next) return;
         const items = next.items.filter((i) => !i.deleted);
-        this.selectedKey.set(items[Math.min(this.position(), items.length - 1)]?.key ?? null);
+        const index = this.position() - (this.titleScreen() ? 1 : 0);
+        this.selectedKey.set(items[Math.min(index, items.length - 1)]?.key ?? null);
         this.notice.set({
           text: `${this.noun() === 'slide' ? 'Slide' : 'Screen'} ${item.number} deleted.`,
           undo: true,
@@ -302,7 +362,7 @@ export class EditorPage {
   protected propose(prompt: string): void {
     const s = this.state();
     const item = this.current();
-    if (!s || !item) return;
+    if (!s || !item || this.onTitle()) return;
     this.run(
       'Asking the model',
       this.api.proposeChange(s.project_id, s.mode, item.key, prompt),
@@ -373,7 +433,8 @@ export class EditorPage {
     const changed: Record<string, string> = {};
     for (const field of fields) {
       const value = draft[field.path];
-      if (value !== undefined && value.trim() && value.trim() !== field.value) changed[field.path] = value;
+      if (value !== undefined && value.trim() && value.trim() !== field.value)
+        changed[field.path] = value;
     }
     return changed;
   });
@@ -381,7 +442,7 @@ export class EditorPage {
     const item = this.current();
     if (!item) return '';
     return this.lesson()
-      ? `Screen ${item.number} · ${this.kindLabel(item.kind)}`
+      ? `Screen ${screensText(item)} · ${this.kindLabel(item.kind)}`
       : `Slide ${item.number} · ${this.kindLabel(item.kind)} layout`;
   });
 
@@ -419,13 +480,14 @@ export class EditorPage {
       return;
     }
     const save = () =>
-      this.run('Saving your text', this.api.saveText(s.project_id, s.mode, item.key, fields)).subscribe(
-        (next) => {
-          if (!next) return;
-          this.stopEditing();
-          this.notice.set({ text: 'Text saved and checked again.', undo: true });
-        },
-      );
+      this.run(
+        'Saving your text',
+        this.api.saveText(s.project_id, s.mode, item.key, fields),
+      ).subscribe((next) => {
+        if (!next) return;
+        this.stopEditing();
+        this.notice.set({ text: 'Text saved and checked again.', undo: true });
+      });
     const fit = this.fit();
     if (fit && !fit.fits) {
       save();
