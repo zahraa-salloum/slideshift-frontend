@@ -27,3 +27,50 @@ export interface TemplateExample {
 export function templateName(id: string, list: Template[] | undefined): string {
   return list?.find((t) => t.id === id)?.name ?? id.charAt(0).toUpperCase() + id.slice(1);
 }
+
+/** The last check of an admin template's CSS. */
+export interface TemplateCheck {
+  passed: boolean;
+  problems: string[];
+  pages: number;
+  /** False once the CSS changed after the check: check again before publishing. */
+  current: boolean;
+}
+
+/** A template as the admin sees it: built in ones are read only. */
+export interface AdminTemplate {
+  /** The record id, or the key for a built in template. */
+  id: string;
+  kind: TemplateKind;
+  key: string;
+  name: string;
+  description: string;
+  css: string;
+  built_in: boolean;
+  published: boolean;
+  /** The draft differs from what lecturers get now. */
+  changed_since_publish: boolean;
+  check: TemplateCheck | null;
+  default_in: string[];
+}
+
+export interface AdminTemplateIn {
+  kind: TemplateKind;
+  key: string;
+  name: string;
+  description: string;
+  css: string;
+}
+
+/** A template written by the model, not saved yet. */
+export interface GeneratedTemplate {
+  kind: TemplateKind;
+  name: string;
+  key: string;
+  idea: string;
+  description: string;
+  css: string;
+  /** The full check of this CSS, run while it was made. */
+  check: TemplateCheck | null;
+  calls: number;
+}

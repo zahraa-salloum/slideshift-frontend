@@ -1,0 +1,293 @@
+<div class="bar">
+  <a ssIconButton icon="arrow-left" label="Back to all templates" routerLink="/admin/templates"></a>
+  <div class="title">
+    <h1 class="title__name">{{ title() }}</h1>
+    <p class="title__meta">{{ meta() }}</p>
+  </div>
+  @if (!loadError()) {
+    <span class="tag" [class]="'tag tag--' + status().tone">{{ status().label }}</span>
+    <div class="actions">
+      @if (readOnly()) {
+        <button ssButton type="button" (click)="copy()">Copy into a new template</button>
+      } @else {
+        @if (template(); as t) {
+          <button ssButton variant="ghost" type="button" [disabled]="!!busy()" (click)="remove()">
+            Delete
+          </button>
+          @if (t.published) {
+            <button ssButton type="button" [disabled]="!!busy()" (click)="publish(false)">
+              Withdraw
+            </button>
+          }
+          <button ssButton type="button" [disabled]="!!busy() || dirty()" (click)="check()">
+            {{ busy() === 'Checking' ? 'Checking…' : 'Check' }}
+          </button>
+        }
+        <button ssButton type="button" [disabled]="!!busy() || !canSave()" (click)="save()">
+          {{ busy() === 'Saving' ? 'Saving…' : 'Save draft' }}
+        </button>
+        <button
+          ssButton
+          variant="primary"
+          type="button"
+          [disabled]="!!busy() || !canPublish()"
+          (click)="publish(true)"
+        >
+          {{ busy() === 'Publishing' ? 'Publishing…' : 'Publish' }}
+        </button>
+      }
+    </div>
+  }
+</div>
+
+@if (loadError(); as message) {
+  <ss-alert tone="error">{{ message }}</ss-alert>
+} @else {
+  @if (error(); as message) {
+    <ss-alert tone="error" class="msg">{{ message }}</ss-alert>
+  } @else if (notice(); as message) {
+    <ss-alert tone="success" class="msg">{{ message }}</ss-alert>
+  }
+
+  <div class="layout">
+    <section class="side">
+      @if (!readOnly()) {
+        <div class="ai">
+          <label class="field">
+            <span
+              >Idea
+              <small>leave it empty and the AI writes one, different from the others</small></span
+            >
+            <textarea
+              class="ai__idea"
+              maxlength="1200"
+              [value]="idea()"
+              (input)="idea.set($any($event.target).value)"
+              placeholder="Titles on a diagonal ribbon, hollow round markers, a calm academic feel…"
+            ></textarea>
+          </label>
+          <div class="ai__row">
+            <button
+              ssButton
+              variant="primary"
+              size="sm"
+              type="button"
+              [disabled]="!!busy()"
+              [attr.aria-busy]="busy() === 'Generating'"
+              (click)="generate()"
+            >
+              {{
+                busy() === 'Generating'
+                  ? 'Generating…'
+                  : idea().trim()
+                    ? 'Generate from this idea'
+                    : 'Generate with AI'
+              }}
+            </button>
+            @if (busy() === 'Generating') {
+              <span class="hint" role="status"
+                >Writing {{ idea().trim() ? '' : 'the idea, then ' }}the CSS, then checking it in
+                three palettes. Up to a minute.</span
+              >
+            }
+          </div>
+          @if (generatedCheck(); as c) {
+            @if (!c.passed) {
+              <ul class="issues issues--bad">
+                @for (p of c.problems.slice(0, 6); track p) {
+                  <li>{{ p }}</li>
+                }
+              </ul>
+            }
+          }
+        </div>
+      }
+      <div class="fields">
+        <div class="seg" role="radiogroup" aria-label="Kind">
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="kind() === 'slides'"
+            [disabled]="!isNew()"
+            (click)="setKind('slides')"
+          >
+            Slides
+          </button>
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="kind() === 'lesson'"
+            [disabled]="!isNew()"
+            (click)="setKind('lesson')"
+          >
+            Lesson
+          </button>
+        </div>
+        <label class="field">
+          <span>Name</span>
+          <input
+            [value]="name()"
+            maxlength="60"
+            [readOnly]="readOnly()"
+            (input)="setName($any($event.target).value)"
+          />
+        </label>
+        <label class="field">
+          <span>Id <small>stored in projects, fixed once saved</small></span>
+          <input
+            [value]="key()"
+            maxlength="40"
+            [readOnly]="!isNew()"
+            [attr.aria-invalid]="!!keyError()"
+            (input)="setKey($any($event.target).value)"
+          />
+          @if (keyError(); as message) {
+            <small class="field__error">{{ message }}</small>
+          }
+        </label>
+        <label class="field">
+          <span>Description <small>one sentence lecturers read</small></span>
+          <input
+            [value]="description()"
+            maxlength="240"
+            [readOnly]="readOnly()"
+            (input)="description.set($any($event.target).value)"
+          />
+        </label>
+      </div>
+
+      <label class="field">
+        <span>CSS <small>a layer over the built in look, colour variables only</small></span>
+        <textarea
+          spellcheck="false"
+          [value]="css()"
+          [readOnly]="readOnly()"
+          (input)="css.set($any($event.target).value)"
+          placeholder="/* Paste the CSS here. The preview updates as you type. */"
+        ></textarea>
+      </label>
+
+      @if (!readOnly()) {
+        @if (lint().length) {
+          <ul class="issues issues--bad" aria-live="polite">
+            @for (issue of lint(); track issue) {
+              <li>{{ issue }}</li>
+            }
+          </ul>
+        } @else {
+          <p class="issues issues--ok" aria-live="polite">No rule break found in the CSS text.</p>
+        }
+        @if (template()?.check; as c) {
+          <div class="check" [class.check--old]="!c.current">
+            <p class="check__title">
+              {{ c.passed ? 'Passed the check' : 'Did not pass the check' }} · {{ c.pages }} pages
+              {{ c.current ? '' : '· out of date, the CSS changed' }}
+            </p>
+            @if (c.problems.length) {
+              <ul>
+                @for (p of c.problems; track p) {
+                  <li>{{ p }}</li>
+                }
+              </ul>
+            }
+          </div>
+        } @else if (template()) {
+          <p class="hint">
+            Check renders the example in three palettes{{
+              kind() === 'lesson' ? ' at phone, tablet and desktop width' : ''
+            }}
+            and runs the same checks as a real run.
+          </p>
+        }
+      }
+      <details class="rules">
+        <summary>The rules</summary>
+        <ul>
+          <li>
+            Colours: only var(--primary), --accent, --text, --background, --primary-soft,
+            --accent-soft, --line (and for lessons --surface, --primary-line, --muted). No colour
+            codes or names.
+          </li>
+          <li>content may only be "", none, a counter or arrow and quote marks. Never words.</li>
+          <li>
+            Never hide anything that holds words. Only .strip, .rule, .bar and ::before or ::after
+            shapes may be hidden.
+          </li>
+          <li>
+            Nothing from outside: no @import, url() or @font-face. No font-family, no !important.
+          </li>
+          <li>Text 14 px or more. Slides fit 1280 × 720; lectures fit a 390 px phone.</li>
+          <li>Slides: no position:fixed and no animation.</li>
+        </ul>
+      </details>
+    </section>
+
+    <section class="preview" aria-label="Preview" [attr.aria-busy]="previewLoading()">
+      <div class="preview__bar">
+        <div class="seg" role="radiogroup" aria-label="Palette">
+          @for (p of palettes; track p.name; let i = $index) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="palette() === i"
+              (click)="palette.set(i)"
+            >
+              <span class="sw" aria-hidden="true">
+                @for (c of p.colors; track $index) {
+                  <i [style.background]="c"></i>
+                }
+              </span>
+              {{ p.name }}
+            </button>
+          }
+        </div>
+        @if (kind() === 'lesson') {
+          <div class="seg" role="radiogroup" aria-label="Width">
+            @for (w of widths; track w) {
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="width() === w"
+                (click)="width.set(w)"
+              >
+                {{ w === 'phone' ? 'Phone' : w === 'tablet' ? 'Tablet' : 'Desktop' }}
+              </button>
+            }
+          </div>
+          @if (studentUrl(); as url) {
+            <a class="try" [href]="url" target="_blank" rel="noopener"
+              >Try the saved draft as a student</a
+            >
+          }
+        }
+      </div>
+      @if (previewFailed()) {
+        <ss-alert tone="error"
+          >The preview could not be made. Check the CSS and try again.</ss-alert
+        >
+      }
+      @if (kind() === 'slides') {
+        <ul class="slides" role="list">
+          @for (page of pages(); track page.key) {
+            <li>
+              <ss-example-frame class="slide" [html]="page.html" [label]="page.label" />
+              <p class="slide__label">{{ page.label }}</p>
+            </li>
+          }
+        </ul>
+      } @else if (pages()[0]; as page) {
+        <p class="hint">Every screen one under the other, so all 13 components show at once.</p>
+        <div class="device" [style.max-width.px]="widthPx()">
+          <ss-example-frame
+            class="lesson"
+            [html]="page.html"
+            label="Example lecture"
+            [width]="widthPx()"
+            [height]="1100"
+            [interactive]="true"
+          />
+        </div>
+      }
+    </section>
+  </div>
+}

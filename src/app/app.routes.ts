@@ -195,6 +195,27 @@ export const routes: Routes = [
             },
           },
           {
+            path: 'templates',
+            title: 'Admin templates',
+            loadComponent: () =>
+              import('./features/admin/templates/admin-templates').then((m) => m.AdminTemplates),
+            data: {
+              ...appPage,
+              monthly: false,
+              description:
+                'Slide and lesson templates: make one, check it, and publish it to every lecturer.',
+            },
+          },
+          {
+            path: 'templates/:id',
+            title: 'Template editor',
+            loadComponent: () =>
+              import('./features/admin/templates/admin-template-editor').then(
+                (m) => m.AdminTemplateEditor,
+              ),
+            data: { ...appPage, bare: true },
+          },
+          {
             path: 'models',
             title: 'Admin models',
             loadComponent: () => import('./features/admin/admin-models').then((m) => m.AdminModels),

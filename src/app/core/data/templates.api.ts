@@ -3,7 +3,15 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, shareReplay } from 'rxjs';
 
 import { API_BASE_URL } from '../http/api.config';
-import { Template, TemplateExample, TemplateKind } from '../models/template.model';
+import {
+  AdminTemplate,
+  AdminTemplateIn,
+  ExamplePage,
+  GeneratedTemplate,
+  Template,
+  TemplateExample,
+  TemplateKind,
+} from '../models/template.model';
 
 @Injectable({ providedIn: 'root' })
 export class TemplatesApi {
@@ -39,5 +47,68 @@ export class TemplatesApi {
     for (const color of colors ?? []) params = params.append('colors', color);
     const query = params.toString();
     return `${this.base}/lesson/${encodeURIComponent(id)}/page${query ? `?${query}` : ''}`;
+  }
+
+  // ---------------------------------------------------------------- admin templates
+
+  private readonly admin = `${inject(API_BASE_URL)}/admin/templates`;
+
+  adminList(): Observable<AdminTemplate[]> {
+    return this.http.get<AdminTemplate[]>(this.admin);
+  }
+
+  adminGet(id: string): Observable<AdminTemplate> {
+    return this.http.get<AdminTemplate>(`${this.admin}/${encodeURIComponent(id)}`);
+  }
+
+  adminCreate(body: AdminTemplateIn): Observable<AdminTemplate> {
+    return this.http.post<AdminTemplate>(this.admin, body);
+  }
+
+  /** Saves the draft; lecturers keep the published version until it is published again. */
+  adminUpdate(
+    id: string,
+    body: Partial<Pick<AdminTemplate, 'name' | 'description' | 'css'>>,
+  ): Observable<AdminTemplate> {
+    return this.http.patch<AdminTemplate>(`${this.admin}/${encodeURIComponent(id)}`, body);
+  }
+
+  /** The example in a CSS being edited, nothing saved. */
+  adminPreview(
+    kind: TemplateKind,
+    css: string,
+    colors: string[] | null,
+  ): Observable<ExamplePage[]> {
+    return this.http.post<ExamplePage[]>(`${this.admin}/preview`, { kind, css, colors });
+  }
+
+  /**
+   * The model writes an idea (unless one is given) and the CSS, repaired against the rules and the
+   * full check. Nothing is saved. Takes up to a minute.
+   */
+  adminGenerate(kind: TemplateKind, idea: string, name: string): Observable<GeneratedTemplate> {
+    return this.http.post<GeneratedTemplate>(`${this.admin}/generate`, { kind, idea, name });
+  }
+
+  /** The full check: three palettes, three widths for a lecture. Takes a few seconds. */
+  adminCheck(id: string): Observable<AdminTemplate> {
+    return this.http.post<AdminTemplate>(`${this.admin}/${encodeURIComponent(id)}/check`, {});
+  }
+
+  adminPublish(id: string, publish: boolean): Observable<AdminTemplate> {
+    const action = publish ? 'publish' : 'unpublish';
+    return this.http.post<AdminTemplate>(`${this.admin}/${encodeURIComponent(id)}/${action}`, {});
+  }
+
+  adminDelete(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.admin}/${encodeURIComponent(id)}`);
+  }
+
+  /** A saved lesson draft as the example lecture, screen by screen (Try as a student). */
+  draftPageUrl(id: string, colors: string[] | null): string {
+    let params = new HttpParams();
+    for (const color of colors ?? []) params = params.append('colors', color);
+    const query = params.toString();
+    return `${this.base}/drafts/${encodeURIComponent(id)}/page${query ? `?${query}` : ''}`;
   }
 }

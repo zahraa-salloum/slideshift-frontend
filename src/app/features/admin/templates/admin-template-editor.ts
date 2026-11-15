@@ -1,0 +1,348 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Dialog } from '@angular/cdk/dialog';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  Observable,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  filter,
+  map,
+  of,
+  startWith,
+  switchMap,
+} from 'rxjs';
+
+import { TemplatesApi } from '../../../core/data/templates.api';
+import { toApiError } from '../../../core/http/api-error';
+import {
+  AdminTemplate,
+  ExamplePage,
+  GeneratedTemplate,
+  TemplateKind,
+} from '../../../core/models/template.model';
+import { Alert } from '../../../shared/ui/alert/alert';
+import { Button } from '../../../shared/ui/button/button';
+import { IconButton } from '../../../shared/ui/icon-button/icon-button';
+import { ConfirmDialog, ConfirmDialogData } from '../../../shared/ui/dialog/confirm-dialog';
+import { ExampleFrame } from '../../../shared/ui/example-frame/example-frame';
+import { statusOf } from './admin-templates';
+import { lintTemplate } from './template-lint';
+
+export const PALETTES = [
+  { name: 'SlideShift', colors: ['#0b6e85', '#4f9eaf', '#000000', '#ffffff'] },
+  { name: 'Maroon', colors: ['#8b1a3a', '#d4a055', '#1f1f1f', '#ffffff'] },
+  { name: 'Dark', colors: ['#d8c4b6', '#3e5879', '#f5efe7', '#213555'] },
+];
+const WIDTHS = { phone: 390, tablet: 768, desktop: 1280 } as const;
+type Width = keyof typeof WIDTHS;
+const KEY = /^[a-z][a-z0-9_-]{0,39}$/;
+
+/** "Ribbon Slides" gives "ribbon-slides": a suggested id from the name. */
+export function keyFromName(name: string): string {
+  const key = name
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return /^[a-z]/.test(key) ? key : key ? `t-${key}`.slice(0, 40) : '';
+}
+
+/**
+ * Admin · Template editor: the CSS of a slide or lesson template with a live preview of the full
+ * example in three palettes, the rules it breaks as it is typed, the server's full check, and
+ * publishing. A built in template is read only and can be copied into a new one.
+ */
+@Component({
+  selector: 'ss-admin-template-editor',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, Alert, Button, ExampleFrame, IconButton],
+  templateUrl: './admin-template-editor.html',
+  styleUrl: './admin-template-editor.css',
+})
+export class AdminTemplateEditor {
+  private readonly api = inject(TemplatesApi);
+  private readonly router = inject(Router);
+  private readonly dialog = inject(Dialog);
+  private readonly routeId = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? 'new';
+
+  protected readonly palettes = PALETTES;
+  protected readonly widths = Object.keys(WIDTHS) as Width[];
+
+  protected readonly template = signal<AdminTemplate | null>(null);
+  protected readonly loadError = signal<string | null>(null);
+  protected readonly isNew = computed(() => this.template() === null && this.routeId === 'new');
+  protected readonly title = computed(() =>
+    this.isNew()
+      ? 'New template'
+      : this.name() || (this.loadError() ? 'Template not found' : 'Loading…'),
+  );
+  protected readonly readOnly = computed(() => !!this.template()?.built_in);
+
+  protected readonly kind = signal<TemplateKind>('slides');
+  protected readonly key = signal('');
+  private keyTouched = false;
+  protected readonly name = signal('');
+  protected readonly description = signal('');
+  protected readonly css = signal('');
+  protected readonly palette = signal(0);
+  protected readonly width = signal<Width>('desktop');
+
+  protected readonly busy = signal<string | null>(null);
+  /** The idea the model wrote, or the admin's own. Generate writes the CSS from it. */
+  protected readonly idea = signal('');
+  /** The check run while the model made the CSS (before it is saved). */
+  protected readonly generatedCheck = signal<GeneratedTemplate['check']>(null);
+  protected readonly error = signal<string | null>(null);
+  protected readonly notice = signal<string | null>(null);
+
+  /** "Slide template · ribbon · Admin": what is being edited, under the name. */
+  protected readonly meta = computed(() => {
+    const kind = this.kind() === 'slides' ? 'Slide template' : 'Lesson template';
+    const key = this.key();
+    return [kind, key, this.readOnly() ? 'built in, read only' : 'Admin']
+      .filter(Boolean)
+      .join(' · ');
+  });
+  protected readonly lint = computed(() => lintTemplate(this.css(), this.kind()));
+  protected readonly status = computed(() => {
+    const t = this.template();
+    return t ? statusOf(t) : { label: 'New', tone: 'draft' as const };
+  });
+  protected readonly dirty = computed(() => {
+    const t = this.template();
+    if (!t) return true;
+    return t.css !== this.css() || t.name !== this.name() || t.description !== this.description();
+  });
+  protected readonly keyError = computed(() =>
+    this.key() && !KEY.test(this.key())
+      ? 'Lowercase letters, digits, - or _, starting with a letter.'
+      : null,
+  );
+  protected readonly canSave = computed(
+    () => !this.readOnly() && !!this.name().trim() && KEY.test(this.key()) && this.dirty(),
+  );
+  protected readonly canPublish = computed(() => {
+    const t = this.template();
+    return (
+      !!t &&
+      !t.built_in &&
+      !this.dirty() &&
+      !!t.check?.current &&
+      t.check.passed &&
+      (!t.published || t.changed_since_publish)
+    );
+  });
+
+  /** The preview, made by the server from the CSS as it is now (nothing saved). */
+  private readonly previewed = toSignal(
+    toObservable(computed(() => JSON.stringify([this.kind(), this.css(), this.palette()]))).pipe(
+      distinctUntilChanged(),
+      debounceTime(400),
+      switchMap((key) => {
+        const [kind, css, pal] = JSON.parse(key) as [TemplateKind, string, number];
+        return this.api.adminPreview(kind, css, PALETTES[pal].colors).pipe(
+          map((pages): ExamplePage[] | 'failed' => pages),
+          catchError(() => of('failed' as const)),
+          startWith(null),
+        );
+      }),
+    ),
+  );
+  private lastPages: ExamplePage[] = [];
+  protected readonly pages = computed(() => {
+    const value = this.previewed();
+    if (Array.isArray(value)) this.lastPages = value;
+    return this.lastPages;
+  });
+  protected readonly previewFailed = computed(() => this.previewed() === 'failed');
+  protected readonly previewLoading = computed(() => this.previewed() === null);
+  protected readonly widthPx = computed(() => WIDTHS[this.width()]);
+  protected readonly studentUrl = computed(() => {
+    const t = this.template();
+    return t && !t.built_in && t.kind === 'lesson'
+      ? this.api.draftPageUrl(t.id, PALETTES[this.palette()].colors)
+      : null;
+  });
+
+  constructor() {
+    if (this.routeId !== 'new') {
+      this.api.adminGet(this.routeId).subscribe({
+        next: (t) => this.take(t),
+        error: (e: unknown) => this.loadError.set(toApiError(e).message),
+      });
+    } else {
+      const copy = history.state?.copy as AdminTemplate | undefined;
+      if (copy) {
+        this.kind.set(copy.kind);
+        this.name.set(`${copy.name} copy`);
+        this.description.set(copy.description);
+        this.css.set(copy.css);
+        this.key.set(keyFromName(`${copy.key} copy`));
+      }
+    }
+  }
+
+  private take(t: AdminTemplate): void {
+    this.template.set(t);
+    this.kind.set(t.kind);
+    this.key.set(t.key);
+    this.name.set(t.name);
+    this.description.set(t.description);
+    this.css.set(t.css);
+  }
+
+  protected setName(value: string): void {
+    this.name.set(value);
+    if (this.isNew() && !this.keyTouched) this.key.set(keyFromName(value));
+  }
+
+  protected setKey(value: string): void {
+    this.keyTouched = true;
+    this.key.set(value.trim().toLowerCase());
+  }
+
+  protected setKind(kind: TemplateKind): void {
+    if (this.isNew()) this.kind.set(kind);
+  }
+
+  private run(label: string, call: () => Observable<AdminTemplate>, done: string): void {
+    this.busy.set(label);
+    this.error.set(null);
+    this.notice.set(null);
+    call().subscribe({
+      next: (t) => {
+        const fresh = this.isNew();
+        this.take(t);
+        this.busy.set(null);
+        this.notice.set(done);
+        if (fresh) void this.router.navigate(['/admin/templates', t.id], { replaceUrl: true });
+      },
+      error: (e: unknown) => {
+        this.busy.set(null);
+        this.error.set(toApiError(e).message);
+      },
+    });
+  }
+
+  protected save(): void {
+    const t = this.template();
+    if (!t) {
+      this.run(
+        'Saving',
+        () =>
+          this.api.adminCreate({
+            kind: this.kind(),
+            key: this.key(),
+            name: this.name().trim(),
+            description: this.description().trim(),
+            css: this.css(),
+          }),
+        'Saved as a draft. Check it, then publish it.',
+      );
+      return;
+    }
+    this.run(
+      'Saving',
+      () =>
+        this.api.adminUpdate(t.id, {
+          name: this.name().trim(),
+          description: this.description().trim(),
+          css: this.css(),
+        }),
+      t.published
+        ? 'Saved. Lecturers keep the published version until you check and publish again.'
+        : 'Saved as a draft.',
+    );
+  }
+
+  protected check(): void {
+    const t = this.template();
+    if (!t) return;
+    this.run(
+      'Checking',
+      () => this.api.adminCheck(t.id),
+      'Checked: every layout in three palettes' +
+        (t.kind === 'lesson' ? ', at three widths.' : '.'),
+    );
+  }
+
+  protected publish(on: boolean): void {
+    const t = this.template();
+    if (!t) return;
+    this.run(
+      on ? 'Publishing' : 'Withdrawing',
+      () => this.api.adminPublish(t.id, on),
+      on
+        ? 'Published: lecturers can choose it now.'
+        : 'Withdrawn. Courses that used it start with Classic; lectures already made keep their look.',
+    );
+  }
+
+  /**
+   * Generate with AI: with no idea the model writes one first, then the CSS. The result fills the
+   * editor as unsaved changes, to look at, change, save, check and publish.
+   */
+  protected generate(): void {
+    this.busy.set('Generating');
+    this.error.set(null);
+    this.notice.set(null);
+    const fresh = this.isNew();
+    this.api.adminGenerate(this.kind(), this.idea(), fresh ? '' : this.name()).subscribe({
+      next: (made) => {
+        this.busy.set(null);
+        this.idea.set(made.idea);
+        this.css.set(made.css);
+        if (made.description) this.description.set(made.description);
+        if (fresh) {
+          this.name.set(made.name);
+          if (!this.keyTouched) this.key.set(made.key);
+        }
+        this.generatedCheck.set(made.check);
+        this.notice.set(
+          made.check?.passed
+            ? 'Written and checked. Look at it in every palette, then save it.'
+            : 'Written, but it did not pass every check yet: see the list. Change the idea or the CSS and try again.',
+        );
+      },
+      error: (e: unknown) => {
+        this.busy.set(null);
+        this.error.set(toApiError(e).message);
+      },
+    });
+  }
+
+  protected copy(): void {
+    const t = this.template();
+    if (t) void this.router.navigate(['/admin/templates', 'new'], { state: { copy: t } });
+  }
+
+  protected remove(): void {
+    const t = this.template();
+    if (!t) return;
+    const used = t.default_in.length
+      ? ` ${t.default_in.length} course(s) start with it and will use Classic instead.`
+      : '';
+    this.dialog
+      .open<boolean, ConfirmDialogData>(ConfirmDialog, {
+        data: {
+          title: `Delete ${t.name}?`,
+          message: `The template is removed for everyone.${used} Lectures already made keep their look. This can not be undone.`,
+          confirmLabel: 'Delete template',
+          danger: true,
+        },
+        role: 'alertdialog',
+        ariaLabel: 'Delete template',
+      })
+      .closed.pipe(
+        filter((ok) => ok === true),
+        switchMap(() => this.api.adminDelete(t.id)),
+      )
+      .subscribe({
+        next: () => void this.router.navigate(['/admin/templates']),
+        error: (e: unknown) => this.error.set(toApiError(e).message),
+      });
+  }
+}

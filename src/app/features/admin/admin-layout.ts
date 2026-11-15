@@ -27,6 +27,7 @@ const TABS = [
   { path: 'runs', label: 'Runs' },
   { path: 'users', label: 'Users' },
   { path: 'models', label: 'Models' },
+  { path: 'templates', label: 'Templates' },
 ];
 
 /** Figma "Admin": heading, month, tabs. Each tab is a child route with its description. */
