@@ -1,6 +1,16 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter } from 'rxjs';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 
 import { AuthService } from '../../../core/auth/auth.service';
@@ -40,11 +50,36 @@ export class TopBar {
   readonly navOpen = input(false);
   readonly toggleNav = output<void>();
 
-  protected query = '';
+  protected readonly query = signal('');
+  /** The page the lecturer searched from, where clearing the search takes them back. */
+  private before = '/';
+
+  constructor() {
+    // The box shows what the results page is for (also after a reload or a shared link), and is
+    // emptied when the lecturer leaves the results.
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(inject(DestroyRef)),
+      )
+      .subscribe((e) => {
+        const url = this.router.parseUrl(e.urlAfterRedirects);
+        const onSearch = e.urlAfterRedirects.startsWith('/search');
+        this.query.set(onSearch ? (url.queryParamMap.get('q') ?? '') : '');
+      });
+  }
 
   protected search(): void {
-    const q = this.query.trim();
-    if (q) void this.router.navigate(['/search'], { queryParams: { q } });
+    const q = this.query().trim();
+    if (!q) return;
+    if (!this.router.url.startsWith('/search')) this.before = this.router.url;
+    void this.router.navigate(['/search'], { queryParams: { q } });
+  }
+
+  /** The clear button and Escape: empty the box, and leave the results for the page before. */
+  protected clear(): void {
+    this.query.set('');
+    if (this.router.url.startsWith('/search')) void this.router.navigateByUrl(this.before);
   }
 
   protected toggleTheme(): void {
