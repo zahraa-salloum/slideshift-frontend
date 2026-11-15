@@ -1,6 +1,13 @@
 import { Check, EditorItem } from '../../core/models/editor.model';
 import { sketchOf } from '../../shared/ui/screen-sketch/screen-sketch';
-import { TITLE_KEY, checkSummary, screensText, slidesText, titleRow } from './editor-page';
+import {
+  TITLE_KEY,
+  checkSummary,
+  downloadName,
+  screensText,
+  slidesText,
+  titleRow,
+} from './editor-page';
 
 const check = (status: Check['status']): Check => ({
   name: status,
@@ -42,5 +49,15 @@ describe('editor helpers', () => {
     const row = titleRow();
     expect([row.key, row.number, screensText(row), row.state]).toEqual([TITLE_KEY, 1, '1', 'pass']);
     expect(titleRow('review').state).toBe('review');
+  });
+
+  it('names a download after the course, then the project', () => {
+    expect(downloadName('EECE455/632', 'Chapter 1 - Interactive', undefined, 'html')).toBe(
+      'EECE455-632 - Chapter 1 - Interactive.html',
+    );
+    expect(downloadName('CMPS 200', 'Week 3: Loops?', 4, 'pdf')).toBe(
+      'CMPS 200 - Week 3 Loops - slide 4.pdf',
+    );
+    expect(downloadName('', '', undefined, 'pptx')).toBe('SlideShift.pptx');
   });
 });

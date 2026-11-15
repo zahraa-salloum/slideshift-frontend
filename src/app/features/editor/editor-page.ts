@@ -77,6 +77,30 @@ export function screensText(item: EditorItem): string {
   return `${screens[0]}–${screens[screens.length - 1]}`;
 }
 
+/** Characters a file name can not have on Windows, macOS or Linux (slashes become hyphens). */
+const UNSAFE = /[<>:"|?*]+/g;
+
+/**
+ * "EECE455-632 - Chapter 1 - Interactive.html": the course, then the project, so downloads of
+ * several courses stay apart in one folder. A course code such as "EECE455/632" loses its slash.
+ */
+export function downloadName(
+  course: string,
+  title: string,
+  slide: number | undefined,
+  extension: string,
+): string {
+  const clean = (text: string) =>
+    text
+      .replace(/[\\/]+/g, '-')
+      .replace(UNSAFE, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const parts = [clean(course), clean(title) || 'SlideShift'].filter(Boolean);
+  const base = parts.join(' - ') + (slide ? ` - slide ${slide}` : '');
+  return `${base}.${extension}`;
+}
+
 /** The key of the title screen row: not a section, so it can not be edited, deleted or changed. */
 export const TITLE_KEY = 'title-screen';
 
@@ -621,9 +645,7 @@ export class EditorPage {
       next: (blob) => {
         this.busy.set(null);
         const extension = kind === 'slide_pdf' ? 'pdf' : kind;
-        const name = `${p.title.replace(/[^\w\- ]+/g, '').trim() || 'slideshift'}${
-          slide ? `_slide_${slide}` : ''
-        }.${extension}`;
+        const name = downloadName(p.course.code, p.title, slide, extension);
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;

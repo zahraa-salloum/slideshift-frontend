@@ -16,6 +16,13 @@
   gap: var(--space-3);
 }
 
+/* The delete button is as tall as the buttons beside it (40 px, not the 36 px of an icon button). */
+.header-actions [ssIconButton] {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+}
+
 .section-title {
   margin-bottom: var(--space-4);
 }
@@ -79,4 +86,9 @@
   height: 320px;
   border-radius: var(--radius-lg);
   background: var(--color-skeleton);
+}
+
+.delete-error {
+  display: block;
+  margin-bottom: var(--space-4);
 }

@@ -9,8 +9,9 @@ import {
   untracked,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { Dialog } from '@angular/cdk/dialog';
+import { Router, RouterLink } from '@angular/router';
+import { filter, forkJoin, switchMap } from 'rxjs';
 
 import { CoursesApi } from '../../../core/data/courses.api';
 import { ProjectsApi } from '../../../core/data/projects.api';
@@ -22,7 +23,9 @@ import { plural } from '../../../shared/utils/format';
 import { Alert } from '../../../shared/ui/alert/alert';
 import { Button } from '../../../shared/ui/button/button';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { ConfirmDialog, ConfirmDialogData } from '../../../shared/ui/dialog/confirm-dialog';
 import { Icon } from '../../../shared/ui/icon/icon';
+import { IconButton } from '../../../shared/ui/icon-button/icon-button';
 import { ProjectCard } from '../../../shared/ui/project-card/project-card';
 import { ProjectActions } from '../../projects/project-actions.service';
 
@@ -34,7 +37,7 @@ const CHANGE = { faithful: 'Faithful', light: 'Light changes', rich: 'Rich chang
 @Component({
   selector: 'ss-course-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Alert, Button, EmptyState, Icon, ProjectCard],
+  imports: [RouterLink, Alert, Button, EmptyState, Icon, IconButton, ProjectCard],
   templateUrl: './course-detail.html',
   styleUrl: './course-detail.css',
 })
@@ -47,11 +50,15 @@ export class CourseDetail {
   private readonly actions = inject(ProjectActions);
   private readonly title = inject(Title);
   private readonly store = inject(WorkspaceStore);
+  private readonly dialog = inject(Dialog);
+  private readonly router = inject(Router);
 
   protected readonly course = signal<Course | null>(null);
   protected readonly projects = signal<Project[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly notFound = signal(false);
+  /** Why the course could not be deleted (a project still being made), shown over the page. */
+  protected readonly deleteError = signal<string | null>(null);
 
   protected readonly subtitle = computed(() => {
     const c = this.course();
@@ -101,6 +108,38 @@ export class CourseDetail {
       },
       error: (e: unknown) => this.error.set(toApiError(e).message),
     });
+  }
+
+  /** Asks first, then deletes the course with its projects and goes back to the course list. */
+  protected deleteCourse(): void {
+    const c = this.course();
+    if (!c) return;
+    this.deleteError.set(null);
+    const projects = c.project_count
+      ? ` and its ${plural(c.project_count, 'project')}, with their slides, lectures and edits,`
+      : '';
+    const ref = this.dialog.open<boolean, ConfirmDialogData>(ConfirmDialog, {
+      data: {
+        title: `Delete ${c.code}?`,
+        message: `${c.code} · ${c.name}${projects} will be deleted. This can not be undone.`,
+        confirmLabel: 'Delete course',
+        danger: true,
+      },
+      role: 'alertdialog',
+      ariaLabel: 'Delete course',
+    });
+    ref.closed
+      .pipe(
+        filter((ok) => ok === true),
+        switchMap(() => this.coursesApi.delete(c.id)),
+      )
+      .subscribe({
+        next: () => {
+          this.store.loadCourses();
+          void this.router.navigate(['/courses']);
+        },
+        error: (e: unknown) => this.deleteError.set(toApiError(e).message),
+      });
   }
 
   private load(id: string): void {

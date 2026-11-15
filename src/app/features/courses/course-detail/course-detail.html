@@ -16,12 +16,22 @@
 } @else if (error(); as message) {
   <ss-alert tone="error">{{ message }}</ss-alert>
 } @else if (course(); as c) {
+  @if (deleteError(); as message) {
+    <ss-alert tone="error" class="delete-error">{{ message }}</ss-alert>
+  }
   <header class="page-header">
     <div>
       <h1 class="text-h1">{{ c.code }}</h1>
       <p>{{ subtitle() }}</p>
     </div>
     <div class="header-actions">
+      <button
+        ssIconButton
+        icon="trash"
+        variant="outline"
+        [label]="'Delete ' + c.code"
+        (click)="deleteCourse()"
+      ></button>
       <a ssButton [routerLink]="['/courses', c.id, 'defaults']">Edit defaults</a>
       <a ssButton variant="primary" routerLink="/projects/new" [queryParams]="{ course: c.id }">
         <ss-icon name="plus" [size]="20" /> New project

@@ -22,6 +22,11 @@ export class CoursesApi {
     return this.http.post<Course>(this.base, body);
   }
 
+  /** Deletes the course and every project in it. */
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${encodeURIComponent(id)}`);
+  }
+
   update(id: string, body: CourseUpdate): Observable<Course> {
     return this.http.patch<Course>(`${this.base}/${encodeURIComponent(id)}`, body);
   }
