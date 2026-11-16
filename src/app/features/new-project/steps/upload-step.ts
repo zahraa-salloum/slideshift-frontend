@@ -78,7 +78,10 @@ export class UploadStep {
   });
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.upload?.unsubscribe());
+    inject(DestroyRef).onDestroy(() => {
+      this.upload?.unsubscribe();
+      this.store.uploading.set(false);
+    });
     // Fill the next steps from the course defaults once the courses are known.
     effect(() => {
       const courses = this.workspace.courses();
@@ -140,6 +143,10 @@ export class UploadStep {
     this.upload?.unsubscribe();
     this.error.set(null);
     this.progress.set(0);
+    // The deck from before (a saved draft, or the last upload) goes at once, so it can not be
+    // used by mistake while the new one is read, and Continue waits for the new one.
+    this.store.setDeck(null);
+    this.store.uploading.set(true);
     this.upload = this.api.uploadDeck(file, true).subscribe({
       next: (event) => {
         if (event.type === HttpEventType.UploadProgress && event.total) {
@@ -147,12 +154,14 @@ export class UploadStep {
           this.progress.set(Math.round((event.loaded / event.total) * 90));
         } else if (event.type === HttpEventType.Response && event.body) {
           this.store.setDeck(event.body);
+          this.store.uploading.set(false);
           this.pending.set(null);
           this.progress.set(null);
         }
       },
       error: (e: unknown) => {
         this.error.set(toApiError(e).message);
+        this.store.uploading.set(false);
         this.progress.set(null);
       },
     });

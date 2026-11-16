@@ -83,13 +83,23 @@ describe('WizardStore', () => {
     expect(store.firstIncomplete()).toBe('slides');
   });
 
-  it('stops at the look step while the colours are not readable', () => {
+  it('waits on the upload step while a new deck is being read', () => {
+    // "Chapter 1 - V5" was made with the V4 deck: Continue was open while the new one was read.
+    store.courseId.set('c1');
+    store.setDeck(deck);
+    store.consent.set(true);
+    expect(store.firstIncomplete()).toBeNull();
+    store.uploading.set(true);
+    expect(store.firstIncomplete()).toBe('upload');
+    store.uploading.set(false);
+    expect(store.firstIncomplete()).toBeNull();
+  });
+
+  it('lets the lecturer continue with colours that are hard to read', () => {
     store.courseId.set('c1');
     store.setDeck(deck);
     store.consent.set(true);
     store.colorsReadable.set(false);
-    expect(store.firstIncomplete()).toBe('look');
-    store.colorsReadable.set(true);
     expect(store.firstIncomplete()).toBeNull();
   });
 

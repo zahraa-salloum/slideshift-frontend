@@ -114,7 +114,7 @@ export class LookStep {
 
   constructor() {
     effect(() => this.store.save());
-    // Unreadable colours would fail the colour check on every slide, so they block Continue.
+    // Hard to read colours keep their warning, and Continue becomes "Continue anyway".
     effect(() => {
       const result = this.check();
       this.store.colorsReadable.set(result ? result.readable : null);

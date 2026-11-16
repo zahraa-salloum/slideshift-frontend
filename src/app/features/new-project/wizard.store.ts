@@ -108,6 +108,12 @@ export class WizardStore {
   readonly againOf = signal<string | null>(null);
   /** Set by the Look step from the readability check. Null while it is not known yet. */
   readonly colorsReadable = signal<boolean | null>(null);
+  /**
+   * A deck is being uploaded and read (about 40 seconds for a PowerPoint). Until the answer comes,
+   * the wizard can not go on: leaving the Upload step drops the answer, and the project was made
+   * with the deck from before (run "Chapter 1 - V5" used the V4 deck).
+   */
+  readonly uploading = signal(false);
 
   readonly selectedCount = computed(() => this.selected().size);
   readonly figureCount = computed(() =>
@@ -121,11 +127,18 @@ export class WizardStore {
 
   /** The first step that still misses something, or null when everything is filled in. */
   readonly firstIncomplete = computed<StepId | null>(() => {
-    if (!this.courseId() || !this.title().trim() || !this.deck() || !this.consent()) {
+    if (
+      this.uploading() ||
+      !this.courseId() ||
+      !this.title().trim() ||
+      !this.deck() ||
+      !this.consent()
+    ) {
       return 'upload';
     }
     if (this.selectedCount() === 0) return 'slides';
-    if (this.look().colors.length !== 4 || this.colorsReadable() === false) return 'look';
+    // Hard to read colours only warn: the lecturer may continue anyway.
+    if (this.look().colors.length !== 4) return 'look';
     return null;
   });
 

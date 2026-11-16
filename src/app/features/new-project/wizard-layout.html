@@ -57,7 +57,7 @@
       </button>
     } @else {
       <button ssButton variant="primary" type="button" [disabled]="!canContinue()" (click)="next()">
-        Continue
+        {{ continueLabel() }}
       </button>
     }
   </div>

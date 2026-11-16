@@ -62,9 +62,14 @@ export class WizardLayout {
     if (step === 'mode') return true;
     if (step === 'upload') return this.store.firstIncomplete() !== 'upload';
     if (step === 'slides') return this.store.selectedCount() > 0;
-    if (step === 'look') return this.store.colorsReadable() !== false;
     return true;
   });
+  /** Colours that are hard to read are the lecturer's choice: the warning stays, the button says so. */
+  protected readonly continueLabel = computed(() =>
+    this.current() === 'look' && this.store.colorsReadable() === false
+      ? 'Continue anyway'
+      : 'Continue',
+  );
   protected readonly startLabel = computed(() => {
     if (this.store.againOf()) return 'Generate again';
     return this.store.mode() === 'slides' ? 'Start building slides' : 'Start building the lecture';
