@@ -336,19 +336,30 @@
         @if (current(); as item) {
           @if (!lesson()) {
             <div class="compare">
-              <section class="pane">
-                <h3 class="pane__label">Original slide</h3>
-                <img
-                  class="original"
-                  [src]="originalUrl(item.source_slides[0])"
-                  [alt]="'Original slide ' + item.source_slides[0] + ': ' + item.title"
-                  width="1280"
-                  height="720"
+              @if (state()?.creative) {
+                <ss-source-lines
+                  class="pane"
+                  [lines]="item.sources ?? []"
+                  [slides]="item.source_slides"
+                  [number]="+item.key"
+                  (add)="addLine({ line: $event, slide: +item.key })"
+                  (goTo)="goToSlide($event)"
                 />
-              </section>
+              } @else {
+                <section class="pane">
+                  <h3 class="pane__label">Original slide</h3>
+                  <img
+                    class="original"
+                    [src]="originalUrl(item.source_slides[0])"
+                    [alt]="'Original slide ' + item.source_slides[0] + ': ' + item.title"
+                    width="1280"
+                    height="720"
+                  />
+                </section>
+              }
               <section class="pane">
                 <h3 class="pane__label pane__label--brand">
-                  Template slide ·
+                  {{ state()?.creative ? 'Creative slide ' + item.number : 'Template slide' }} ·
                   {{ editing() ? 'editing text' : kindLabel(item.kind) + ' layout · 1280 × 720' }}
                 </h3>
                 <div class="result">
@@ -432,6 +443,11 @@
       [locked]="!!busy() || !!state()?.patch || onTitle()"
       [figures]="currentFigures()"
       [aiTexts]="currentTexts()"
+      [creative]="state()?.creative ?? null"
+      [items]="state()?.items ?? []"
+      (addLine)="addLine($event)"
+      (leaveLine)="leaveLine($event)"
+      (goTo)="goToSlide($event)"
       (propose)="propose($event)"
       (approve)="approve($event)"
       (revoke)="revoke($event)"

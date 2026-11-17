@@ -40,6 +40,18 @@ const STATUS: Record<FigureStatus, { label: string; tone: 'ok' | 'warn' | 'plain
     },
   };
 
+/** Creative slides: the place for an AI picture, which has no picture of its own. */
+const SLOT: Partial<
+  Record<FigureStatus, { label: string; tone: 'ok' | 'warn' | 'plain'; text: string }>
+> = {
+  picture: { label: 'No picture', tone: 'plain', text: 'The slide shows no picture here.' },
+  waiting: {
+    label: 'Waiting',
+    tone: 'warn',
+    text: 'Made by AI for this slide, in your theme. Check that it fits the slide before you approve it.',
+  },
+};
+
 const TOO_TALL = {
   label: 'Picture',
   tone: 'plain' as const,
@@ -55,7 +67,8 @@ const TOO_TALL = {
     @if (waiting().length; as n) {
       <p class="intro">
         {{ n }} AI {{ n === 1 ? 'picture' : 'pictures' }} on this {{ noun() }}. Until you approve
-        {{ n === 1 ? 'it' : 'one' }}, the {{ noun() }} uses the original.
+        {{ n === 1 ? 'it' : 'one' }}, the {{ noun() }}
+        {{ allSlots() ? 'has no picture' : 'uses the original' }}.
       </p>
       @if (n > 1) {
         <button
@@ -80,8 +93,13 @@ const TOO_TALL = {
         <header class="head">
           <span class="icon" aria-hidden="true"><ss-icon [name]="icon(figure)" [size]="20" /></span>
           <div class="name">
-            <h3>Figure {{ i + 1 }}</h3>
-            <p>{{ kind(figure) }} · from slide {{ figure.slide }}</p>
+            @if (figure.slot) {
+              <h3>AI picture</h3>
+              <p>Placed by the AI on slide {{ figure.slide }}</p>
+            } @else {
+              <h3>Figure {{ i + 1 }}</h3>
+              <p>{{ kind(figure) }} · from slide {{ figure.slide }}</p>
+            }
           </div>
           <span [class]="'tag tag--' + status(figure).tone">
             <ss-icon
@@ -111,7 +129,7 @@ const TOO_TALL = {
               (click)="!version.on_page && choose.emit({ figure: figure.id, key: version.key })"
             >
               <span class="thumb" aria-hidden="true">
-                <ss-icon [name]="versionIcon(version.key)" [size]="20" />
+                <ss-icon [name]="versionIcon(version.key, figure)" [size]="20" />
               </span>
               <span>{{ version.label }}</span>
             </button>
@@ -136,7 +154,7 @@ const TOO_TALL = {
               [disabled]="busy()"
               (click)="choose.emit({ figure: figure.id, key: 'original' })"
             >
-              Keep original
+              {{ figure.slot ? 'No picture' : 'Keep original' }}
             </button>
             <button
               type="button"
@@ -359,7 +377,10 @@ export class FigureCards {
     return figure.versions.some((v) => v.key === 'diagram' && v.on_page);
   }
 
+  protected readonly allSlots = computed(() => this.waiting().every((f) => f.slot));
+
   protected status(figure: Figure) {
+    if (figure.slot) return SLOT[figure.status] ?? STATUS[figure.status];
     return figure.too_tall && figure.status === 'picture' ? TOO_TALL : STATUS[figure.status];
   }
 
@@ -376,8 +397,8 @@ export class FigureCards {
     return figure.chart ? 'bar-chart' : 'image';
   }
 
-  protected versionIcon(key: string): IconName {
-    if (key === 'original') return 'image';
+  protected versionIcon(key: string, figure?: Figure): IconName {
+    if (key === 'original') return figure?.slot ? 'x-circle' : 'image';
     return key === 'diagram' ? 'bar-chart' : 'sparkle';
   }
 }

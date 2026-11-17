@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 
-import { PictureSettings } from '../../../core/models/course.model';
+import { CreativeSettings, PictureSettings } from '../../../core/models/course.model';
 
 import {
   ChangeLevel,
@@ -11,8 +11,14 @@ import {
 } from '../../../core/models/wizard.model';
 import { ChoiceCard } from '../../../shared/ui/choice-card/choice-card';
 import { Button } from '../../../shared/ui/button/button';
+import { CreativeOptions } from '../../../shared/ui/creative-options/creative-options';
 import { PictureOptions } from '../../../shared/ui/picture-options/picture-options';
-import { RECOMMENDED_LESSON_AI, RECOMMENDED_SLIDES_AI, WizardStore } from '../wizard.store';
+import {
+  RECOMMENDED_CREATIVE_AI,
+  RECOMMENDED_LESSON_AI,
+  RECOMMENDED_SLIDES_AI,
+  WizardStore,
+} from '../wizard.store';
 
 interface Option<T extends string> {
   value: T;
@@ -28,7 +34,7 @@ function toggled<T>(items: readonly T[], item: T, on: boolean): T[] {
 @Component({
   selector: 'ss-ai-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChoiceCard, Button, PictureOptions],
+  imports: [ChoiceCard, Button, PictureOptions, CreativeOptions],
   templateUrl: './ai-step.html',
   styleUrls: ['./step.css'],
   styles: `
@@ -133,10 +139,17 @@ export class AiStep {
     return `Up to ${n} ${n === 1 ? 'picture' : 'pictures'} in these slides · one image model call each · charts and diagrams are skipped`;
   });
 
+  /** Creative slides: what the AI pictures cost at most. */
+  protected readonly creativeNote = computed(() => {
+    const n = this.store.creativeAi().pictures;
+    return `Up to ${n} ${n === 1 ? 'picture' : 'pictures'} · one image model call each · the cost is on the Review step`;
+  });
+
   constructor() {
     effect(() => {
       this.store.slidesAi();
       this.store.lessonAi();
+      this.store.creativeAi();
       this.store.save();
     });
   }
@@ -200,8 +213,20 @@ export class AiStep {
     this.store.lessonAi.update((ai) => ({ ...ai, show_original_button: on }));
   }
 
+  protected setCreative(settings: CreativeSettings): void {
+    this.store.creativeAi.update((ai) => ({ ...ai, ...settings }));
+  }
+
+  protected setCreativeLayout(value: SlideLayout, event: Event): void {
+    const on = (event.target as HTMLInputElement).checked;
+    this.store.creativeAi.update((ai) => ({ ...ai, layouts: toggled(ai.layouts, value, on) }));
+  }
+
   protected recommended(): void {
-    if (this.store.mode() === 'slides') this.store.slidesAi.set(RECOMMENDED_SLIDES_AI);
+    if (this.store.mode() === 'creative') {
+      // The footer is part of the look, not an AI setting, so it stays as chosen.
+      this.store.creativeAi.update((ai) => ({ ...RECOMMENDED_CREATIVE_AI, footer: ai.footer }));
+    } else if (this.store.mode() === 'slides') this.store.slidesAi.set(RECOMMENDED_SLIDES_AI);
     // The page style is how students read the lecture, not an AI setting, so it stays as chosen.
     else this.store.lessonAi.set({ ...RECOMMENDED_LESSON_AI });
   }

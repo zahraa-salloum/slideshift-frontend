@@ -1,14 +1,22 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { AiText, Check, EditorItem, Figure, KIND_LABEL } from '../../core/models/editor.model';
+import {
+  AiText,
+  Check,
+  CreativeInfo,
+  EditorItem,
+  Figure,
+  KIND_LABEL,
+} from '../../core/models/editor.model';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
 import { AiApprovals } from './ai-approvals';
+import { CreativeText } from './creative-text';
 import { checkSummary, slidesText } from './editor-page';
 import { FigureCards } from './figure-cards';
 
-export type Tab = 'overview' | 'checks' | 'figures';
+export type Tab = 'overview' | 'checks' | 'text' | 'figures';
 
 /**
  * The right hand panel of the editor: Overview, Checks and Figures tabs, and "Change this
@@ -17,7 +25,7 @@ export type Tab = 'overview' | 'checks' | 'figures';
 @Component({
   selector: 'ss-editor-inspector',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, Button, Icon, AiApprovals, FigureCards],
+  imports: [FormsModule, Button, Icon, AiApprovals, CreativeText, FigureCards],
   templateUrl: './editor-inspector.html',
   styleUrl: './editor-inspector.css',
 })
@@ -29,6 +37,13 @@ export class EditorInspector {
   readonly locked = input(false);
   readonly figures = input<Figure[]>([]);
   readonly aiTexts = input<AiText[]>([]);
+  /** Creative slides: where the deck's text went, for the Text tab. Null for other modes. */
+  readonly creative = input<CreativeInfo | null>(null);
+  /** Every slide, for the Text tab's "Add to slide" and "Where your slides went". */
+  readonly items = input<EditorItem[]>([]);
+  readonly addLine = output<{ line: string; slide: number }>();
+  readonly leaveLine = output<string>();
+  readonly goTo = output<number>();
   readonly propose = output<string>();
   readonly approve = output<string>();
   readonly revoke = output<string>();

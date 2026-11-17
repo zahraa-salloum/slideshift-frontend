@@ -13,7 +13,7 @@ interface ModeOption {
   points: string[];
 }
 
-/** Step 1: Slides or Interactive lecture. */
+/** Step 1: Slides, Interactive lecture or Creative slides. */
 @Component({
   selector: 'ss-mode-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,7 +21,7 @@ interface ModeOption {
   template: `
     <div class="intro">
       <h1 class="text-h1">What do you want to make?</h1>
-      <p>You can make the other kind from the same deck later.</p>
+      <p>You can make another kind from the same deck later.</p>
     </div>
     <fieldset class="modes">
       <legend class="sr-only">Mode</legend>
@@ -53,8 +53,8 @@ interface ModeOption {
   styles: `
     .modes {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: var(--space-8);
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: var(--space-6);
       margin: 0;
       padding: 0;
       border: 0;
@@ -148,6 +148,17 @@ export class ModeStep {
         'Steps, cards, charts, tabs and quizzes',
         'Works on phones, tablets and laptops',
         'Download as one HTML file',
+      ],
+    },
+    {
+      value: 'creative',
+      icon: 'image',
+      title: 'Creative slides',
+      text: 'New slides written from the text of your deck, with AI pictures.',
+      points: [
+        'Keeps your text, not your slide order',
+        'Only as many AI pictures as you allow',
+        'Your template, colours and logo',
       ],
     },
   ];

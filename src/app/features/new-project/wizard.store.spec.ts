@@ -130,6 +130,50 @@ describe('WizardStore', () => {
     expect(restored.deck()).toBeNull();
   });
 
+  it('sends creative choices, takes them from the course, and keeps them over a reload', () => {
+    store.courseId.set('c1');
+    store.setDeck(deck);
+    store.mode.set('creative');
+    expect(store.slideBased()).toBe(true);
+    expect(store.modeLabel()).toBe('Creative slides');
+    store.creativeAi.update((ai) => ({ ...ai, pictures: 5, theme: 'watercolour' }));
+    store.save();
+    const request = store.request();
+    expect(request.mode).toBe('creative');
+    expect(request.creative_ai?.pictures).toBe(5);
+    expect(request.creative_ai?.layouts).toContain('bullets');
+
+    const again = TestBed.runInInjectionContext(() => new WizardStore());
+    expect(again.mode()).toBe('creative');
+    expect(again.creativeAi().theme).toBe('watercolour');
+
+    store.applyCourse({
+      id: 'c2',
+      code: 'CMPS 200',
+      name: 'Algorithms',
+      term: 'Fall',
+      colors: ['#8c1d40', '#d6a461', '#1f1f1f', '#ffffff'],
+      defaults: {
+        slides_look: 'classic',
+        lesson_template: 'classic',
+        font: 'Inter',
+        slides_change_level: 'light',
+        figure_mode: 'keep',
+        keep_slide_structure: false,
+        include_quiz: false,
+        lesson_page_style: 'slides',
+        creative: { ...store.creativeAi(), pictures: 12, text: 'main', theme_text: 'calm campus' },
+      },
+      project_count: 0,
+      needs_review_count: 0,
+      failed_count: 0,
+      created_at: '',
+      updated_at: '',
+    });
+    expect(store.creativeAi().pictures).toBe(12);
+    expect(store.creativeAi().text).toBe('main');
+  });
+
   it('turns file names into project names', () => {
     expect(titleFromFile('ch01_intro-to-algorithms.pptx')).toBe('Ch01 intro to algorithms');
     expect(titleFromFile('.pdf')).toBe('New project');

@@ -20,6 +20,18 @@
     >
       Checks ({{ checks().length }})
     </button>
+    @if (creative(); as info) {
+      <button
+        type="button"
+        role="tab"
+        class="tab"
+        [class.tab--on]="tab() === 'text'"
+        [attr.aria-selected]="tab() === 'text'"
+        (click)="tab.set('text')"
+      >
+        Text{{ info.left_out.length ? ' (' + info.left_out.length + ')' : '' }}
+      </button>
+    }
     <button
       type="button"
       role="tab"
@@ -28,7 +40,7 @@
       [attr.aria-selected]="tab() === 'figures'"
       (click)="tab.set('figures')"
     >
-      Figures ({{ figures().length }})
+      {{ creative() ? 'Pictures' : 'Figures (' + figures().length + ')' }}
     </button>
   </div>
 
@@ -43,6 +55,11 @@
               <p class="chosen__reason">{{ item.reason }}</p>
             } @else if (lesson()) {
               <p class="chosen__reason">Made from {{ slidesText(item.source_slides) }}.</p>
+            } @else if (creative()) {
+              <p class="chosen__reason">
+                A new slide written from the text of
+                {{ slidesText(item.source_slides) || 'no slide' }}.
+              </p>
             } @else {
               <p class="chosen__reason">
                 The content of slide {{ item.source_slides[0] }} in this layout.
@@ -185,6 +202,19 @@
                 }
               </div>
             </div>
+          }
+        }
+        @case ('text') {
+          @if (creative(); as info) {
+            <ss-creative-text
+              [info]="info"
+              [items]="items()"
+              [current]="+item.key"
+              [locked]="locked()"
+              (add)="addLine.emit($event)"
+              (leave)="leaveLine.emit($event)"
+              (goTo)="goTo.emit($event)"
+            />
           }
         }
         @case ('figures') {

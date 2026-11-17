@@ -56,6 +56,8 @@ export class WizardApi {
     figure_count: number;
     figure_mode: string;
     picture_mode: string;
+    /** Creative slides: the most AI pictures allowed. */
+    picture_count?: number;
   }): Observable<Estimate> {
     return this.http.post<Estimate>(`${this.base}/projects/estimate`, body);
   }

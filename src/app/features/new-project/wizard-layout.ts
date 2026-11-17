@@ -72,7 +72,7 @@ export class WizardLayout {
   );
   protected readonly startLabel = computed(() => {
     if (this.store.againOf()) return 'Generate again';
-    return this.store.mode() === 'slides' ? 'Start building slides' : 'Start building the lecture';
+    return this.store.mode() === 'lesson' ? 'Start building the lecture' : 'Start building slides';
   });
 
   constructor() {
@@ -80,7 +80,7 @@ export class WizardLayout {
     // Home and the course page link here with ?mode= and ?course=.
     const query = this.route.snapshot.queryParamMap;
     const mode = query.get('mode');
-    if (mode === 'slides' || mode === 'lesson') this.store.mode.set(mode);
+    if (mode === 'slides' || mode === 'lesson' || mode === 'creative') this.store.mode.set(mode);
     // A project started from a course page: that course's saved defaults fill the steps. The
     // course is fetched fresh, so defaults changed a moment ago in its settings are the ones used.
     const course = query.get('course');

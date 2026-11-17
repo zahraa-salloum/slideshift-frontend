@@ -1,9 +1,10 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 
-import { Course, DEFAULT_PICTURES } from '../../core/models/course.model';
-import { ProjectMode } from '../../core/models/project.model';
+import { Course, DEFAULT_CREATIVE, DEFAULT_PICTURES } from '../../core/models/course.model';
+import { MODE_LABEL, ProjectMode, makesSlides } from '../../core/models/project.model';
 import {
+  CreativeAiSettings,
   Deck,
   LessonAiSettings,
   LookSettings,
@@ -61,6 +62,14 @@ export const RECOMMENDED_LESSON_AI: LessonAiSettings = {
   pictures: DEFAULT_PICTURES,
 };
 
+export const RECOMMENDED_CREATIVE_AI: CreativeAiSettings = {
+  ...DEFAULT_CREATIVE,
+  layouts: ['title', 'bullets', 'steps', 'two_column', 'table', 'callout'],
+  footer: 'number',
+};
+
+const MODES: ProjectMode[] = ['slides', 'lesson', 'creative'];
+
 const BRAND_COLORS = ['#0b6e85', '#4f9eaf', '#000000', '#ffffff'];
 const STORAGE_KEY = 'ss_new_project';
 
@@ -74,6 +83,7 @@ interface Saved {
   look: LookSettings;
   slidesAi: SlidesAiSettings;
   lessonAi: LessonAiSettings;
+  creativeAi: CreativeAiSettings;
   saveAsDefault: boolean;
   /** The failed project this wizard generates again, or null for a new project. */
   againOf: string | null;
@@ -103,6 +113,7 @@ export class WizardStore {
   });
   readonly slidesAi = signal<SlidesAiSettings>(RECOMMENDED_SLIDES_AI);
   readonly lessonAi = signal<LessonAiSettings>(RECOMMENDED_LESSON_AI);
+  readonly creativeAi = signal<CreativeAiSettings>(RECOMMENDED_CREATIVE_AI);
   readonly saveAsDefault = signal(false);
   /** "Generate again": the failed project that gets the new run. Null: a new project. */
   readonly againOf = signal<string | null>(null);
@@ -121,9 +132,9 @@ export class WizardStore {
       .filter((s) => this.selected().has(s.number))
       .reduce((sum, s) => sum + s.figures, 0),
   );
-  readonly modeLabel = computed(() =>
-    this.mode() === 'slides' ? 'Slides' : 'Interactive lecture',
-  );
+  readonly modeLabel = computed(() => MODE_LABEL[this.mode()]);
+  /** Slides and creative slides: a slide template, fixed 16:9 slides, PDF or PowerPoint. */
+  readonly slideBased = computed(() => makesSlides(this.mode()));
 
   /** The first step that still misses something, or null when everything is filled in. */
   readonly firstIncomplete = computed<StepId | null>(() => {
@@ -173,6 +184,12 @@ export class WizardStore {
       pictures: d.lesson_pictures ?? DEFAULT_PICTURES,
       components: withQuiz(ai.components, d.include_quiz),
     }));
+    this.creativeAi.update((ai) => ({
+      ...ai,
+      ...(d.creative ?? DEFAULT_CREATIVE),
+      footer: d.slides_footer ?? 'number',
+      layouts: withQuiz(ai.layouts, d.include_quiz),
+    }));
     this.save();
   }
 
@@ -188,6 +205,7 @@ export class WizardStore {
     this.look.set({ ...this.look(), ...setup.look });
     this.slidesAi.set({ ...this.slidesAi(), ...setup.slides_ai });
     this.lessonAi.set({ ...this.lessonAi(), ...setup.lesson_ai, page_style: 'slides' });
+    if (setup.creative_ai) this.creativeAi.set({ ...this.creativeAi(), ...setup.creative_ai });
     this.saveAsDefault.set(false);
     this.save();
   }
@@ -242,6 +260,7 @@ export class WizardStore {
       look: this.look(),
       slides_ai: this.slidesAi(),
       lesson_ai: this.lessonAi(),
+      creative_ai: this.creativeAi(),
       save_as_course_default: this.saveAsDefault(),
     };
   }
@@ -262,6 +281,7 @@ export class WizardStore {
       look: this.look(),
       slidesAi: this.slidesAi(),
       lessonAi: this.lessonAi(),
+      creativeAi: this.creativeAi(),
       saveAsDefault: this.saveAsDefault(),
       againOf: this.againOf(),
     };
@@ -288,7 +308,7 @@ export class WizardStore {
       return; // damaged saved state: start fresh
     }
     if (!saved) return;
-    if (saved.mode === 'slides' || saved.mode === 'lesson') this.mode.set(saved.mode);
+    if (saved.mode && MODES.includes(saved.mode)) this.mode.set(saved.mode);
     if (typeof saved.courseId === 'string') this.courseId.set(saved.courseId);
     if (typeof saved.title === 'string') this.title.set(saved.title);
     this.consent.set(saved.consent === true);
@@ -299,6 +319,7 @@ export class WizardStore {
     // A lecture is always slides now: a draft saved as a scrolling page becomes slides too.
     if (saved.lessonAi)
       this.lessonAi.set({ ...this.lessonAi(), ...saved.lessonAi, page_style: 'slides' });
+    if (saved.creativeAi) this.creativeAi.set({ ...this.creativeAi(), ...saved.creativeAi });
     this.saveAsDefault.set(saved.saveAsDefault === true);
     this.againOf.set(typeof saved.againOf === 'string' ? saved.againOf : null);
   }

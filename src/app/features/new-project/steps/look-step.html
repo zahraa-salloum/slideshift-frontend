@@ -1,14 +1,14 @@
 <div class="intro">
   <h1 class="text-h1">Choose the look</h1>
   <p>
-    Pick a {{ store.mode() === 'slides' ? 'slide look' : 'template' }}, then the colours and the
-    font. The preview updates as you choose.
+    Pick a {{ store.slideBased() ? 'slide look' : 'template' }}, then the colours and the font. The
+    preview updates as you choose.
   </p>
 </div>
 
 <div class="with-aside">
   <div>
-    @if (store.mode() === 'slides') {
+    @if (store.slideBased()) {
       <fieldset class="group">
         <legend>Slide template</legend>
         <p class="hint">Every slide uses the same template. Preview shows all its layouts.</p>
@@ -66,8 +66,8 @@
     <fieldset class="group">
       <legend>Colours</legend>
       <p class="hint">
-        Your {{ store.mode() === 'slides' ? 'slides' : 'lecture' }} may only use these four colours.
-        Text, numbers and footers are checked against them.
+        Your {{ store.slideBased() ? 'slides' : 'lecture' }} may only use these four colours. Text,
+        numbers and footers are checked against them.
       </p>
       <div class="stack">
         @if (store.deck()?.suggested_colors?.length === 4) {
@@ -173,7 +173,7 @@
     <fieldset class="group">
       <legend>Font</legend>
       <p class="hint">
-        Used for titles and text on every {{ store.mode() === 'slides' ? 'slide' : 'screen' }}.
+        Used for titles and text on every {{ store.slideBased() ? 'slide' : 'screen' }}.
       </p>
       <div class="fonts">
         @for (font of fonts; track font) {
@@ -194,7 +194,7 @@
       </div>
     </fieldset>
 
-    @if (store.mode() === 'slides') {
+    @if (store.slideBased()) {
       <fieldset class="group">
         <legend>Footer</legend>
         <p class="hint">
@@ -212,30 +212,40 @@
                   ? footerLine() + ' on the left, 3 / 17 on the right.'
                   : footer.text
               "
-              [checked]="store.slidesAi().footer === footer.value"
+              [checked]="chosenFooter() === footer.value"
               (picked)="setFooter($event)"
             />
           }
         </div>
       </fieldset>
+
+      @if (logoPlace(); as place) {
+        <fieldset class="group">
+          <legend>Logo</legend>
+          <p class="hint">
+            The logo of {{ course()?.code }} goes {{ place }}. Change it, or where it goes, in
+            <a [routerLink]="['/courses', store.courseId(), 'defaults']">Course defaults</a>.
+          </p>
+        </fieldset>
+      }
     }
   </div>
 
   <aside class="aside" aria-label="Example">
-    <h2>Example {{ store.mode() === 'slides' ? 'slide' : 'screen' }}</h2>
+    <h2>Example {{ store.slideBased() ? 'slide' : 'screen' }}</h2>
     @if (example(); as page) {
       <ss-example-frame
         class="example"
         [html]="page.html"
-        [label]="'Example ' + (store.mode() === 'slides' ? 'slide' : 'screen')"
-        [height]="store.mode() === 'slides' ? 720 : 900"
+        [label]="'Example ' + (store.slideBased() ? 'slide' : 'screen')"
+        [height]="store.slideBased() ? 720 : 900"
       />
     } @else {
       <div class="example example--loading" aria-hidden="true"></div>
     }
     <p class="note">
       Example content. Your own
-      {{ store.mode() === 'slides' ? 'slides appear' : 'lecture appears' }} after you start.
+      {{ store.slideBased() ? 'slides appear' : 'lecture appears' }} after you start.
     </p>
   </aside>
 </div>

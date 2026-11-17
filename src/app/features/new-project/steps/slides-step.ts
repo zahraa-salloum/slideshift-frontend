@@ -235,9 +235,7 @@ export class SlidesStep {
   protected noPicture(slide: number): void {
     this.missing.update((set) => new Set(set).add(slide));
   }
-  protected readonly target = computed(() =>
-    this.store.mode() === 'slides' ? 'new slides' : 'lecture',
-  );
+  protected readonly target = computed(() => (this.store.slideBased() ? 'new slides' : 'lecture'));
 
   protected toggle(number: number, event: Event): void {
     this.store.toggleSlide(number, (event.target as HTMLInputElement).checked);

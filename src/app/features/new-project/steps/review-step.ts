@@ -5,6 +5,12 @@ import { catchError, debounceTime, of, switchMap } from 'rxjs';
 
 import { TemplatesApi } from '../../../core/data/templates.api';
 import { WizardApi } from '../../../core/data/wizard.api';
+import {
+  CreativeSettings,
+  DEFAULT_PICTURES,
+  THEME_LABEL,
+  cleanThemeText,
+} from '../../../core/models/course.model';
 import { templateName } from '../../../core/models/template.model';
 import { WorkspaceStore } from '../../../core/data/workspace.store';
 import { formatMoney } from '../../../shared/utils/format';
@@ -41,20 +47,25 @@ export class ReviewStep {
   protected readonly course = computed(
     () => this.workspace.courses()?.find((c) => c.id === this.store.courseId()) ?? null,
   );
+  /** Creative slides keep the deck's figures as pictures and replace none of them. */
   protected readonly figureMode = computed(() =>
-    this.store.mode() === 'slides'
-      ? this.store.slidesAi().figure_mode
-      : this.store.lessonAi().figure_mode,
+    this.store.mode() === 'creative'
+      ? 'keep'
+      : this.store.mode() === 'slides'
+        ? this.store.slidesAi().figure_mode
+        : this.store.lessonAi().figure_mode,
   );
 
-  protected readonly pictures = computed(
-    () => (this.store.mode() === 'slides' ? this.store.slidesAi() : this.store.lessonAi()).pictures,
+  protected readonly pictures = computed(() =>
+    this.store.mode() === 'creative'
+      ? DEFAULT_PICTURES
+      : (this.store.mode() === 'slides' ? this.store.slidesAi() : this.store.lessonAi()).pictures,
   );
 
   protected readonly rows = computed(() => {
     const look = this.store.look();
     const lookText =
-      (this.store.mode() === 'slides'
+      (this.store.slideBased()
         ? `${templateName(look.slides_look, this.slideTemplates())} template`
         : `${templateName(look.lesson_template, this.lessonTemplates())} template`) +
       ` · ${SOURCE[look.color_source]} · ${look.font}`;
@@ -67,7 +78,9 @@ export class ReviewStep {
         ? ` · ${kinds} replaced by AI${p.approval ? ', you approve each one' : ''}`
         : '');
     let ai: string;
-    if (this.store.mode() === 'slides') {
+    if (this.store.mode() === 'creative') {
+      ai = creativeSummary(this.store.creativeAi(), this.store.selectedCount());
+    } else if (this.store.mode() === 'slides') {
       const s = this.store.slidesAi();
       const quiz = s.layouts.includes('quiz') ? '' : ' (no quiz)';
       ai = `${LEVEL[s.change_level]} · ${s.layouts.length} of 7 layouts${quiz} · ${figures}`;
@@ -101,6 +114,7 @@ export class ReviewStep {
     figure_count: this.store.figureCount(),
     figure_mode: this.figureMode(),
     picture_mode: this.pictures().mode,
+    picture_count: this.store.mode() === 'creative' ? this.store.creativeAi().pictures : 0,
   }));
 
   protected readonly estimate = toSignal(
@@ -132,4 +146,23 @@ export class ReviewStep {
   protected setDefault(event: Event): void {
     this.store.saveAsDefault.set((event.target as HTMLInputElement).checked);
   }
+}
+
+/** The AI options of creative slides in one line, as in the Figma Review step. */
+export function creativeSummary(c: CreativeSettings, slides: number): string {
+  const text = c.text === 'most' ? 'Keep almost all of the text' : 'Keep the main points';
+  const count =
+    c.slide_count === null
+      ? `the AI decides how many slides${slides ? ` (about ${Math.max(3, Math.round(slides * 0.45))} to ${Math.max(5, Math.round(slides * 0.7))})` : ''}`
+      : `about ${c.slide_count} slides`;
+  const clean = cleanThemeText(c.theme_text);
+  const words = clean ? `: "${clean}"` : '';
+  const pictures =
+    c.pictures === 0
+      ? 'no AI pictures'
+      : `up to ${c.pictures} AI ${c.pictures === 1 ? 'picture' : 'pictures'}, ${THEME_LABEL[c.theme]}${words}` +
+        (c.approval ? ' · you approve each picture' : '');
+  const own =
+    c.own_pictures === 'keep' ? 'your pictures kept with their text' : 'your pictures left out';
+  return `${text} · ${count} · ${pictures} · ${own}`;
 }

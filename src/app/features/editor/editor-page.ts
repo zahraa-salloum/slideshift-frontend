@@ -44,6 +44,7 @@ import { ScreenSketch } from '../../shared/ui/screen-sketch/screen-sketch';
 import { CompareDialog, CompareDialogData } from './compare-dialog';
 import { EditTextPanel } from './edit-text-panel';
 import { EditorInspector } from './editor-inspector';
+import { SourceLines } from './source-lines';
 import { FigureEditor } from './figure-editor';
 import { ProposedChange } from './proposed-change';
 import { PreviewDialog, PreviewDialogData } from './preview-dialog';
@@ -156,6 +157,7 @@ export function checkSummary(checks: Check[]): string {
     StatusBadge,
     ScreenSketch,
     EditorInspector,
+    SourceLines,
     FigureEditor,
     ProposedChange,
     EditTextPanel,
@@ -369,6 +371,37 @@ export class EditorPage {
     this.openFigureId.set(null);
     this.notice.set(null);
     this.revealInList();
+  }
+
+  /** Creative slides: shows the new slide with this key (from a source line or the Text tab). */
+  protected goToSlide(key: number): void {
+    const item = this.rows().find((i) => i.key === String(key));
+    if (item) this.select(item);
+  }
+
+  /** Creative slides: a line that is on no slide goes on a slide. Built and checked again. */
+  protected addLine(change: { line: string; slide: number }): void {
+    const s = this.state();
+    if (!s) return;
+    this.run(
+      'Adding the line',
+      this.api.line(s.project_id, { action: 'add_line', line: change.line, slide: change.slide }),
+    ).subscribe((next) => {
+      if (!next) return;
+      this.goToSlide(change.slide);
+      this.notice.set({ text: 'The line was added to the slide.', undo: true });
+    });
+  }
+
+  /** Creative slides: the lecturer leaves a line out on purpose. No page changes. */
+  protected leaveLine(line: string): void {
+    const s = this.state();
+    if (!s) return;
+    this.run('Saving', this.api.line(s.project_id, { action: 'leave_line', line })).subscribe(
+      (next) => {
+        if (next) this.notice.set({ text: 'The line stays out of the slides.', undo: true });
+      },
+    );
   }
 
   /** Keeps the chosen row in view in the list, after the arrows or a jump moved past it. */

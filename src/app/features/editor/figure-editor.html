@@ -24,11 +24,15 @@
   <div class="pair">
     <section>
       <h3 class="label">
-        Original picture · slide {{ figure().slide
+        {{ figure().slot ? 'No picture' : 'Original picture' }} · slide {{ figure().slide
         }}{{ onPage() === 'original' ? ' · on the page' : '' }}
       </h3>
       <div class="box">
-        <img [src]="urlFor()('original')" [alt]="'Figure ' + number() + ' as on the slide'" />
+        @if (figure().slot) {
+          <p class="none">A new place for a picture on this slide. It has no picture of its own.</p>
+        } @else {
+          <img [src]="urlFor()('original')" [alt]="'Figure ' + number() + ' as on the slide'" />
+        }
       </div>
     </section>
     <section>
@@ -46,7 +50,9 @@
         }
       </h3>
       <div class="box box--brand" [class.box--cleared]="isImage(selected()) && cleared()">
-        @if (isImage(selected())) {
+        @if (figure().slot && selected() === 'original') {
+          <p class="none">No picture: the slide shows only its text.</p>
+        } @else if (isImage(selected())) {
           @if (cropping()) {
             <ss-crop-box
               [src]="pictureUrl(selected())"

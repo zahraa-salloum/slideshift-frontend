@@ -68,7 +68,7 @@
     </ol>
 
     <div class="slides-head">
-      <h2 class="slides-title">Slides</h2>
+      <h2 class="slides-title">{{ project()?.mode === 'creative' ? 'New slides' : 'Slides' }}</h2>
       <span>{{ counts() }}</span>
     </div>
     <ul class="slides" role="list">

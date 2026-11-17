@@ -37,6 +37,19 @@
       <a ssButton routerLink="/projects/new" [queryParams]="{ mode: 'lesson' }">Start a lecture</a>
     </div>
   </article>
+  <article class="mode">
+    <span class="mode__icon" aria-hidden="true"><ss-icon name="image" [size]="24" /></span>
+    <div>
+      <h2 class="text-h2">Go creative</h2>
+      <p class="mode__text">
+        New slides written from the text of your deck, with AI pictures where they help.
+      </p>
+      <p class="mode__tags">Creative slides · your template and logo · PDF or PowerPoint</p>
+      <a ssButton routerLink="/projects/new" [queryParams]="{ mode: 'creative' }"
+        >Start creative slides</a
+      >
+    </div>
+  </article>
 </section>
 
 <section aria-labelledby="continue-title" class="block">

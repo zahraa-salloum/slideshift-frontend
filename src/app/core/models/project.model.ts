@@ -1,6 +1,12 @@
 import { CourseRef } from './course.model';
 
-export type ProjectMode = 'slides' | 'lesson';
+/** Creative slides are template slides too: new ones, written from the deck's text, with AI pictures. */
+export type ProjectMode = 'slides' | 'lesson' | 'creative';
+
+/** Slides and creative slides share the slide editor, checks and downloads. */
+export function makesSlides(mode: ProjectMode | null | undefined): boolean {
+  return mode === 'slides' || mode === 'creative';
+}
 export type ProjectStatus = 'processing' | 'needs_review' | 'ready' | 'failed';
 export type ProjectSort = 'last_edited' | 'created' | 'title';
 
@@ -44,4 +50,5 @@ export interface ProjectQuery {
 export const MODE_LABEL: Record<ProjectMode, string> = {
   slides: 'Slides',
   lesson: 'Interactive lecture',
+  creative: 'Creative slides',
 };

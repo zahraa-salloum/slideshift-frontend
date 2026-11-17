@@ -39,6 +39,60 @@ export const DEFAULT_PICTURES: PictureSettings = {
   approval: true,
 };
 
+export type CreativeTheme = 'match' | 'photo' | 'flat' | 'watercolour' | 'line';
+export const MAX_CREATIVE_PICTURES = 20;
+export const THEME_TEXT_CHARS = 120;
+
+/**
+ * Creative slides: new slides written from the deck's text, with AI pictures. theme_text is the
+ * one thing typed here that reaches a model, and only the image model sees it.
+ */
+export interface CreativeSettings {
+  /** "most": every line is placed. "main": details may be left out (listed in the editor). */
+  text: 'most' | 'main';
+  /** Null: the AI decides, about one slide per idea. */
+  slide_count: number | null;
+  /** The most AI pictures the AI may add. 0: none. */
+  pictures: number;
+  theme: CreativeTheme;
+  theme_text: string;
+  /** The new pictures wait in the editor; the slide has no picture until approved. */
+  approval: boolean;
+  /** The deck's own photos, charts and diagrams. */
+  own_pictures: 'keep' | 'drop';
+}
+
+export const DEFAULT_CREATIVE: CreativeSettings = {
+  text: 'most',
+  slide_count: null,
+  pictures: 8,
+  theme: 'match',
+  theme_text: '',
+  approval: true,
+  own_pictures: 'keep',
+};
+
+/**
+ * The theme in the lecturer's words as the image model gets it: one line, letters, numbers and
+ * plain punctuation, at most THEME_TEXT_CHARS. The same rule as the API (images.clean_theme_text).
+ */
+export function cleanThemeText(text: string): string {
+  return text
+    .replace(/[^\p{L}\p{N}\s,.'()&/_-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, THEME_TEXT_CHARS)
+    .trim();
+}
+
+export const THEME_LABEL: Record<CreativeTheme, string> = {
+  match: 'Match the subject',
+  photo: 'Realistic photo',
+  flat: 'Flat illustration',
+  watercolour: 'Watercolour',
+  line: 'Line art',
+};
+
 export interface CourseDefaults {
   slides_look: SlidesLook;
   slides_change_level: ChangeLevel;
@@ -57,6 +111,8 @@ export interface CourseDefaults {
   lesson_figure_mode?: FigureMode | null;
   slides_pictures?: PictureSettings;
   lesson_pictures?: PictureSettings;
+  /** Missing on courses saved before creative slides existed. */
+  creative?: CreativeSettings;
   font: CourseFont;
 }
 

@@ -428,6 +428,23 @@
         <ss-picture-options [value]="d.lesson_pictures!" (changed)="setLessonPictures($event)" />
       </section>
 
+      <!-- Creative slides -->
+      <section id="creative" class="ss-card" aria-labelledby="creative-title">
+        <div class="section-head">
+          <h2 id="creative-title" class="text-h2" tabindex="-1">Creative slides</h2>
+          <p>
+            Used when a project in this course makes creative slides. The slide template, colours,
+            font and logo come from the sections above.
+          </p>
+        </div>
+        <ss-creative-options
+          [value]="d.creative!"
+          [wide]="true"
+          note="One image model call per picture, only for the slides that need one"
+          (changed)="setCreative($event)"
+        />
+      </section>
+
       @if (saveError(); as message) {
         <ss-alert tone="error">{{ message }}</ss-alert>
       }

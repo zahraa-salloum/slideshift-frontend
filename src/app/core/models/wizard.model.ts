@@ -1,6 +1,7 @@
 import { ProjectMode } from './project.model';
 import {
   CourseFont,
+  CreativeSettings,
   LessonTemplate,
   PageStyle,
   PictureSettings,
@@ -91,6 +92,11 @@ export interface LessonAiSettings {
   pictures: PictureSettings;
 }
 
+export interface CreativeAiSettings extends CreativeSettings {
+  layouts: SlideLayout[];
+  footer: SlidesFooter;
+}
+
 export interface ProjectCreate {
   course_id: string;
   deck_id: string;
@@ -100,6 +106,8 @@ export interface ProjectCreate {
   look: LookSettings;
   slides_ai: SlidesAiSettings;
   lesson_ai: LessonAiSettings;
+  /** Missing on projects made before creative slides existed. */
+  creative_ai?: CreativeAiSettings;
   save_as_course_default: boolean;
 }
 
@@ -141,4 +149,15 @@ export interface Run {
   finished_at: string | null;
   /** AI pictures are made at the end of this run. */
   ai_pictures?: boolean;
+  /** Creative slides, once the plan is made. */
+  creative?: CreativeProgress | null;
+}
+
+/** Creative slides: new slides planned, the deck's lines on them, AI pictures planned of the most allowed. */
+export interface CreativeProgress {
+  planned: number;
+  lines: number;
+  placed: number;
+  pictures: number;
+  allowed: number;
 }

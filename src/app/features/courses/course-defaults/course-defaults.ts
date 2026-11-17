@@ -35,6 +35,8 @@ import {
   Course,
   CourseDefaults,
   CourseFont,
+  CreativeSettings,
+  DEFAULT_CREATIVE,
   DEFAULT_PICTURES,
   FigureMode,
   PictureSettings,
@@ -49,6 +51,7 @@ import { ChoiceCard } from '../../../shared/ui/choice-card/choice-card';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { PictureOptions } from '../../../shared/ui/picture-options/picture-options';
+import { CreativeOptions } from '../../../shared/ui/creative-options/creative-options';
 
 const HEX = /^#[0-9a-f]{6}$/;
 
@@ -74,6 +77,7 @@ export function completeDefaults(d: CourseDefaults): CourseDefaults {
     slides_logo: d.slides_logo ?? 'cover_footer',
     slides_pictures: d.slides_pictures ?? DEFAULT_PICTURES,
     lesson_pictures: d.lesson_pictures ?? DEFAULT_PICTURES,
+    creative: { ...DEFAULT_CREATIVE, ...(d.creative ?? {}) },
   };
 }
 
@@ -105,7 +109,16 @@ interface Option<T extends string> {
 @Component({
   selector: 'ss-course-defaults',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Alert, Button, ChoiceCard, EmptyState, Icon, PictureOptions],
+  imports: [
+    RouterLink,
+    Alert,
+    Button,
+    ChoiceCard,
+    CreativeOptions,
+    EmptyState,
+    Icon,
+    PictureOptions,
+  ],
   templateUrl: './course-defaults.html',
   styleUrl: './course-defaults.css',
 })
@@ -140,6 +153,7 @@ export class CourseDefaultsPage {
     { id: 'logo', label: 'Logo' },
     { id: 'slides', label: 'Slides' },
     { id: 'lecture', label: 'Interactive lecture' },
+    { id: 'creative', label: 'Creative slides' },
   ];
   protected readonly fonts: CourseFont[] = ['Inter', 'Plus Jakarta Sans', 'Source Serif 4'];
   private readonly templatesApi = inject(TemplatesApi);
@@ -351,6 +365,10 @@ export class CourseDefaultsPage {
 
   protected setLessonPictures(value: PictureSettings): void {
     this.set('lesson_pictures', value);
+  }
+
+  protected setCreative(value: CreativeSettings): void {
+    this.set('creative', value);
   }
 
   protected setQuiz(event: Event): void {

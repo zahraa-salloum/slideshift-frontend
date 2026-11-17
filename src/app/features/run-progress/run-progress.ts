@@ -98,7 +98,18 @@ export class RunProgress {
   });
   protected readonly heading = computed(() => {
     const lesson = this.project()?.mode === 'lesson';
-    const what = lesson ? 'lecture' : 'slides';
+    const what = lesson
+      ? 'lecture'
+      : this.project()?.mode === 'creative' && !this.finished()
+        ? 'creative slides'
+        : 'slides';
+    if (
+      this.project()?.mode === 'creative' &&
+      !this.finished() &&
+      this.run()?.status !== 'queued'
+    ) {
+      return 'Writing your creative slides';
+    }
     switch (this.run()?.status) {
       case 'done':
         return lesson ? 'Your lecture is ready to review' : 'Your slides are ready to review';
@@ -127,17 +138,51 @@ export class RunProgress {
     const done = r?.status === 'done';
     const message = r?.message ?? '';
     const picturing = /AI picture|Sorting picture/.test(message);
+    const creative = this.project()?.mode === 'creative';
+    const plan = r?.creative;
     const pictures: Phase[] = r?.ai_pictures
       ? [
           {
             title: 'Make AI pictures',
             detail: picturing
               ? message
-              : 'Photos and drawings in your look · they wait for your approval in the editor',
+              : creative
+                ? plan
+                  ? `${plan.pictures} planned · you allowed up to ${plan.allowed} · they wait for your approval in the editor`
+                  : 'Up to the number you allowed · they wait for your approval in the editor'
+                : 'Photos and drawings in your look · they wait for your approval in the editor',
             state: done ? 'done' : picturing ? 'working' : 'waiting',
           },
         ]
       : [];
+    if (creative) {
+      // Creative slides: the new slides are known only once the plan is made.
+      return [
+        {
+          title: 'Plan the new slides',
+          detail: plan
+            ? `${plan.planned} new slides from ${this.project()?.slide_count ?? ''} · ${plan.placed} of ${plan.lines} lines of text placed`
+            : r?.status === 'queued'
+              ? 'Waiting for a free worker'
+              : message || 'Reading the text of your slides',
+          state: plan || done ? 'done' : started ? 'working' : 'waiting',
+        },
+        {
+          title: 'Write and check each slide',
+          detail: plan
+            ? `${checked} of ${slides} checked · colours, lost or added text, footer, layout`
+            : 'After the plan',
+          state:
+            done || (plan && checked === slides) ? 'done' : checked > 0 ? 'working' : 'waiting',
+        },
+        ...pictures,
+        {
+          title: 'Fix what failed',
+          detail: 'Automatic fixes first, then one repair by the model',
+          state: done ? 'done' : 'waiting',
+        },
+      ];
+    }
     return [
       { title: 'Read the deck', detail: `${slides} slides`, state: 'done' },
       {

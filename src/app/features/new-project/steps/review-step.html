@@ -34,10 +34,17 @@
     <h2 id="sent-title">What will be sent</h2>
     @if (estimate(); as e) {
       <ul class="sent">
-        <li>
-          {{ store.selectedCount() }} slides, {{ e.slides_per_call }} per call: {{ e.calls }} model
-          {{ e.calls === 1 ? 'call' : 'calls' }}
-        </li>
+        @if (store.mode() === 'creative') {
+          <li>
+            The text of {{ store.selectedCount() }} slides: 1 call to plan the new slides, then
+            {{ e.slides_per_call }} slides per call: {{ e.calls }} model calls in all
+          </li>
+        } @else {
+          <li>
+            {{ store.selectedCount() }} slides, {{ e.slides_per_call }} per call:
+            {{ e.calls }} model {{ e.calls === 1 ? 'call' : 'calls' }}
+          </li>
+        }
         <li>Up to {{ e.max_repairs_per_call }} repair for each call that fails a check</li>
         @if (e.extra_figure_calls) {
           <li>
@@ -47,7 +54,12 @@
         } @else {
           <li>Figures stay as pictures, so no extra calls</li>
         }
-        @if (e.picture_calls) {
+        @if (e.picture_calls && store.mode() === 'creative') {
+          <li>
+            Up to {{ e.picture_calls }} AI {{ e.picture_calls === 1 ? 'picture' : 'pictures' }}, one
+            image model call each: at most {{ money(e.picture_usd) }}
+          </li>
+        } @else if (e.picture_calls) {
           <li>
             Up to {{ e.picture_calls }} photos and drawings made again by AI:
             {{ e.picture_calls }} image {{ e.picture_calls === 1 ? 'call' : 'calls' }}
@@ -70,12 +82,20 @@
     }
     <p class="note">
       Time: usually a few minutes. Long decks and rebuilt figures take longer.
-      @if (pictures().mode === 'replace') {
+      @if (
+        pictures().mode === 'replace' ||
+        (store.mode() === 'creative' && store.creativeAi().pictures)
+      ) {
         AI pictures add about 10 seconds each.
       }
     </p>
     <p class="note">
-      Your slides are sent to the AI model. You can leave the next page while it works.
+      @if (store.mode() === 'creative' && store.creativeAi().theme_text.trim()) {
+        The text of your slides is sent to the AI model, and your theme only to the image model.
+      } @else {
+        Your slides are sent to the AI model.
+      }
+      You can leave the next page while it works.
     </p>
   </aside>
 </div>

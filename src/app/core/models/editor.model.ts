@@ -45,6 +45,42 @@ export interface Figure {
   crops?: Record<string, number[]>;
   /** The versions whose flat background is removed. */
   backgrounds?: string[];
+  /** Creative slides: the place for an AI picture on a new slide. Its "original" is no picture. */
+  slot?: boolean;
+}
+
+/** Creative slides: a line of an old slide this new slide was written from, and where it is now. */
+export interface SourceLine {
+  /** "13.2": the second line of old slide 13. */
+  id: string;
+  /** The old slide. */
+  slide: number;
+  text: string;
+  /** The new slide it is on, null when it is on no slide. */
+  where: number | null;
+  /** On no slide, and not decided yet. */
+  open: boolean;
+}
+
+export interface LeftOutLine {
+  id: string;
+  slide: number;
+  text: string;
+  /** The new slide it fits best. */
+  suggested: number | null;
+}
+
+/** Creative slides for the whole deck: the text kept, lines on no slide, where each old slide went. */
+export interface CreativeInfo {
+  lines: number;
+  kept: number;
+  left_out: LeftOutLine[];
+  moves: { slide: number; to: number[] }[];
+  pictures_allowed: number;
+  pictures_made: number;
+  theme: string;
+  theme_text: string;
+  plan_fallback: boolean;
 }
 
 /** Write it for me: a first prompt for a new picture, written by the text model, to edit. */
@@ -103,6 +139,8 @@ export interface EditorItem {
   texts?: TextField[];
   /** A picture of the new slide exists (Slides mode); changes after an edit. Empty: none. */
   picture?: string;
+  /** Creative slides: the lines of the old slides this new slide was written from. */
+  sources?: SourceLine[];
 }
 
 export interface PatchPreview {
@@ -129,6 +167,8 @@ export interface EditorState {
   ai_texts: AiText[];
   /** Short lived token that opens this project's generated pages in the sandboxed iframe. */
   page_token: string;
+  /** Creative slides only. */
+  creative?: CreativeInfo | null;
 }
 
 export type DownloadKind = 'pdf' | 'pptx' | 'html' | 'slide_pdf';

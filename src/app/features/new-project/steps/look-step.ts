@@ -13,7 +13,7 @@ import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } fr
 import { TemplatesApi } from '../../../core/data/templates.api';
 import { WizardApi } from '../../../core/data/wizard.api';
 import { WorkspaceStore } from '../../../core/data/workspace.store';
-import { CourseFont, SlidesFooter } from '../../../core/models/course.model';
+import { CourseFont, SlidesFooter, SlidesLogo } from '../../../core/models/course.model';
 import { Template } from '../../../core/models/template.model';
 import { ColorCheck, ColorSource } from '../../../core/models/wizard.model';
 import { ChoiceCard } from '../../../shared/ui/choice-card/choice-card';
@@ -23,6 +23,12 @@ import { WizardStore } from '../wizard.store';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const ROLE_NAMES = ['Main', 'Second', 'Text', 'Background'];
+const LOGO_PLACE: Record<SlidesLogo, string> = {
+  cover_footer: 'big on the first slide, small in the footer of every other slide',
+  cover: 'big on the first slide only',
+  footer: 'small in the footer of every slide',
+  none: 'not on the slides',
+};
 
 /** Step 4: slide look or lesson template, the four locked colours and the font. */
 @Component({
@@ -61,7 +67,7 @@ export class LookStep {
     toObservable(
       computed(() => {
         const look = this.store.look();
-        const slides = this.store.mode() === 'slides';
+        const slides = this.store.slideBased();
         const id = slides ? look.slides_look : look.lesson_template;
         return `${slides ? 'slides' : 'lesson'}|${id}|${look.colors.join(',')}`;
       }),
@@ -143,8 +149,24 @@ export class LookStep {
     () => `${this.course()?.code ?? 'Course'} · ${this.store.title().trim() || 'Project'}`,
   );
 
+  /** The footer chosen for the mode being made (slides, or creative slides). */
+  protected readonly chosenFooter = computed(() =>
+    this.store.mode() === 'creative'
+      ? this.store.creativeAi().footer
+      : this.store.slidesAi().footer,
+  );
+
+  /** Where the course logo goes on slides, as set in Course defaults. Null: the course has none. */
+  protected readonly logoPlace = computed(() => {
+    const course = this.course();
+    if (!course?.logo) return null;
+    return LOGO_PLACE[course.defaults.slides_logo ?? 'cover_footer'];
+  });
+
   protected setFooter(value: string): void {
-    this.store.slidesAi.update((ai) => ({ ...ai, footer: value as SlidesFooter }));
+    const footer = value as SlidesFooter;
+    if (this.store.mode() === 'creative') this.store.creativeAi.update((ai) => ({ ...ai, footer }));
+    else this.store.slidesAi.update((ai) => ({ ...ai, footer }));
   }
 
   protected setFont(font: CourseFont): void {

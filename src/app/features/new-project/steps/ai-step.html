@@ -1,14 +1,47 @@
 <div class="intro">
   <h1 class="text-h1">What may the AI do?</h1>
-  <p>
-    Choose how far your {{ store.mode() === 'slides' ? 'slides' : 'lecture' }} may change. You
-    approve every change in the editor.
-  </p>
+  @if (store.mode() === 'creative') {
+    <p>
+      New slides are written from the text of your deck. You approve every AI picture in the editor.
+    </p>
+  } @else {
+    <p>
+      Choose how far your {{ store.mode() === 'slides' ? 'slides' : 'lecture' }} may change. You
+      approve every change in the editor.
+    </p>
+  }
 </div>
 
 <div class="with-aside">
   <div>
-    @if (store.mode() === 'slides') {
+    @if (store.mode() === 'creative') {
+      <ss-creative-options
+        [value]="store.creativeAi()"
+        [slideCount]="store.selectedCount()"
+        [note]="creativeNote()"
+        (changed)="setCreative($event)"
+      />
+      <fieldset class="group">
+        <legend>Layouts the AI may use</legend>
+        <p class="hint">Untick a layout to never use it. Fewer layouts give a more uniform deck.</p>
+        <div class="checks">
+          @for (layout of layouts; track layout.value) {
+            <label class="check">
+              <input
+                type="checkbox"
+                [checked]="store.creativeAi().layouts.includes(layout.value)"
+                [disabled]="
+                  store.creativeAi().layouts.length === 1 &&
+                  store.creativeAi().layouts.includes(layout.value)
+                "
+                (change)="setCreativeLayout(layout.value, $event)"
+              />
+              {{ layout.label }}
+            </label>
+          }
+        </div>
+      </fieldset>
+    } @else if (store.mode() === 'slides') {
       <fieldset class="group">
         <legend>How much may change</legend>
         <p class="hint">The words and numbers always come from your slides.</p>
@@ -227,7 +260,26 @@
 
   <aside class="aside" aria-labelledby="next-title">
     <h2 id="next-title">What happens next</h2>
-    @if (store.mode() === 'slides') {
+    @if (store.mode() === 'creative') {
+      <ol>
+        <li>
+          The model reads the text of your {{ store.selectedCount() }} slides and plans new slides,
+          about one per idea.
+        </li>
+        <li>
+          Code builds each slide in your template, colours and logo, then checks that your text was
+          kept.
+        </li>
+        @if (store.creativeAi().pictures > 0) {
+          <li>
+            The image model makes up to {{ store.creativeAi().pictures }}
+            {{ store.creativeAi().pictures === 1 ? 'picture' : 'pictures' }} in your theme and puts
+            each on the slide it fits.
+          </li>
+        }
+        <li>You review each slide, see any text left out, and download it as PDF or PowerPoint.</li>
+      </ol>
+    } @else if (store.mode() === 'slides') {
       <ol>
         <li>
           The model reads your {{ store.selectedCount() }} slides and picks a layout for each one.

@@ -369,3 +369,9 @@ textarea {
     transform: rotate(360deg);
   }
 }
+
+.none {
+  padding: var(--space-6);
+  color: var(--color-text-secondary);
+  text-align: center;
+}

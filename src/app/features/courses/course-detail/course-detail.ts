@@ -19,7 +19,7 @@ import { TemplatesApi } from '../../../core/data/templates.api';
 import { ProjectsApi } from '../../../core/data/projects.api';
 import { WorkspaceStore } from '../../../core/data/workspace.store';
 import { toApiError } from '../../../core/http/api-error';
-import { Course } from '../../../core/models/course.model';
+import { Course, DEFAULT_CREATIVE, THEME_LABEL } from '../../../core/models/course.model';
 import { Project } from '../../../core/models/project.model';
 import { templateName } from '../../../core/models/template.model';
 import { plural } from '../../../shared/utils/format';
@@ -91,6 +91,7 @@ export class CourseDetail {
           : 'figures redrawn',
         ...(d.lesson_pictures?.mode === 'replace' ? ['AI pictures'] : []),
       ].join(' · '),
+      creativeNote: creativeNote({ ...DEFAULT_CREATIVE, ...(d.creative ?? {}) }),
       font: d.font,
     };
   });
@@ -170,4 +171,13 @@ export class CourseDetail {
       },
     });
   }
+}
+
+/** Creative slides in one line: "Keep almost all text · AI decides the count · up to 8 AI pictures, Flat illustration". */
+function creativeNote(c: typeof DEFAULT_CREATIVE): string {
+  return [
+    c.text === 'most' ? 'keep almost all text' : 'keep the main points',
+    c.slide_count === null ? 'AI decides the count' : `about ${c.slide_count} slides`,
+    c.pictures ? `up to ${c.pictures} AI pictures, ${THEME_LABEL[c.theme]}` : 'no AI pictures',
+  ].join(' · ');
 }
