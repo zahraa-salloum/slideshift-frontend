@@ -108,10 +108,14 @@ const BADGE: Record<Project['status'], BadgeStatus> = {
       outline: 2px solid var(--color-focus-ring);
       outline-offset: 2px;
     }
+    /* The shape of a slide, so the whole first slide shows at any card width. The picture
+       fills the box and nothing spills over the title (on a phone it did, by about 45px). */
     .thumb {
+      position: relative;
       display: grid;
       place-items: center;
-      height: 146px;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
       background: var(--color-info-tint);
       color: var(--color-brand-secondary);
     }
@@ -120,6 +124,8 @@ const BADGE: Record<Project['status'], BadgeStatus> = {
       border-bottom: 1px solid var(--color-border);
     }
     .thumb img {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;

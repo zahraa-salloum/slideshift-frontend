@@ -128,13 +128,17 @@
   }
 
   .brand {
-    padding: var(--space-6);
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-8) var(--space-6);
     border-right: 0;
     border-bottom: 1px solid var(--color-border);
   }
 
+  /* The logo alone fills the area above the form, so it is bigger and centred there. */
   .brand__logo {
-    --logo-height: 40px;
+    align-self: center;
+    --logo-height: 64px;
   }
 
   .brand__pitch,

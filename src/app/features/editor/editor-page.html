@@ -1,5 +1,5 @@
 <a class="skip-link" href="#editor-main">Skip to the {{ noun() }}</a>
-<header class="top">
+<header class="top editor-top">
   <a ssIconButton icon="arrow-left" label="Back to My projects" routerLink="/projects"></a>
   <div class="top__title">
     <h1 class="top__name">{{ project()?.title ?? '' }}</h1>
@@ -17,7 +17,7 @@
       (click)="undo()"
     ></button>
     <button ssButton type="button" [disabled]="!state()" (click)="preview()">
-      <ss-icon name="eye" [size]="20" /> Preview
+      <ss-icon name="eye" [size]="20" /><span class="btn-label">Preview</span>
     </button>
     @if (lesson()) {
       <button
@@ -27,7 +27,7 @@
         [disabled]="!state() || !!busy()"
         (click)="download('html')"
       >
-        <ss-icon name="download" [size]="20" /> Download HTML
+        <ss-icon name="download" [size]="20" /><span class="btn-label">Download HTML</span>
       </button>
     } @else {
       <button
@@ -37,7 +37,7 @@
         [disabled]="!state() || !!busy()"
         [cdkMenuTriggerFor]="downloads"
       >
-        <ss-icon name="download" [size]="20" /> Download
+        <ss-icon name="download" [size]="20" /><span class="btn-label">Download</span>
       </button>
     }
   </div>
@@ -212,7 +212,7 @@
         (background)="figureBackground(figure.id, $event)"
       />
     } @else {
-      <div class="bar">
+      <div class="bar editor-bar">
         @if (listHidden() && !focused()) {
           <button
             ssIconButton
@@ -261,20 +261,22 @@
           </div>
         }
         @if (editing()) {
-          <span class="editing-chip"><ss-icon name="pencil" [size]="16" /> Editing text</span>
-          <button type="button" class="link" [disabled]="!!busy()" (click)="stopEditing()">
-            Cancel
-          </button>
-          <button
-            ssButton
-            variant="primary"
-            size="sm"
-            type="button"
-            [disabled]="!!busy()"
-            (click)="saveText()"
-          >
-            {{ fit() && !fit()!.fits ? 'Save anyway' : 'Save and check' }}
-          </button>
+          <div class="bar__edit">
+            <span class="editing-chip"><ss-icon name="pencil" [size]="16" /> Editing text</span>
+            <button type="button" class="link" [disabled]="!!busy()" (click)="stopEditing()">
+              Cancel
+            </button>
+            <button
+              ssButton
+              variant="primary"
+              size="sm"
+              type="button"
+              [disabled]="!!busy()"
+              (click)="saveText()"
+            >
+              {{ fit() && !fit()!.fits ? 'Save anyway' : 'Save and check' }}
+            </button>
+          </div>
         } @else if (lesson()) {
           <button
             ssButton
@@ -303,7 +305,7 @@
             [disabled]="!current()?.texts?.length || !!busy() || !!state()?.patch"
             (click)="startEditing()"
           >
-            <ss-icon name="pencil" [size]="16" /> Edit text
+            <ss-icon name="pencil" [size]="16" /> <span class="btn-label">Edit text</span>
           </button>
         }
         <button
