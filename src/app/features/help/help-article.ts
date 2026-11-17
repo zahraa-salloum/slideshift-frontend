@@ -72,6 +72,8 @@ import { GUIDES, findGuide } from './help-content';
     .crumbs {
       display: flex;
       gap: var(--space-2);
+      /* room under the sticky breadcrumb, so the article scrolls under a gap */
+      padding-bottom: var(--space-4);
       font: 400 12px/1.4 var(--font-sans);
       color: var(--color-text-secondary);
     }
