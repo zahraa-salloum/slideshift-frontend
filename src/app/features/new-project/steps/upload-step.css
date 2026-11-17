@@ -41,7 +41,7 @@
   background: var(--color-info-tint);
 }
 
-.drop:focus-within {
+.drop:has(:focus-visible) {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
@@ -81,7 +81,7 @@
   cursor: pointer;
 }
 
-.drop__replace:focus-within {
+.drop__replace:has(:focus-visible) {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }

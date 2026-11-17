@@ -136,7 +136,7 @@ import { WizardStore } from '../wizard.store';
       padding: calc(var(--space-3) + 1px);
       opacity: 0.55;
     }
-    .slide:focus-within .thumb {
+    .slide:has(:focus-visible) .thumb {
       outline: 2px solid var(--color-focus-ring);
       outline-offset: 2px;
     }

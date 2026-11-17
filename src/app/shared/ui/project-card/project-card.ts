@@ -1,7 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 
+import { API_BASE_URL } from '../../../core/http/api.config';
 import { MODE_LABEL, Project } from '../../../core/models/project.model';
 import { timeAgo } from '../../utils/format';
 import { Icon } from '../icon/icon';
@@ -22,7 +31,13 @@ const BADGE: Record<Project['status'], BadgeStatus> = {
   imports: [RouterLink, CdkMenu, CdkMenuItem, CdkMenuTrigger, Icon, IconButton, StatusBadge],
   template: `
     <article class="card" [class.card--row]="layout() === 'list'">
-      <div class="thumb" aria-hidden="true"><ss-icon name="template" [size]="24" /></div>
+      <div class="thumb" [class.thumb--picture]="picture()" aria-hidden="true">
+        @if (picture(); as src) {
+          <img [src]="src" alt="" loading="lazy" decoding="async" (error)="broken.set(true)" />
+        } @else {
+          <ss-icon name="template" [size]="24" />
+        }
+      </div>
       <div class="body">
         <h3 class="title">
           <a class="stretched" [routerLink]="['/projects', project().id]">{{ project().title }}</a>
@@ -89,7 +104,7 @@ const BADGE: Record<Project['status'], BadgeStatus> = {
     .card:hover {
       border-color: var(--color-brand-secondary);
     }
-    .card:focus-within {
+    .card:has(:focus-visible) {
       outline: 2px solid var(--color-focus-ring);
       outline-offset: 2px;
     }
@@ -99,6 +114,16 @@ const BADGE: Record<Project['status'], BadgeStatus> = {
       height: 146px;
       background: var(--color-info-tint);
       color: var(--color-brand-secondary);
+    }
+    .thumb--picture {
+      background: var(--color-page-background);
+      border-bottom: 1px solid var(--color-border);
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
     }
     .body {
       display: flex;
@@ -172,6 +197,18 @@ export class ProjectCard {
   readonly layout = input<'grid' | 'list'>('grid');
   readonly rename = output<Project>();
   readonly remove = output<Project>();
+
+  private readonly base = inject(API_BASE_URL);
+  /** The picture failed to load (no finished run, or no slide with a picture): the icon shows. */
+  protected readonly broken = signal(false);
+  /** The first slide or lecture screen. `v` changes after every edit, so a new picture loads. */
+  protected readonly picture = computed(() => {
+    const p = this.project();
+    if (!p.preview_token || this.broken()) return null;
+    const token = encodeURIComponent(p.preview_token);
+    const version = encodeURIComponent(p.updated_at);
+    return `${this.base}/projects/${encodeURIComponent(p.id)}/preview?token=${token}&v=${version}`;
+  });
 
   protected readonly mode = computed(() => MODE_LABEL[this.project().mode]);
   protected readonly badge = computed(() => BADGE[this.project().status]);

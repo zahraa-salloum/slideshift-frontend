@@ -266,26 +266,14 @@
 
         <fieldset class="group">
           <legend>Slide template</legend>
-          <div class="row row--3">
-            @for (look of looks(); track look.id) {
-              <ss-choice-card
-                name="slides-look"
-                [value]="look.id"
-                [title]="look.name"
-                [description]="look.description"
-                [checked]="d.slides_look === look.id"
-                (picked)="set('slides_look', $event)"
-              >
-                <a
-                  class="preview-link"
-                  target="_blank"
-                  [routerLink]="['/templates/slides', look.id]"
-                  [queryParams]="{ colors: colors().join(',') }"
-                  >Preview</a
-                >
-              </ss-choice-card>
-            }
-          </div>
+          <ss-template-carousel
+            kind="slides"
+            label="Slide template"
+            [templates]="looks()"
+            [selected]="d.slides_look"
+            [colors]="colors()"
+            (picked)="set('slides_look', $event)"
+          />
         </fieldset>
 
         <fieldset class="group">
@@ -351,26 +339,14 @@
 
         <fieldset class="group">
           <legend>Lesson template</legend>
-          <div class="row row--3">
-            @for (template of templates(); track template.id) {
-              <ss-choice-card
-                name="lesson-template"
-                [value]="template.id"
-                [title]="template.name"
-                [description]="template.description"
-                [checked]="d.lesson_template === template.id"
-                (picked)="set('lesson_template', $event)"
-              >
-                <a
-                  class="preview-link"
-                  target="_blank"
-                  [routerLink]="['/templates/lessons', template.id]"
-                  [queryParams]="{ colors: colors().join(',') }"
-                  >Preview</a
-                >
-              </ss-choice-card>
-            }
-          </div>
+          <ss-template-carousel
+            kind="lesson"
+            label="Lesson template"
+            [templates]="templates()"
+            [selected]="d.lesson_template"
+            [colors]="colors()"
+            (picked)="set('lesson_template', $event)"
+          />
         </fieldset>
 
         <fieldset class="group">

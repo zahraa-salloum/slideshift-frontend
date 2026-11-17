@@ -52,6 +52,7 @@ import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { PictureOptions } from '../../../shared/ui/picture-options/picture-options';
 import { CreativeOptions } from '../../../shared/ui/creative-options/creative-options';
+import { TemplateCarousel } from '../../../shared/ui/template-carousel/template-carousel';
 
 const HEX = /^#[0-9a-f]{6}$/;
 
@@ -118,6 +119,7 @@ interface Option<T extends string> {
     EmptyState,
     Icon,
     PictureOptions,
+    TemplateCarousel,
   ],
   templateUrl: './course-defaults.html',
   styleUrl: './course-defaults.css',

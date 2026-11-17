@@ -12,26 +12,14 @@
       <fieldset class="group">
         <legend>Slide template</legend>
         <p class="hint">Every slide uses the same template. Preview shows all its layouts.</p>
-        <div class="stack">
-          @for (look of looks(); track look.id) {
-            <ss-choice-card
-              name="slides-look"
-              [value]="look.id"
-              [title]="look.name"
-              [description]="look.description"
-              [checked]="store.look().slides_look === look.id"
-              (picked)="setLook($event)"
-            >
-              <a
-                class="preview-link"
-                target="_blank"
-                [routerLink]="['/templates/slides', look.id]"
-                [queryParams]="previewQuery()"
-                >Preview in your colours</a
-              >
-            </ss-choice-card>
-          }
-        </div>
+        <ss-template-carousel
+          kind="slides"
+          label="Slide template"
+          [templates]="looks()"
+          [selected]="store.look().slides_look"
+          [colors]="colors()"
+          (picked)="setLook($event)"
+        />
         <p class="later">
           Use your own PowerPoint template <span class="later__tag">Coming later</span>
         </p>
@@ -40,26 +28,14 @@
       <fieldset class="group">
         <legend>Lesson template</legend>
         <p class="hint">How the page looks. Students can use every template on a phone.</p>
-        <div class="stack">
-          @for (template of templates(); track template.id) {
-            <ss-choice-card
-              name="lesson-template"
-              [value]="template.id"
-              [title]="template.name"
-              [description]="template.description"
-              [checked]="store.look().lesson_template === template.id"
-              (picked)="setTemplate($event)"
-            >
-              <a
-                class="preview-link"
-                target="_blank"
-                [routerLink]="['/templates/lessons', template.id]"
-                [queryParams]="previewQuery()"
-                >Preview in your colours</a
-              >
-            </ss-choice-card>
-          }
-        </div>
+        <ss-template-carousel
+          kind="lesson"
+          label="Lesson template"
+          [templates]="templates()"
+          [selected]="store.look().lesson_template"
+          [colors]="colors()"
+          (picked)="setTemplate($event)"
+        />
       </fieldset>
     }
 

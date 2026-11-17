@@ -47,7 +47,7 @@ import { Icon } from '../icon/icon';
     .card:hover {
       border-color: var(--color-brand-secondary);
     }
-    .card:focus-within {
+    .card:has(:focus-visible) {
       outline: 2px solid var(--color-focus-ring);
       outline-offset: 2px;
     }

@@ -77,7 +77,7 @@ interface ModeOption {
       border: 2px solid var(--color-brand-primary);
       padding: calc(var(--space-6) - 1px);
     }
-    .mode:focus-within {
+    .mode:has(:focus-visible) {
       outline: 2px solid var(--color-focus-ring);
       outline-offset: 2px;
     }

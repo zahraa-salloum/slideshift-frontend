@@ -18,6 +18,7 @@ import { Template } from '../../../core/models/template.model';
 import { ColorCheck, ColorSource } from '../../../core/models/wizard.model';
 import { ChoiceCard } from '../../../shared/ui/choice-card/choice-card';
 import { ExampleFrame } from '../../../shared/ui/example-frame/example-frame';
+import { TemplateCarousel } from '../../../shared/ui/template-carousel/template-carousel';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { WizardStore } from '../wizard.store';
 
@@ -34,7 +35,7 @@ const LOGO_PLACE: Record<SlidesLogo, string> = {
 @Component({
   selector: 'ss-look-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ChoiceCard, ExampleFrame, Icon],
+  imports: [RouterLink, ChoiceCard, ExampleFrame, Icon, TemplateCarousel],
   templateUrl: './look-step.html',
   styleUrls: ['./step.css', './look-step.css'],
 })

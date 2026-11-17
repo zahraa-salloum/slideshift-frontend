@@ -21,6 +21,8 @@ export interface Project {
   failed_count: number;
   created_at: string;
   updated_at: string;
+  /** Opens the picture of the first slide or screen. Null while the project is being made. */
+  preview_token?: string | null;
 }
 
 export interface StatusCounts {

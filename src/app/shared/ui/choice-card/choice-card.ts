@@ -57,7 +57,7 @@ let nextId = 0;
       opacity: 0.55;
       cursor: not-allowed;
     }
-    .card:focus-within {
+    .card:has(:focus-visible) {
       outline: 2px solid var(--color-focus-ring);
       outline-offset: 2px;
     }
