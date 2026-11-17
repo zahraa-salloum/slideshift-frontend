@@ -8,6 +8,17 @@ export type ChangeLevel = 'faithful' | 'light' | 'rich';
 export type CourseFont = 'Inter' | 'Plus Jakarta Sans' | 'Source Serif 4';
 /** Footer of a template slide: the number on the right, and with "course" the course and chapter on the left. */
 export type SlidesFooter = 'number' | 'course';
+/** Where SlideShift draws the course logo on slides. A lecture shows it above its title. */
+export type SlidesLogo = 'cover_footer' | 'cover' | 'footer' | 'none';
+
+/** The course logo as stored. The picture itself is GET /courses/{id}/logo. */
+export interface CourseLogo {
+  width: number;
+  height: number;
+  background_removed: boolean;
+  /** Goes up with every change, so the page asks for the new picture. */
+  version: number;
+}
 
 export type PictureKind = 'photo' | 'drawing';
 export type PictureStyle = 'match' | 'flat' | 'photo';
@@ -33,6 +44,8 @@ export interface CourseDefaults {
   slides_change_level: ChangeLevel;
   /** Missing on courses saved before it existed: the slide number alone. */
   slides_footer?: SlidesFooter;
+  /** Missing on courses saved before it existed: big on the cover and small in the footer. */
+  slides_logo?: SlidesLogo;
   lesson_template: LessonTemplate;
   /** Not used any more: an interactive lecture is always slides. Kept as saved. */
   lesson_page_style: PageStyle;
@@ -55,6 +68,8 @@ export interface Course {
   /** Four locked theme colours as #rrggbb: lecturer content, shown in its own colours. */
   colors: string[];
   defaults: CourseDefaults;
+  /** Null when the course has no logo. */
+  logo?: CourseLogo | null;
   project_count: number;
   needs_review_count: number;
   failed_count: number;

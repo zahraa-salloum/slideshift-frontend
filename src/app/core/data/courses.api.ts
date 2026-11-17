@@ -30,4 +30,26 @@ export class CoursesApi {
   update(id: string, body: CourseUpdate): Observable<Course> {
     return this.http.patch<Course>(`${this.base}/${encodeURIComponent(id)}`, body);
   }
+
+  /** A PNG or JPEG up to 2 MB. The server keeps a redrawn copy. */
+  setLogo(id: string, file: File): Observable<Course> {
+    const form = new FormData();
+    form.append('logo', file, file.name);
+    return this.http.put<Course>(`${this.base}/${encodeURIComponent(id)}/logo`, form);
+  }
+
+  /** The logo as shown now (without its background when it was removed). */
+  logo(id: string): Observable<Blob> {
+    return this.http.get(`${this.base}/${encodeURIComponent(id)}/logo`, { responseType: 'blob' });
+  }
+
+  logoBackground(id: string, remove: boolean): Observable<Course> {
+    return this.http.post<Course>(`${this.base}/${encodeURIComponent(id)}/logo/background`, {
+      remove,
+    });
+  }
+
+  removeLogo(id: string): Observable<Course> {
+    return this.http.delete<Course>(`${this.base}/${encodeURIComponent(id)}/logo`);
+  }
 }

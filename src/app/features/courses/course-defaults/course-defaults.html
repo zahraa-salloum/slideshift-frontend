@@ -159,6 +159,104 @@
         </fieldset>
       </section>
 
+      <!-- Logo -->
+      <section id="logo" class="ss-card" aria-labelledby="logo-title">
+        <div class="section-head">
+          <h2 id="logo-title" class="text-h2" tabindex="-1">Logo</h2>
+          <p>
+            Optional. SlideShift places it on the slides and above the lecture title. Pictures in
+            your decks that show the same logo are left out, so it never appears twice.
+          </p>
+        </div>
+
+        <div class="logo">
+          @if (c.logo; as logo) {
+            <div
+              class="logo__box"
+              [class.logo__box--cleared]="logo.background_removed"
+              [attr.aria-busy]="!!logoWork()"
+            >
+              @if (logoUrl(); as url) {
+                <img [src]="url" [alt]="c.code + ' logo'" />
+              }
+              @if (logoWork(); as label) {
+                <div class="logo__working" role="status">
+                  <ss-icon name="loader" [size]="20" /> {{ label }}…
+                </div>
+              }
+            </div>
+            <div class="logo__actions">
+              <button
+                ssButton
+                variant="ghost"
+                size="sm"
+                type="button"
+                [disabled]="!!logoWork()"
+                [attr.aria-pressed]="logo.background_removed"
+                (click)="toggleLogoBackground()"
+              >
+                {{ logo.background_removed ? 'Restore background' : 'Remove background' }}
+              </button>
+              <label class="logo__pick" [class.logo__pick--off]="!!logoWork()">
+                Replace
+                <input
+                  type="file"
+                  class="sr-only"
+                  [accept]="logoAccept"
+                  [disabled]="!!logoWork()"
+                  (change)="pickLogo($event)"
+                />
+              </label>
+              <button
+                type="button"
+                class="link-button link-button--danger"
+                [disabled]="!!logoWork()"
+                (click)="deleteLogo()"
+              >
+                Delete logo
+              </button>
+            </div>
+          } @else {
+            <label class="logo__drop" [class.logo__pick--off]="!!logoWork()">
+              <input
+                type="file"
+                class="sr-only"
+                [accept]="logoAccept"
+                [disabled]="!!logoWork()"
+                aria-describedby="logo-hint"
+                (change)="pickLogo($event)"
+              />
+              <ss-icon [name]="logoWork() ? 'loader' : 'upload'" [size]="20" />
+              <span>
+                <strong>{{ logoWork() ? logoWork() + '…' : 'Upload a logo' }}</strong>
+                <span id="logo-hint" class="hint">PNG or JPEG, up to 2 MB.</span>
+              </span>
+            </label>
+          }
+          @if (logoError(); as message) {
+            <ss-alert tone="error">{{ message }}</ss-alert>
+          }
+        </div>
+
+        @if (c.logo) {
+          <fieldset class="group">
+            <legend>On slides</legend>
+            <div class="row row--2">
+              @for (option of logoOptions; track option.value) {
+                <ss-choice-card
+                  name="slides-logo"
+                  [value]="option.value"
+                  [title]="option.label"
+                  [description]="option.text"
+                  [checked]="d.slides_logo === option.value"
+                  (picked)="setLogoPlace($event)"
+                />
+              }
+            </div>
+          </fieldset>
+        }
+      </section>
+
       <!-- Slides -->
       <section id="slides" class="ss-card" aria-labelledby="slides-title">
         <div class="section-head">

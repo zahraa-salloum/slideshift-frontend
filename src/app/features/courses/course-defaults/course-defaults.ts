@@ -14,9 +14,18 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  map,
+  of,
+  switchMap,
+} from 'rxjs';
 
 import { CoursesApi } from '../../../core/data/courses.api';
+import { dataUrl } from '../../../core/data/profile-photo.store';
 import { TemplatesApi } from '../../../core/data/templates.api';
 import { WizardApi } from '../../../core/data/wizard.api';
 import { WorkspaceStore } from '../../../core/data/workspace.store';
@@ -30,6 +39,7 @@ import {
   FigureMode,
   PictureSettings,
   SlidesFooter,
+  SlidesLogo,
 } from '../../../core/models/course.model';
 import { Template } from '../../../core/models/template.model';
 import { ColorCheck } from '../../../core/models/wizard.model';
@@ -61,6 +71,7 @@ export function completeDefaults(d: CourseDefaults): CourseDefaults {
     ...d,
     lesson_figure_mode: d.lesson_figure_mode ?? d.figure_mode,
     slides_footer: d.slides_footer ?? 'number',
+    slides_logo: d.slides_logo ?? 'cover_footer',
     slides_pictures: d.slides_pictures ?? DEFAULT_PICTURES,
     lesson_pictures: d.lesson_pictures ?? DEFAULT_PICTURES,
   };
@@ -126,6 +137,7 @@ export class CourseDefaultsPage {
   protected readonly roles = ['Main', 'Second', 'Text', 'Background'];
   protected readonly sections = [
     { id: 'colours', label: 'Colours and font' },
+    { id: 'logo', label: 'Logo' },
     { id: 'slides', label: 'Slides' },
     { id: 'lecture', label: 'Interactive lecture' },
   ];
@@ -154,6 +166,24 @@ export class CourseDefaultsPage {
       text: `${this.course()?.code ?? 'Course'} · Chapter 1 on the left, 3 / 17 on the right.`,
     },
   ]);
+  /** Where SlideShift draws the logo on slides. A lecture always shows it above its title. */
+  protected readonly logoOptions: Option<SlidesLogo>[] = [
+    {
+      value: 'cover_footer',
+      label: 'Cover and footer',
+      text: 'Big on the first slide, small in the footer of every other slide.',
+    },
+    { value: 'cover', label: 'Cover only', text: 'Big on the first slide only.' },
+    { value: 'footer', label: 'Footer only', text: 'Small in the footer of every slide.' },
+    { value: 'none', label: 'Not on slides', text: 'Lectures still show it above their title.' },
+  ];
+  /** The logo as shown now, as a data: address (the picture needs the sign in, so it is fetched). */
+  protected readonly logoUrl = signal<string | null>(null);
+  /** What is being done to the logo now ("Uploading the logo"), shown over it. */
+  protected readonly logoWork = signal<string | null>(null);
+  protected readonly logoError = signal<string | null>(null);
+  protected readonly logoAccept = 'image/png,image/jpeg';
+
   protected readonly figureOptions: Option<FigureMode>[] = [
     { value: 'keep', label: 'Keep as pictures', text: 'No extra cost.' },
     {
@@ -206,6 +236,89 @@ export class CourseDefaultsPage {
       const id = this.id();
       untracked(() => this.load(id));
     });
+    // A new logo version is fetched again: uploaded, background removed or put back.
+    effect(() => {
+      const course = this.course();
+      const version = course?.logo?.version ?? 0;
+      untracked(() => this.loadLogo(course?.id ?? null, version));
+    });
+  }
+
+  protected setLogoPlace(value: string): void {
+    this.set('slides_logo', value as SlidesLogo);
+  }
+
+  protected pickLogo(event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const file = field.files?.[0];
+    field.value = '';
+    const course = this.course();
+    if (!file || !course) return;
+    if (!['image/png', 'image/jpeg'].includes(file.type)) {
+      this.logoError.set('Choose a PNG or JPEG logo.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      this.logoError.set('The logo is larger than 2 MB.');
+      return;
+    }
+    this.logoCall('Uploading the logo', this.coursesApi.setLogo(course.id, file));
+  }
+
+  protected toggleLogoBackground(): void {
+    const course = this.course();
+    if (!course?.logo) return;
+    const remove = !course.logo.background_removed;
+    this.logoCall(
+      remove ? 'Removing the background' : 'Putting the background back',
+      this.coursesApi.logoBackground(course.id, remove),
+    );
+  }
+
+  protected deleteLogo(): void {
+    const course = this.course();
+    if (!course?.logo) return;
+    this.logoCall('Removing the logo', this.coursesApi.removeLogo(course.id));
+  }
+
+  /** One logo request: the course comes back with its new logo, the page keeps unsaved edits. */
+  private logoCall(label: string, call: Observable<Course>): void {
+    this.logoWork.set(label);
+    this.logoError.set(null);
+    call.subscribe({
+      next: (course) => {
+        this.course.update((c) => (c ? { ...c, logo: course.logo ?? null } : course));
+        this.logoWork.set(null);
+      },
+      error: (e: unknown) => {
+        this.logoError.set(toApiError(e).message);
+        this.logoWork.set(null);
+      },
+    });
+  }
+
+  private loadLogo(courseId: string | null, version: number): void {
+    if (!courseId || !version) {
+      this.showLogo(null);
+      return;
+    }
+    this.coursesApi.logo(courseId).subscribe({
+      next: (blob) => {
+        // A data: address, as the page's security policy allows no blob: pictures.
+        dataUrl(blob).then(
+          (url) => {
+            // An older answer that arrives late is dropped.
+            if (this.course()?.logo?.version === version) this.showLogo(url);
+          },
+          () => this.showLogo(null),
+        );
+      },
+      error: () => this.showLogo(null),
+    });
+  }
+
+  private showLogo(url: string | null): void {
+    this.logoUrl.set(url);
   }
 
   protected set<K extends keyof CourseDefaults>(key: K, value: CourseDefaults[K]): void {
