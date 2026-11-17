@@ -51,7 +51,8 @@
 
 .aside {
   position: sticky;
-  top: var(--space-6);
+  /* under the sticky header (64px) and steps (64px) */
+  top: calc(2 * var(--topbar-height) + var(--space-4));
   padding: var(--space-6);
   border-radius: var(--radius-lg);
   background: var(--color-hover);

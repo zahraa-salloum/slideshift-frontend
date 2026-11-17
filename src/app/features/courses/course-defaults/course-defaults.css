@@ -35,7 +35,7 @@
 
 .toc {
   position: sticky;
-  top: calc(var(--topbar-height) + var(--space-6));
+  top: calc(var(--topbar-height) + 84px);
   display: grid;
   gap: var(--space-1);
 }

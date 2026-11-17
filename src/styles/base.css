@@ -449,3 +449,37 @@ input:autofill {
   padding: 3px;
   overscroll-behavior: contain;
 }
+
+/* Breadcrumbs stay under the sticky top bar while the page scrolls. The band reaches the edges of
+   the content area and covers what scrolls under it. Its top margin and padding cancel out, so it
+   sits where it did, and its bottom adds nothing, so it never covers the header below it. */
+.crumbs {
+  position: sticky;
+  top: var(--topbar-height);
+  z-index: 5;
+  margin: calc(-1 * var(--content-padding)) calc(-1 * var(--content-padding)) 0;
+  padding: var(--content-padding) var(--content-padding) 0;
+  /* Holds the gap below the breadcrumb inside the band, so nothing shows through it. */
+  display: flow-root;
+  background: var(--color-surface);
+}
+
+/* A page header whose actions should always be in reach (Home, My projects, a course): it stays
+   under the top bar while the page scrolls, on a band that reaches the content edges. The margins
+   and padding cancel out, so it sits where it did (32px below it, as before). */
+.page-header--sticky {
+  position: sticky;
+  top: var(--topbar-height);
+  z-index: 5;
+  margin: calc(-1 * var(--content-padding)) calc(-1 * var(--content-padding)) var(--space-4);
+  padding: var(--content-padding) var(--content-padding) var(--space-4);
+  background: var(--color-surface);
+}
+
+/* Under a sticky breadcrumb, the header sticks just below it (the breadcrumb band is the content
+   padding, one 17px line and its 16px gap). */
+.crumbs + .page-header--sticky {
+  top: calc(var(--topbar-height) + var(--content-padding) + 17px + var(--space-4));
+  margin-top: 0;
+  padding-top: 0;
+}
