@@ -138,7 +138,12 @@ const TOO_TALL = {
             >
               Keep original
             </button>
-            <button type="button" class="link" [disabled]="busy()" (click)="open.emit(figure.id)">
+            <button
+              type="button"
+              class="link"
+              [disabled]="busy()"
+              (click)="openPrompt.emit(figure.id)"
+            >
               Try again
             </button>
           } @else if (figure.status === 'unverified' && diagramOnPage(figure)) {
@@ -172,9 +177,20 @@ const TOO_TALL = {
               size="sm"
               type="button"
               [disabled]="busy()"
-              (click)="open.emit(figure.id)"
+              (click)="openPrompt.emit(figure.id)"
             >
               <ss-icon name="sparkle" [size]="16" /> New picture with AI
+            </button>
+            <!-- Crop and remove the background, in the figure editor. -->
+            <button
+              ssButton
+              variant="ghost"
+              size="sm"
+              type="button"
+              [disabled]="busy()"
+              (click)="open.emit(figure.id)"
+            >
+              <ss-icon name="image" [size]="16" /> Edit picture
             </button>
           } @else {
             <!-- One way into the figure editor per card, named after what can be done there. -->
@@ -322,6 +338,8 @@ export class FigureCards {
   readonly busy = input(false);
   readonly choose = output<{ figure: string; key: string }>();
   readonly open = output<string>();
+  /** Open the figure editor with the cursor in the prompt of a new AI picture. */
+  readonly openPrompt = output<string>();
   /** The lecturer compared an unverified diagram with the original and it is right. */
   readonly check = output<string>();
   /** Put the newest AI picture of every waiting figure on the page. */

@@ -186,6 +186,9 @@ export class EditorPage {
   protected readonly notice = signal<{ text: string; undo: boolean } | null>(null);
   /** The figure open in the figure editor, by id. */
   protected readonly openFigureId = signal<string | null>(null);
+  /** Goes up each time a figure is opened from New picture with AI: the editor then focuses its prompt. */
+  protected readonly focusPrompt = signal(0);
+  protected readonly promptOpen = signal(false);
   /** Template mode only: hides the slide list and the review panel so the original and the
    * template slide sit side by side (Figma "Editor · Template · Side by side"). */
   protected readonly focus = signal(false);
@@ -454,6 +457,14 @@ export class EditorPage {
     if (s) this.run('Rejecting', this.api.rejectChange(s.project_id)).subscribe();
   }
 
+  protected showFigure(figureId: string, prompt: boolean): void {
+    // The count only goes up, and reaches the editor only when this open asks for the prompt, so
+    // Edit picture never puts the cursor in it, also in an editor that is already open.
+    if (prompt) this.focusPrompt.update((count) => count + 1);
+    this.promptOpen.set(prompt);
+    this.openFigureId.set(figureId);
+  }
+
   protected chooseFigure(choice: { figure: string; key: string }): void {
     const s = this.state();
     if (!s) return;
@@ -462,6 +473,39 @@ export class EditorPage {
       this.api.chooseFigure(s.project_id, choice.figure, choice.key),
     ).subscribe((next) => {
       if (next) this.notice.set({ text: 'Figure updated and checked again.', undo: true });
+    });
+  }
+
+  protected cropFigure(figureId: string, crop: { version: string; box: number[] }): void {
+    const s = this.state();
+    if (!s) return;
+    const whole = crop.box.join() === '0,0,1,1';
+    this.run(
+      whole ? 'Removing the crop' : 'Cropping the picture',
+      this.api.cropFigure(s.project_id, figureId, crop.version, crop.box),
+    ).subscribe((next) => {
+      if (next)
+        this.notice.set({
+          text: whole ? 'Crop removed and checked again.' : 'Picture cropped and checked again.',
+          undo: true,
+        });
+    });
+  }
+
+  protected figureBackground(figureId: string, change: { version: string; remove: boolean }): void {
+    const s = this.state();
+    if (!s) return;
+    this.run(
+      change.remove ? 'Removing the background' : 'Putting the background back',
+      this.api.figureBackground(s.project_id, figureId, change.version, change.remove),
+    ).subscribe((next) => {
+      if (next)
+        this.notice.set({
+          text: change.remove
+            ? 'Background removed and checked again.'
+            : 'Background put back and checked again.',
+          undo: true,
+        });
     });
   }
 

@@ -41,6 +41,10 @@ export interface Figure {
   too_tall?: boolean;
   /** The course colours in words ("teal and blue"), for the "Slide colours" picture style. */
   colors?: string;
+  /** The crop kept of each picture, by version key, as [left, top, right, bottom] shares. */
+  crops?: Record<string, number[]>;
+  /** The versions whose flat background is removed. */
+  backgrounds?: string[];
 }
 
 /** Write it for me: a first prompt for a new picture, written by the text model, to edit. */

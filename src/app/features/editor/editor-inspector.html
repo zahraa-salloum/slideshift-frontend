@@ -195,6 +195,7 @@
               [busy]="locked()"
               (choose)="chooseFigure.emit($event)"
               (open)="openFigure.emit($event)"
+              (openPrompt)="openFigurePrompt.emit($event)"
               (check)="checkFigure.emit($event)"
               (approveAll)="approveFigures.emit($event)"
             />

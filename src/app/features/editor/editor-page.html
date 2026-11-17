@@ -202,10 +202,14 @@
         [urlFor]="figureUrlFor()"
         [drafter]="pictureDrafter()"
         [busy]="!!busy()"
+        [working]="busy()"
+        [focusPrompt]="promptOpen() ? focusPrompt() : 0"
         (closed)="openFigureId.set(null)"
         (chosen)="chooseFigure({ figure: figure.id, key: $event })"
         (saveNumbers)="saveNumbers($event)"
         (generate)="generatePicture($event)"
+        (crop)="cropFigure(figure.id, $event)"
+        (background)="figureBackground(figure.id, $event)"
       />
     } @else {
       <div class="bar">
@@ -433,7 +437,8 @@
       (revoke)="revoke($event)"
       (reviewed)="markReviewed($event)"
       (chooseFigure)="chooseFigure($event)"
-      (openFigure)="openFigureId.set($event)"
+      (openFigure)="showFigure($event, false)"
+      (openFigurePrompt)="showFigure($event, true)"
       (checkFigure)="checkFigure($event)"
       (approveFigures)="approveFigures($event)"
     />

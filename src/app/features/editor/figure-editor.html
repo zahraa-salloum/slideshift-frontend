@@ -45,9 +45,27 @@
           <span class="ai"><ss-icon name="sparkle" [size]="16" /> AI generated image</span>
         }
       </h3>
-      <div class="box box--brand">
+      <div class="box box--brand" [class.box--cleared]="isImage(selected()) && cleared()">
         @if (isImage(selected())) {
-          <img [src]="urlFor()(selected())" [alt]="'Figure ' + number() + ', ' + selectedLabel()" />
+          @if (cropping()) {
+            <ss-crop-box
+              [src]="pictureUrl(selected())"
+              [alt]="'Figure ' + number() + ', ' + selectedLabel()"
+              [(box)]="cropDraft"
+            />
+          } @else if (savedCrop(); as box) {
+            <ss-crop-box
+              [src]="pictureUrl(selected())"
+              [alt]="'Figure ' + number() + ', ' + selectedLabel() + ', cropped'"
+              [box]="box"
+              [still]="true"
+            />
+          } @else {
+            <img
+              [src]="pictureUrl(selected())"
+              [alt]="'Figure ' + number() + ', ' + selectedLabel()"
+            />
+          }
         } @else {
           <ss-page-frame
             [src]="urlFor()('diagram')"
@@ -56,8 +74,60 @@
             [height]="480"
           />
         }
+        @if (working(); as label) {
+          <!-- As on a slide being changed: the picture waits under the work in progress. -->
+          <div class="box__working" role="status">
+            <ss-icon name="loader" [size]="20" /> {{ label }}…
+          </div>
+        }
       </div>
     </section>
+    @if (isImage(selected())) {
+      <div class="crop-actions">
+        @if (cropping()) {
+          <span class="hint">Drag the box or its corners. Arrow keys move it.</span>
+          <button type="button" class="link" (click)="cropping.set(false)">Cancel</button>
+          <button ssButton size="sm" type="button" [disabled]="busy()" (click)="saveCrop()">
+            Save crop
+          </button>
+        } @else {
+          @if (savedCrop()) {
+            <span class="hint">
+              Cropped.
+              {{
+                selected() === onPage()
+                  ? 'The page shows the part inside the box.'
+                  : 'The crop shows when you use this version.'
+              }}
+            </span>
+            <button type="button" class="link" [disabled]="busy()" (click)="removeCrop()">
+              Remove crop
+            </button>
+          }
+          <button
+            ssButton
+            variant="ghost"
+            size="sm"
+            type="button"
+            [disabled]="busy()"
+            [attr.aria-pressed]="cleared()"
+            (click)="toggleBackground()"
+          >
+            {{ cleared() ? 'Restore background' : 'Remove background' }}
+          </button>
+          <button
+            ssButton
+            variant="ghost"
+            size="sm"
+            type="button"
+            [disabled]="busy()"
+            (click)="startCrop()"
+          >
+            {{ savedCrop() ? 'Change crop' : 'Crop' }}
+          </button>
+        }
+      </div>
+    }
   </div>
 
   @if (!figure().too_tall && figure().chart; as chart) {
@@ -151,6 +221,7 @@
         }
       </div>
       <textarea
+        #promptBox
         id="picture-prompt"
         name="prompt"
         rows="3"
@@ -192,7 +263,7 @@
           class="version"
           [class.version--on]="selected() === version.key"
           [attr.aria-checked]="selected() === version.key"
-          (click)="selected.set(version.key)"
+          (click)="selected.set(version.key); cropping.set(false)"
         >
           <span class="thumb" aria-hidden="true">
             <ss-icon

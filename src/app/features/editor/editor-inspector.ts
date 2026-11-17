@@ -36,6 +36,7 @@ export class EditorInspector {
   readonly reviewed = output<boolean>();
   readonly chooseFigure = output<{ figure: string; key: string }>();
   readonly openFigure = output<string>();
+  readonly openFigurePrompt = output<string>();
   readonly checkFigure = output<string>();
   readonly approveFigures = output<{ figure: string; key: string }[]>();
 

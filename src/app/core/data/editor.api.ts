@@ -87,6 +87,29 @@ export class EditorApi {
     return this.http.post<EditorState>(this.figure(projectId, figureId, '/numbers'), { values });
   }
 
+  /** Keep a part of one picture of a figure. [0, 0, 1, 1] takes the crop back. */
+  cropFigure(
+    projectId: string,
+    figureId: string,
+    version: string,
+    box: number[],
+  ): Observable<EditorState> {
+    return this.http.post<EditorState>(this.figure(projectId, figureId, '/crop'), { version, box });
+  }
+
+  /** Remove the flat background of one picture of a figure, or put it back. */
+  figureBackground(
+    projectId: string,
+    figureId: string,
+    version: string,
+    remove: boolean,
+  ): Observable<EditorState> {
+    return this.http.post<EditorState>(this.figure(projectId, figureId, '/background'), {
+      version,
+      remove,
+    });
+  }
+
   /** The lecturer compared a diagram that could not be checked with the original: it is right. */
   checkFigure(projectId: string, figureId: string): Observable<EditorState> {
     return this.http.post<EditorState>(this.figure(projectId, figureId, '/checked'), {});

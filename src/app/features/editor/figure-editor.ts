@@ -1,12 +1,15 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  afterRenderEffect,
   computed,
   effect,
   input,
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
@@ -17,6 +20,7 @@ import { Alert } from '../../shared/ui/alert/alert';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
 import { PageFrame } from '../../shared/ui/page-frame/page-frame';
+import { CropBox, CropBoxEditor, FULL_BOX } from './crop-box';
 
 const MAX_PROMPT = 1000;
 
@@ -81,7 +85,7 @@ export function parseValue(text: string): number | null | undefined {
 @Component({
   selector: 'ss-figure-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, Alert, Button, Icon, PageFrame],
+  imports: [FormsModule, Alert, Button, Icon, PageFrame, CropBoxEditor],
   templateUrl: './figure-editor.html',
   styleUrl: './figure-editor.css',
 })
@@ -91,12 +95,20 @@ export class FigureEditor {
   /** Builds the address of one version of this figure. */
   readonly urlFor = input.required<(key: string) => string>();
   readonly busy = input(false);
+  /** What is being done to the figure now ("Cropping the picture"), shown over the picture. */
+  readonly working = input<string | null>(null);
   /** Asks the text model for a first prompt (Write it for me). Not set: the button is hidden. */
   readonly drafter = input<((figureId: string) => Observable<PictureDraft>) | null>(null);
+  /** Goes up each time New picture with AI is used: the prompt gets the cursor and comes into view. */
+  readonly focusPrompt = input(0);
   readonly closed = output<void>();
   readonly chosen = output<string>();
   readonly saveNumbers = output<(number | null)[][]>();
   readonly generate = output<string>();
+  /** Keep a part of the selected picture. The whole picture, FULL_BOX, takes a crop back. */
+  readonly crop = output<{ version: string; box: CropBox }>();
+  /** Remove the flat background of the selected picture (true) or put it back (false). */
+  readonly background = output<{ version: string; remove: boolean }>();
 
   protected readonly maxPrompt = MAX_PROMPT;
   protected readonly selected = signal('original');
@@ -105,6 +117,9 @@ export class FigureEditor {
   protected prompt = '';
   protected readonly styles = computed(() => pictureStyles(this.figure().colors));
   protected readonly drafting = signal(false);
+  /** The crop box is being drawn on the selected picture. */
+  protected readonly cropping = signal(false);
+  protected readonly cropDraft = signal<CropBox>(FULL_BOX);
   protected readonly draftNote = signal<string | null>(null);
   protected readonly draftError = signal<string | null>(null);
   private seenId: string | null = null;
@@ -126,6 +141,14 @@ export class FigureEditor {
   protected readonly selectedLabel = computed(
     () => this.figure().versions.find((v) => v.key === this.selected())?.label ?? '',
   );
+  /** The crop kept of the selected picture, or null when it is not cropped. */
+  protected readonly savedCrop = computed<CropBox | null>(
+    () => (this.figure().crops?.[this.selected()] as CropBox | undefined) ?? null,
+  );
+  /** The selected picture shows without its background. */
+  protected readonly cleared = computed(
+    () => this.figure().backgrounds?.includes(this.selected()) ?? false,
+  );
   protected readonly changed = computed(() => {
     const chart = this.figure().chart;
     if (!chart) return false;
@@ -134,7 +157,19 @@ export class FigureEditor {
     );
   });
 
+  private readonly promptBox = viewChild<ElementRef<HTMLTextAreaElement>>('promptBox');
+  private focusedFor = 0;
+
   constructor() {
+    // New picture with AI: once the editor is drawn, the prompt is in view with the cursor in it,
+    // also when the editor was already open on another figure.
+    afterRenderEffect(() => {
+      const box = this.promptBox()?.nativeElement;
+      if (!this.focusPrompt() || !box || this.focusedFor === this.focusPrompt()) return;
+      this.focusedFor = this.focusPrompt();
+      box.scrollIntoView({ block: 'center' });
+      box.focus({ preventScroll: true });
+    });
     // A figure opens on the version that is on the page. When a new picture arrives, it is
     // shown as the preview so the lecturer can compare it before choosing it.
     effect(() => {
@@ -157,11 +192,37 @@ export class FigureEditor {
         } else if (!keys.includes(this.selected())) {
           this.selected.set(this.onPage());
         }
+        this.cropping.set(false);
         this.seenId = figure.id;
         this.seen = keys;
         this.resetNumbers();
       });
     });
+  }
+
+  protected startCrop(): void {
+    this.cropDraft.set(this.savedCrop() ?? [0.1, 0.1, 0.9, 0.9]);
+    this.cropping.set(true);
+  }
+
+  protected saveCrop(): void {
+    this.crop.emit({ version: this.selected(), box: this.cropDraft() });
+    this.cropping.set(false);
+  }
+
+  protected removeCrop(): void {
+    this.crop.emit({ version: this.selected(), box: FULL_BOX });
+  }
+
+  protected toggleBackground(): void {
+    this.background.emit({ version: this.selected(), remove: !this.cleared() });
+  }
+
+  /** The address of a picture version. A cleared one gets its own address, so the browser asks
+   * for the picture without its background instead of showing the one it kept. */
+  protected pictureUrl(key: string): string {
+    const url = this.urlFor()(key);
+    return this.figure().backgrounds?.includes(key) ? url + '&bg=removed' : url;
   }
 
   protected isImage(key: string): boolean {
