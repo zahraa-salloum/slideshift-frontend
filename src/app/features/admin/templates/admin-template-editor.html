@@ -266,28 +266,38 @@
           >The preview could not be made. Check the CSS and try again.</ss-alert
         >
       }
-      @if (kind() === 'slides') {
-        <ul class="slides" role="list">
-          @for (page of pages(); track page.key) {
-            <li>
-              <ss-example-frame class="slide" [html]="page.html" [label]="page.label" />
-              <p class="slide__label">{{ page.label }}</p>
-            </li>
-          }
-        </ul>
-      } @else if (pages()[0]; as page) {
-        <p class="hint">Every screen one under the other, so all 13 components show at once.</p>
-        <div class="device" [style.max-width.px]="widthPx()">
-          <ss-example-frame
-            class="lesson"
-            [html]="page.html"
-            label="Example lecture"
-            [width]="widthPx()"
-            [height]="1100"
-            [interactive]="true"
-          />
-        </div>
-      }
+      <div class="stage" [class.stage--loading]="previewLoading()">
+        @if (!pages().length) {
+          <!-- Nothing of this kind drawn yet: a place holder, not the other kind's pages. -->
+          <div class="stage__empty" [class.stage__empty--lesson]="kind() === 'lesson'"></div>
+        } @else if (kind() === 'slides') {
+          <ul class="slides" role="list">
+            @for (page of pages(); track page.key) {
+              <li>
+                <ss-example-frame class="slide" [html]="page.html" [label]="page.label" />
+                <p class="slide__label">{{ page.label }}</p>
+              </li>
+            }
+          </ul>
+        } @else if (pages()[0]; as page) {
+          <p class="hint">Every screen one under the other, so all 13 components show at once.</p>
+          <div class="device" [style.max-width.px]="widthPx()">
+            <ss-example-frame
+              class="lesson"
+              [html]="page.html"
+              label="Example lecture"
+              [width]="widthPx()"
+              [height]="1100"
+              [interactive]="true"
+            />
+          </div>
+        }
+        @if (previewLoading()) {
+          <div class="stage__working" role="status">
+            <span><ss-icon name="loader" [size]="20" /> Updating the preview…</span>
+          </div>
+        }
+      </div>
     </section>
   </div>
 }

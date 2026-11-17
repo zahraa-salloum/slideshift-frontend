@@ -281,3 +281,59 @@ input[aria-invalid='true'] {
   align-items: center;
   gap: var(--space-2);
 }
+
+/* The preview while a newer one is made: the pages dim under a spinner, as on a slide being changed. */
+.stage {
+  position: relative;
+}
+
+.stage__empty {
+  min-height: 420px;
+  border-radius: var(--radius-lg);
+  background: var(--color-skeleton);
+}
+
+.stage__empty--lesson {
+  min-height: 720px;
+}
+
+.stage--loading > :not(.stage__working) {
+  opacity: 0.4;
+  transition: opacity 120ms;
+}
+
+/* The label stays in view at the top of a long preview. */
+.stage__working {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: var(--space-10);
+  pointer-events: none;
+}
+
+.stage__working span {
+  position: sticky;
+  top: var(--space-6);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+  font: 600 13px/1.4 var(--font-sans);
+  color: var(--color-brand-primary);
+}
+
+.stage__working ss-icon {
+  animation: stage-spin 1.2s linear infinite;
+}
+
+@keyframes stage-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

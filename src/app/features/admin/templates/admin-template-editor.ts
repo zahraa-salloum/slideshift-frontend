@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Dialog } from '@angular/cdk/dialog';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -10,7 +18,6 @@ import {
   filter,
   map,
   of,
-  startWith,
   switchMap,
 } from 'rxjs';
 
@@ -24,6 +31,7 @@ import {
 } from '../../../core/models/template.model';
 import { Alert } from '../../../shared/ui/alert/alert';
 import { Button } from '../../../shared/ui/button/button';
+import { Icon } from '../../../shared/ui/icon/icon';
 import { IconButton } from '../../../shared/ui/icon-button/icon-button';
 import { ConfirmDialog, ConfirmDialogData } from '../../../shared/ui/dialog/confirm-dialog';
 import { ExampleFrame } from '../../../shared/ui/example-frame/example-frame';
@@ -50,6 +58,27 @@ export function keyFromName(name: string): string {
   return /^[a-z]/.test(key) ? key : key ? `t-${key}`.slice(0, 40) : '';
 }
 
+/** What a new template has typed or generated for one kind. Each kind keeps its own. */
+export interface KindDraft {
+  key: string;
+  keyTouched: boolean;
+  name: string;
+  description: string;
+  css: string;
+  idea: string;
+  check: GeneratedTemplate['check'];
+}
+
+export const EMPTY_DRAFT: KindDraft = {
+  key: '',
+  keyTouched: false,
+  name: '',
+  description: '',
+  css: '',
+  idea: '',
+  check: null,
+};
+
 /**
  * Admin · Template editor: the CSS of a slide or lesson template with a live preview of the full
  * example in three palettes, the rules it breaks as it is typed, the server's full check, and
@@ -58,7 +87,7 @@ export function keyFromName(name: string): string {
 @Component({
   selector: 'ss-admin-template-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Alert, Button, ExampleFrame, IconButton],
+  imports: [RouterLink, Alert, Button, ExampleFrame, Icon, IconButton],
   templateUrl: './admin-template-editor.html',
   styleUrl: './admin-template-editor.css',
 })
@@ -136,9 +165,13 @@ export class AdminTemplateEditor {
     );
   });
 
-  /** The preview, made by the server from the CSS as it is now (nothing saved). */
+  /** What the preview is asked for: the kind, the CSS and the palette as they are now. */
+  private readonly previewKey = computed(() =>
+    JSON.stringify([this.kind(), this.css(), this.palette()]),
+  );
+  /** The preview, made by the server from the CSS as it is now (nothing saved), with its key. */
   private readonly previewed = toSignal(
-    toObservable(computed(() => JSON.stringify([this.kind(), this.css(), this.palette()]))).pipe(
+    toObservable(this.previewKey).pipe(
       distinctUntilChanged(),
       debounceTime(400),
       switchMap((key) => {
@@ -146,19 +179,27 @@ export class AdminTemplateEditor {
         return this.api.adminPreview(kind, css, PALETTES[pal].colors).pipe(
           map((pages): ExamplePage[] | 'failed' => pages),
           catchError(() => of('failed' as const)),
-          startWith(null),
+          map((pages) => ({ key, kind, pages })),
         );
       }),
     ),
   );
-  private lastPages: ExamplePage[] = [];
+  /** The last pages made, and the kind they were made for. */
+  private readonly shown = signal<{ kind: TemplateKind; pages: ExamplePage[] } | null>(null);
+  /**
+   * The pages to draw. Pages of the other kind are never drawn in this kind's layout: right after
+   * switching between slides and lesson they flashed in the wrong frame until the new ones came.
+   */
   protected readonly pages = computed(() => {
-    const value = this.previewed();
-    if (Array.isArray(value)) this.lastPages = value;
-    return this.lastPages;
+    const shown = this.shown();
+    return shown && shown.kind === this.kind() ? shown.pages : [];
   });
-  protected readonly previewFailed = computed(() => this.previewed() === 'failed');
-  protected readonly previewLoading = computed(() => this.previewed() === null);
+  protected readonly previewFailed = computed(() => {
+    const value = this.previewed();
+    return value?.key === this.previewKey() && value.pages === 'failed';
+  });
+  /** The preview on screen is not of the CSS, kind and palette chosen now: a newer one is coming. */
+  protected readonly previewLoading = computed(() => this.previewed()?.key !== this.previewKey());
   protected readonly widthPx = computed(() => WIDTHS[this.width()]);
   protected readonly studentUrl = computed(() => {
     const t = this.template();
@@ -168,6 +209,13 @@ export class AdminTemplateEditor {
   });
 
   constructor() {
+    effect(() => {
+      const value = this.previewed();
+      if (value && Array.isArray(value.pages)) {
+        const { kind, pages } = value;
+        untracked(() => this.shown.set({ kind, pages }));
+      }
+    });
     if (this.routeId !== 'new') {
       this.api.adminGet(this.routeId).subscribe({
         next: (t) => this.take(t),
@@ -204,8 +252,35 @@ export class AdminTemplateEditor {
     this.key.set(value.trim().toLowerCase());
   }
 
+  /** The other kind's draft, kept while a new template switches between slides and lesson. */
+  private readonly drafts = new Map<TemplateKind, KindDraft>();
+
+  /**
+   * A slide template's CSS does not fit a lesson, so switching kind starts the other kind empty,
+   * or with what it had before: each kind keeps its own draft until the template is saved.
+   */
   protected setKind(kind: TemplateKind): void {
-    if (this.isNew()) this.kind.set(kind);
+    if (!this.isNew() || kind === this.kind() || this.busy()) return;
+    this.drafts.set(this.kind(), {
+      key: this.key(),
+      keyTouched: this.keyTouched,
+      name: this.name(),
+      description: this.description(),
+      css: this.css(),
+      idea: this.idea(),
+      check: this.generatedCheck(),
+    });
+    const draft = this.drafts.get(kind) ?? EMPTY_DRAFT;
+    this.kind.set(kind);
+    this.key.set(draft.key);
+    this.keyTouched = draft.keyTouched;
+    this.name.set(draft.name);
+    this.description.set(draft.description);
+    this.css.set(draft.css);
+    this.idea.set(draft.idea);
+    this.generatedCheck.set(draft.check);
+    this.error.set(null);
+    this.notice.set(null);
   }
 
   private run(label: string, call: () => Observable<AdminTemplate>, done: string): void {
