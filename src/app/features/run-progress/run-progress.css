@@ -11,6 +11,11 @@
   height: var(--topbar-height);
   padding: 0 var(--space-6);
   border-bottom: 1px solid var(--color-border);
+  /* Stays at the top while the progress scrolls, so Go to Home is always there. */
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--color-surface);
 }
 
 .top__logo {
