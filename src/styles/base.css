@@ -483,3 +483,16 @@ input:autofill {
   margin-top: 0;
   padding-top: 0;
 }
+
+/* A page's top part that should stay in reach (Admin's header and tabs, Help's header and search):
+   it stays under the top bar on a band like .page-header--sticky. flow-root keeps the last child's
+   margin inside the band, so the space below it is exactly as before. */
+.sticky-top {
+  position: sticky;
+  top: var(--topbar-height);
+  z-index: 5;
+  display: flow-root;
+  margin: calc(-1 * var(--content-padding)) calc(-1 * var(--content-padding)) 0;
+  padding: var(--content-padding) var(--content-padding) 0;
+  background: var(--color-surface);
+}

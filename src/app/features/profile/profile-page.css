@@ -6,7 +6,8 @@
 }
 .toc {
   position: sticky;
-  top: var(--space-6);
+  /* below the sticky top bar and page header (64 to 167px) */
+  top: calc(var(--topbar-height) + 119px);
   display: grid;
   gap: var(--space-1);
 }

@@ -21,7 +21,7 @@ const THEMES: { value: ThemePreference; title: string; text: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ChoiceCard, Icon, PasswordCard, ProfileCard],
   template: `
-    <header class="page-header">
+    <header class="page-header page-header--sticky">
       <div>
         <h1 class="text-h1">Profile and settings</h1>
         <p>Your account details and how SlideShift looks for you.</p>

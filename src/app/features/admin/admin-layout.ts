@@ -37,34 +37,36 @@ const TABS = [
   imports: [RouterLink, RouterLinkActive, RouterOutlet, Dropdown],
   template: `
     @if (!bare()) {
-      <header class="page-header head">
-        <div>
-          <h1 class="text-h1">Admin</h1>
-          <p>{{ description() }}</p>
-        </div>
-        @if (monthly()) {
-          <ss-dropdown
-            class="month"
-            label="Month"
-            size="sm"
-            [options]="monthOptions()"
-            [value]="context.month()"
-            (valueChange)="context.select($event)"
-          />
-        }
-      </header>
-      <nav class="tabs" aria-label="Admin pages">
-        @for (tab of tabs; track tab.path) {
-          <a
-            [routerLink]="tab.path"
-            routerLinkActive="tab--on"
-            ariaCurrentWhenActive="page"
-            queryParamsHandling="preserve"
-            class="tab"
-            >{{ tab.label }}</a
-          >
-        }
-      </nav>
+      <div class="sticky-top">
+        <header class="page-header head">
+          <div>
+            <h1 class="text-h1">Admin</h1>
+            <p>{{ description() }}</p>
+          </div>
+          @if (monthly()) {
+            <ss-dropdown
+              class="month"
+              label="Month"
+              size="sm"
+              [options]="monthOptions()"
+              [value]="context.month()"
+              (valueChange)="context.select($event)"
+            />
+          }
+        </header>
+        <nav class="tabs" aria-label="Admin pages">
+          @for (tab of tabs; track tab.path) {
+            <a
+              [routerLink]="tab.path"
+              routerLinkActive="tab--on"
+              ariaCurrentWhenActive="page"
+              queryParamsHandling="preserve"
+              class="tab"
+              >{{ tab.label }}</a
+            >
+          }
+        </nav>
+      </div>
     }
     <router-outlet />
   `,

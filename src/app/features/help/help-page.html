@@ -1,22 +1,24 @@
-<header class="page-header">
-  <div>
-    <h1 class="text-h1">Help and guide</h1>
-    <p>How SlideShift works, in short guides you can read in a few minutes.</p>
-  </div>
-</header>
+<div class="sticky-top">
+  <header class="page-header">
+    <div>
+      <h1 class="text-h1">Help and guide</h1>
+      <p>How SlideShift works, in short guides you can read in a few minutes.</p>
+    </div>
+  </header>
 
-<div class="search" role="search">
-  <ss-icon name="search" [size]="20" />
-  <label for="help-search" class="sr-only">Search help</label>
-  <input
-    id="help-search"
-    type="search"
-    maxlength="100"
-    autocomplete="off"
-    placeholder='Search help, for example "checks" or "PowerPoint"'
-    [value]="query()"
-    (input)="search($event)"
-  />
+  <div class="search" role="search">
+    <ss-icon name="search" [size]="20" />
+    <label for="help-search" class="sr-only">Search help</label>
+    <input
+      id="help-search"
+      type="search"
+      maxlength="100"
+      autocomplete="off"
+      placeholder='Search help, for example "checks" or "PowerPoint"'
+      [value]="query()"
+      (input)="search($event)"
+    />
+  </div>
 </div>
 <p class="sr-only" role="status">
   {{ nothing() ? 'No guide or question matches.' : '' }}
