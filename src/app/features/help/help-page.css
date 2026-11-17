@@ -173,3 +173,8 @@ details p {
     grid-template-columns: 1fr;
   }
 }
+
+/* Some room under the search inside the sticky band, so guides scroll under a gap, not the box. */
+.sticky-top {
+  padding-bottom: var(--space-4);
+}

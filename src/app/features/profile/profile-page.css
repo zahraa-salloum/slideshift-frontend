@@ -28,7 +28,7 @@
   gap: var(--space-6);
 }
 section {
-  scroll-margin-top: var(--space-6);
+  scroll-margin-top: calc(var(--topbar-height) + 119px);
 }
 h2:focus {
   outline: none;

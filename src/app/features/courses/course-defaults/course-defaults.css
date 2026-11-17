@@ -60,7 +60,7 @@
 }
 
 .sections > section {
-  scroll-margin-top: calc(var(--topbar-height) + var(--space-6));
+  scroll-margin-top: calc(var(--topbar-height) + 84px);
 }
 
 .section-head {
