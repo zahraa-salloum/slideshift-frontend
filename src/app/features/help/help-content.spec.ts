@@ -18,6 +18,6 @@ describe('help content', () => {
     expect(matches('POWERPOINT', 'the PowerPoint download')).toBe(true);
     const hits = GUIDES.filter((g) => matches('speaker notes', ...guideText(g)));
     expect(hits.map((g) => g.slug)).toEqual(['uploading-decks']);
-    expect(QUESTIONS.length).toBe(5);
+    expect(QUESTIONS.length).toBe(7);
   });
 });
