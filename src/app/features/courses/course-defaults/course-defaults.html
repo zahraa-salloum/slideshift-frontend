@@ -118,7 +118,7 @@
           </div>
 
           @if (showPalettes()) {
-            <div id="palettes" class="palettes" role="group" aria-label="Ready made palettes">
+            <div id="palettes" class="palettes palette-scroll" role="group" aria-label="Ready made palettes">
               @for (palette of palettes(); track palette.name) {
                 <button
                   type="button"

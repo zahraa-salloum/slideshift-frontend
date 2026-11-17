@@ -75,7 +75,7 @@
           (picked)="setSource($event)"
         >
           @if (store.look().color_source === 'palette') {
-            <span class="palettes" role="group" aria-label="Palettes">
+            <span class="palettes palette-scroll" role="group" [attr.aria-label]="palettes().length + ' palettes'">
               @for (palette of palettes(); track palette.name) {
                 <button
                   type="button"

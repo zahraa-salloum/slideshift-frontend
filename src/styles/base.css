@@ -440,3 +440,12 @@ input:autofill {
   color: var(--color-brand-primary);
   font: 600 12px/1.6 var(--font-sans);
 }
+
+/* Ready made palettes (Look step, Course defaults): over 200, so the list scrolls in a box of about
+   four rows instead of pushing the page down. */
+.palette-scroll {
+  max-height: 168px;
+  overflow-y: auto;
+  padding: 3px;
+  overscroll-behavior: contain;
+}
