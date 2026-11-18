@@ -46,4 +46,21 @@ describe('TemplateCarousel', () => {
     host.querySelectorAll<HTMLInputElement>('input[type="radio"]')[3].click();
     expect(picked).toEqual(['ember']);
   });
+
+  it('keeps each hidden radio inside its card, so choosing one does not scroll the page sideways', () => {
+    // Choosing a template focuses its hidden radio, and the browser scrolls it into view. With the radio
+    // placed against the page, the whole wizard moved 518 px to the side (row 206).
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: TemplatesApi, useValue: { example: () => of({ template: null, pages: [] }) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(TemplateCarousel);
+    fixture.componentRef.setInput('kind', 'lesson');
+    fixture.componentRef.setInput('templates', TEMPLATES);
+    fixture.detectChanges();
+    const card = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.card')!;
+    expect(getComputedStyle(card).position).toBe('relative');
+  });
 });
