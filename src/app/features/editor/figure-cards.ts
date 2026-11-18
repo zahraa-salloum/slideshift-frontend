@@ -129,7 +129,11 @@ const TOO_TALL = {
               (click)="!version.on_page && choose.emit({ figure: figure.id, key: version.key })"
             >
               <span class="thumb" aria-hidden="true">
-                <ss-icon [name]="versionIcon(version.key, figure)" [size]="20" />
+                @if (previewOf(figure, version.key); as src) {
+                  <img [src]="src" alt="" loading="lazy" />
+                } @else {
+                  <ss-icon [name]="versionIcon(version.key, figure)" [size]="20" />
+                }
               </span>
               <span>{{ version.label }}</span>
             </button>
@@ -325,6 +329,12 @@ const TOO_TALL = {
       border-radius: var(--radius-md);
       background: var(--color-info-tint);
       color: var(--color-brand-secondary);
+      overflow: hidden;
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
     .version--on {
       color: var(--color-brand-primary);
@@ -354,6 +364,8 @@ export class FigureCards {
   readonly figures = input.required<Figure[]>();
   readonly noun = input('slide');
   readonly busy = input(false);
+  /** The link to a picture of a figure by version key, for the small previews. */
+  readonly thumbFor = input<((figure: string, key: string) => string) | null>(null);
   readonly choose = output<{ figure: string; key: string }>();
   readonly open = output<string>();
   /** Open the figure editor with the cursor in the prompt of a new AI picture. */
@@ -367,6 +379,14 @@ export class FigureCards {
   protected readonly waitingChoices = computed(() =>
     this.waiting().map((f) => ({ figure: f.id, key: this.latestAi(f) })),
   );
+
+  /** A picture shows in the version box: an AI picture, or the original picture of a figure. A
+   * creative slide's "No picture" and a rebuilt diagram keep their icon. */
+  protected previewOf(figure: Figure, key: string): string {
+    const url = this.thumbFor();
+    const picture = key.startsWith('image:') || (key === 'original' && !figure.slot && !figure.chart);
+    return url && picture ? url(figure.id, key) : '';
+  }
 
   protected latestAi(figure: Figure): string {
     const made = figure.versions.filter((v) => v.key.startsWith('image:'));

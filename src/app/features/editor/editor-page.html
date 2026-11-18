@@ -444,6 +444,7 @@
       [lesson]="lesson()"
       [locked]="!!busy() || !!state()?.patch || onTitle()"
       [figures]="currentFigures()"
+      [thumbFor]="figureThumb()"
       [aiTexts]="currentTexts()"
       [creative]="state()?.creative ?? null"
       [items]="state()?.items ?? []"

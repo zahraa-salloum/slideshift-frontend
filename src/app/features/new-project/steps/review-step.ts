@@ -75,7 +75,8 @@ export class ReviewStep {
     const figures =
       (this.figureMode() === 'keep' ? 'figures kept as pictures' : 'figures rebuilt as diagrams') +
       (p.mode === 'replace'
-        ? ` · ${kinds} replaced by AI${p.approval ? ', you approve each one' : ''}`
+        ? ` · ${kinds} replaced by AI${p.approval ? ', you approve each one' : ''}` +
+          (p.remove_background ? ', backgrounds removed' : '')
         : '');
     let ai: string;
     if (this.store.mode() === 'creative') {
@@ -161,7 +162,8 @@ export function creativeSummary(c: CreativeSettings, slides: number): string {
     c.pictures === 0
       ? 'no AI pictures'
       : `up to ${c.pictures} AI ${c.pictures === 1 ? 'picture' : 'pictures'}, ${THEME_LABEL[c.theme]}${words}` +
-        (c.approval ? ' · you approve each picture' : '');
+        (c.approval ? ' · you approve each picture' : '') +
+        (c.remove_background ? ' · backgrounds removed' : '');
   const own =
     c.own_pictures === 'keep' ? 'your pictures kept with their text' : 'your pictures left out';
   return `${text} · ${count} · ${pictures} · ${own}`;

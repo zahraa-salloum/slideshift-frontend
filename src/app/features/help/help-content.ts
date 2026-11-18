@@ -127,7 +127,7 @@ export const GUIDES: Guide[] = [
           'On Home, choose Start creative slides, or Creative slides in the first step of New project.',
           'Upload the deck and pick the slides whose text to use.',
           'Pick the slide template, colours, font and footer.',
-          'Choose how much text to keep, how many slides you want, and whether to add AI pictures.',
+          'Choose whether to add AI pictures. Every point of your slides is kept, maybe shortened or merged, and the editor lists anything left out. A creative deck has about four new slides for every five of yours, or more when the text needs them.',
           'For AI pictures, set the most pictures allowed, a picture theme and, if you like, a few words about the look you want.',
           'Start, then review each new slide in the editor.',
         ],

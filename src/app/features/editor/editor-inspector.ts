@@ -36,6 +36,8 @@ export class EditorInspector {
   /** True while a call runs or a proposed change waits for a decision. */
   readonly locked = input(false);
   readonly figures = input<Figure[]>([]);
+  /** The link to a picture of a figure by version key (FigureCards previews). */
+  readonly thumbFor = input<((figure: string, key: string) => string) | null>(null);
   readonly aiTexts = input<AiText[]>([]);
   /** Creative slides: where the deck's text went, for the Text tab. Null for other modes. */
   readonly creative = input<CreativeInfo | null>(null);

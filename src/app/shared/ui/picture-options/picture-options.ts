@@ -90,7 +90,24 @@ let nextId = 0;
               />
               <span>
                 Ask me before using each AI picture
-                <small>They wait in the editor until you approve them. Until then the original is used.</small>
+                <small
+                  >They wait in the editor until you approve them. Until then the original is
+                  used.</small
+                >
+              </span>
+            </label>
+            <label class="check">
+              <input
+                type="checkbox"
+                [checked]="value().remove_background"
+                (change)="set({ remove_background: checked($event) })"
+              />
+              <span>
+                Remove the background of each AI picture
+                <small
+                  >Pictures are made on white and the white is taken off. The picture as made is
+                  kept, so you can restore it in the editor.</small
+                >
               </span>
             </label>
           </fieldset>

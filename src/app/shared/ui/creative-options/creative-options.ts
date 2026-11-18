@@ -23,68 +23,6 @@ let nextId = 0;
   imports: [ChoiceCard, Icon],
   template: `
     <fieldset class="group">
-      <legend>Your text</legend>
-      <p class="hint">
-        New slides are written from the text of your deck. The slide order and count may change.
-      </p>
-      <div class="stack" [class.row]="wide()">
-        <ss-choice-card
-          [name]="id + '-text'"
-          value="most"
-          title="Keep almost all of it (recommended)"
-          description="Every point appears, maybe shortened or merged. The editor lists anything left out."
-          [checked]="value().text === 'most'"
-          (picked)="set({ text: 'most' })"
-        />
-        <ss-choice-card
-          [name]="id + '-text'"
-          value="main"
-          title="Keep the main points"
-          description="Fewer, shorter slides. Details are left out and listed in the editor so you can add them back."
-          [checked]="value().text === 'main'"
-          (picked)="set({ text: 'main' })"
-        />
-      </div>
-    </fieldset>
-
-    <fieldset class="group">
-      <legend>How many slides</legend>
-      <p class="hint">Creative decks are not one slide per slide.</p>
-      <div class="stack" [class.row]="wide()">
-        <ss-choice-card
-          [name]="id + '-count'"
-          value="auto"
-          title="Let the AI decide (recommended)"
-          [description]="autoText()"
-          [checked]="value().slide_count === null"
-          (picked)="set({ slide_count: null })"
-        />
-        <ss-choice-card
-          [name]="id + '-count'"
-          value="fixed"
-          title="About this many slides"
-          description="The AI aims for your number and may go a few over or under."
-          [checked]="value().slide_count !== null"
-          (picked)="set({ slide_count: value().slide_count ?? suggestedCount() })"
-        >
-          @if (value().slide_count !== null) {
-            <label class="inline">
-              <span class="sr-only">Number of slides</span>
-              <input
-                type="number"
-                min="3"
-                max="200"
-                [value]="value().slide_count"
-                (change)="setCount($event)"
-              />
-              slides
-            </label>
-          }
-        </ss-choice-card>
-      </div>
-    </fieldset>
-
-    <fieldset class="group">
       <legend>AI pictures</legend>
       <p class="hint">
         New pictures for the slides that need one. The AI never draws text, charts or diagrams.
@@ -186,6 +124,20 @@ let nextId = 0;
               >
             </span>
           </label>
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="value().remove_background"
+              (change)="set({ remove_background: checked($event) })"
+            />
+            <span>
+              Remove the background of each AI picture
+              <small
+                >Pictures are made on white and the white is taken off. The picture as made is kept,
+                so you can restore it in the editor.</small
+              >
+            </span>
+          </label>
 
           @if (note()) {
             <p class="note"><ss-icon name="sparkle" [size]="16" /> {{ note() }}</p>
@@ -235,19 +187,6 @@ export class CreativeOptions {
   protected readonly themes = Object.keys(THEME_LABEL) as CreativeTheme[];
   protected readonly label = THEME_LABEL;
 
-  protected autoText(): string {
-    const n = this.slideCount();
-    if (!n) return 'About one slide per idea.';
-    const low = Math.max(3, Math.round(n * 0.45));
-    const high = Math.max(low + 2, Math.round(n * 0.7));
-    return `About one slide per idea. Your ${n} slides usually become ${low} to ${high}.`;
-  }
-
-  protected suggestedCount(): number {
-    const n = this.slideCount();
-    return n ? Math.max(3, Math.round(n * 0.6)) : 20;
-  }
-
   protected countHint(): string {
     const n = this.slideCount();
     const most = `You can choose up to ${MAX_CREATIVE_PICTURES}.`;
@@ -258,11 +197,6 @@ export class CreativeOptions {
 
   protected set(change: Partial<CreativeSettings>): void {
     this.changed.emit({ ...this.value(), ...change });
-  }
-
-  protected setCount(event: Event): void {
-    const n = Math.round(Number((event.target as HTMLInputElement).value));
-    if (Number.isFinite(n)) this.set({ slide_count: Math.min(200, Math.max(3, n)) });
   }
 
   protected setWords(event: Event): void {

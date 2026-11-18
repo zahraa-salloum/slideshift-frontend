@@ -40,7 +40,7 @@
       [attr.aria-selected]="tab() === 'figures'"
       (click)="tab.set('figures')"
     >
-      {{ creative() ? 'Pictures' : 'Figures (' + figures().length + ')' }}
+      {{ (creative() ? 'Pictures' : 'Figures') + ' (' + figures().length + ')' }}
     </button>
   </div>
 
@@ -221,6 +221,7 @@
           @if (figures().length) {
             <ss-figure-cards
               [figures]="figures()"
+              [thumbFor]="thumbFor()"
               [noun]="noun()"
               [busy]="locked()"
               (choose)="chooseFigure.emit($event)"

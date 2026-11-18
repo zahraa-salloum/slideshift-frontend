@@ -61,7 +61,7 @@ import { slidesText } from './editor-page';
     .box {
       display: grid;
       gap: var(--space-2);
-      padding: var(--space-4) var(--space-5);
+      padding: var(--space-4);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-md);
       background: var(--color-surface);

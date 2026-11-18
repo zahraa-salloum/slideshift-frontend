@@ -158,7 +158,7 @@ export class EditorApi {
     token: string,
     version: number,
   ): string {
-    if (!/^s\d{1,3}f\d{1,3}$/.test(figureId)) throw new Error(`Unknown figure ${figureId}`);
+    if (!/^s\d{1,3}[fa]\d{1,3}$/.test(figureId)) throw new Error(`Unknown figure ${figureId}`);
     const query = new HttpParams().set('token', token).set('v', version).toString();
     return `${this.base}/projects/${encodeURIComponent(projectId)}/figures/${figureId}/${encodeURIComponent(versionKey)}?${query}`;
   }

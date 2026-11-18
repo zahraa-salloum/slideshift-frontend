@@ -30,6 +30,8 @@ export interface PictureSettings {
   style: PictureStyle;
   /** The new pictures wait in the editor, and the page keeps the original until approved. */
   approval: boolean;
+  /** Each picture is made on white and its background removed; the picture as made is kept. */
+  remove_background: boolean;
 }
 
 export const DEFAULT_PICTURES: PictureSettings = {
@@ -37,6 +39,7 @@ export const DEFAULT_PICTURES: PictureSettings = {
   kinds: ['photo', 'drawing'],
   style: 'match',
   approval: true,
+  remove_background: false,
 };
 
 export type CreativeTheme = 'match' | 'photo' | 'flat' | 'watercolour' | 'line';
@@ -58,6 +61,8 @@ export interface CreativeSettings {
   theme_text: string;
   /** The new pictures wait in the editor; the slide has no picture until approved. */
   approval: boolean;
+  /** As PictureSettings.remove_background. */
+  remove_background: boolean;
   /** The deck's own photos, charts and diagrams. */
   own_pictures: 'keep' | 'drop';
 }
@@ -69,6 +74,7 @@ export const DEFAULT_CREATIVE: CreativeSettings = {
   theme: 'match',
   theme_text: '',
   approval: true,
+  remove_background: false,
   own_pictures: 'keep',
 };
 

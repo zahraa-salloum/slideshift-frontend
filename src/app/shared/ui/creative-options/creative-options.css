@@ -88,22 +88,6 @@ textarea {
   font: 400 14px/1.5 var(--font-sans);
   resize: vertical;
 }
-.inline {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-  font: 400 14px/1 var(--font-sans);
-}
-.inline input {
-  width: 72px;
-  height: 32px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: inherit;
-}
 .check {
   display: flex;
   align-items: flex-start;

@@ -26,6 +26,7 @@ import {
   Check,
   DownloadKind,
   EditorItem,
+  Figure,
   TextFit,
   EditorState,
   KIND_LABEL,
@@ -62,6 +63,18 @@ const STATE_WORD: Record<EditorItem['state'], string> = {
   review: 'needs review',
   fail: 'failed',
 };
+
+/** The figures listed for one slide or screen. A lecture screen lists only the figures it shows: a
+ * quiz made from slides 8 to 58 showed a diagram of one of them. A template slide also lists its old
+ * slides' figures it left out. The AI picture place of a creative slide is numbered by the new
+ * slide, not an old one: "s6a1" is new slide 6's, and new slide 2, written from old slides 2 to 6,
+ * listed it too (row 198). */
+export function figuresOf(item: EditorItem, figures: Figure[], lesson: boolean): Figure[] {
+  if (lesson) return figures.filter((f) => item.figure_ids.includes(f.id));
+  return figures.filter(
+    (f) => item.figure_ids.includes(f.id) || (!f.slot && item.source_slides.includes(f.slide)),
+  );
+}
 
 /** "slides 4 to 5", "slide 6". */
 export function slidesText(numbers: number[]): string {
@@ -265,12 +278,7 @@ export class EditorPage {
     const item = this.current();
     const all = this.state()?.figures ?? [];
     if (!item) return [];
-    // A lecture screen lists only the figures it shows: a quiz made from slides 8 to 58 showed a
-    // diagram of one of them. A template slide also lists its slide's figures it left out.
-    if (this.lesson()) return all.filter((f) => item.figure_ids.includes(f.id));
-    return all.filter(
-      (f) => item.figure_ids.includes(f.id) || item.source_slides.includes(f.slide),
-    );
+    return figuresOf(item, all, this.lesson());
   });
   protected readonly currentTexts = computed(() => {
     const key = this.current()?.key;
@@ -284,6 +292,13 @@ export class EditorPage {
   protected readonly openFigureNumber = computed(
     () => this.currentFigures().findIndex((f) => f.id === this.openFigureId()) + 1,
   );
+  /** The small previews in the picture cards: any figure, any version. */
+  protected readonly figureThumb = computed(() => {
+    const s = this.state();
+    const version = this.version();
+    return (id: string, key: string) =>
+      s ? this.api.figureUrl(s.project_id, id, key, s.page_token, version) : '';
+  });
   protected readonly figureUrlFor = computed(() => {
     const s = this.state();
     const id = this.openFigureId();
