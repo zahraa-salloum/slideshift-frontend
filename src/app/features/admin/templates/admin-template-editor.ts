@@ -75,6 +75,23 @@ export interface KindDraft {
   css: string;
   idea: string;
   check: GeneratedTemplate['check'];
+  /** The CSS that check was about. */
+  checkedCss: string;
+}
+
+/**
+ * The problems the generator's check found, while they are still about the CSS on screen. Once
+ * the CSS is changed, or a check of the saved template is up to date, they are old news: the box
+ * under the idea stayed after the fixed CSS passed Check (row 236).
+ */
+export function generatorProblems(
+  check: GeneratedTemplate['check'],
+  checkedCss: string,
+  css: string,
+  savedCheckCurrent: boolean,
+): string[] {
+  if (!check || check.passed || savedCheckCurrent || css !== checkedCss) return [];
+  return check.problems.slice(0, 6);
 }
 
 export const EMPTY_DRAFT: KindDraft = {
@@ -83,6 +100,7 @@ export const EMPTY_DRAFT: KindDraft = {
   name: '',
   description: '',
   css: '',
+  checkedCss: '',
   idea: '',
   check: null,
 };
@@ -131,6 +149,15 @@ export class AdminTemplateEditor {
   protected readonly idea = signal('');
   /** The check run while the model made the CSS (before it is saved). */
   protected readonly generatedCheck = signal<GeneratedTemplate['check']>(null);
+  private readonly checkedCss = signal('');
+  protected readonly generatedProblems = computed(() =>
+    generatorProblems(
+      this.generatedCheck(),
+      this.checkedCss(),
+      this.css(),
+      !!this.template()?.check?.current,
+    ),
+  );
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
 
@@ -336,6 +363,7 @@ export class AdminTemplateEditor {
       css: this.css(),
       idea: this.idea(),
       check: this.generatedCheck(),
+      checkedCss: this.checkedCss(),
     });
     const draft = this.drafts.get(kind) ?? EMPTY_DRAFT;
     this.kind.set(kind);
@@ -346,6 +374,7 @@ export class AdminTemplateEditor {
     this.css.set(draft.css);
     this.idea.set(draft.idea);
     this.generatedCheck.set(draft.check);
+    this.checkedCss.set(draft.checkedCss);
     this.error.set(null);
     this.notice.set(null);
   }
@@ -445,6 +474,7 @@ export class AdminTemplateEditor {
           if (!this.keyTouched) this.key.set(made.key);
         }
         this.generatedCheck.set(made.check);
+        this.checkedCss.set(made.css);
         this.notice.set(
           made.check?.passed
             ? 'Written and checked. Look at it in every palette, then save it.'

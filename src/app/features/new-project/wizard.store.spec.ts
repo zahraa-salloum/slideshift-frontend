@@ -231,6 +231,27 @@ describe('WizardStore', () => {
     expect(store.creativeAi().layouts).toEqual(['bullets']);
   });
 
+  it('starts from the course colours, and a deck read later does not replace them', () => {
+    // Row 237: the course's saved colours are the default, not the ones guessed from the slides.
+    const colors = ['#cf0a0a', '#dc5f00', '#000000', '#eeeeee'];
+    store.applyCourse({
+      id: 'c4',
+      code: 'CENG400',
+      name: 'Computer Organization',
+      term: 'Fall',
+      colors,
+      defaults: { slides_look: 'classic', lesson_template: 'classic', font: 'Inter' },
+      project_count: 0,
+      needs_review_count: 0,
+      failed_count: 0,
+      created_at: '',
+      updated_at: '',
+    } as never);
+    store.setDeck(deck);
+    expect(store.look().color_source).toBe('course');
+    expect(store.look().colors).toEqual(colors);
+  });
+
   it('forgets the project just started, so the next one does not show its deck', () => {
     // Row 218: a project was started and left processing; New project still showed its deck.
     store.setDeck(deck);

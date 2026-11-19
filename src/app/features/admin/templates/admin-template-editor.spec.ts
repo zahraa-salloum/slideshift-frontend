@@ -1,5 +1,5 @@
 import { AdminTemplate } from '../../../core/models/template.model';
-import { keyFromName } from './admin-template-editor';
+import { generatorProblems, keyFromName } from './admin-template-editor';
 import { statusOf } from './admin-templates';
 
 const template = (extra: Partial<AdminTemplate>): AdminTemplate => ({
@@ -18,6 +18,15 @@ const template = (extra: Partial<AdminTemplate>): AdminTemplate => ({
 });
 
 describe('admin templates', () => {
+  it('drops the generator problems once the CSS changes or a saved check is current', () => {
+    const failed = { passed: false, problems: ['words are hard to read: "1"'], pages: 9, current: true };
+    expect(generatorProblems(failed, 'a{}', 'a{}', false)).toEqual(['words are hard to read: "1"']);
+    expect(generatorProblems(failed, 'a{}', 'a{color:var(--text)}', false)).toEqual([]);
+    expect(generatorProblems(failed, 'a{}', 'a{}', true)).toEqual([]);
+    expect(generatorProblems({ ...failed, passed: true }, 'a{}', 'a{}', false)).toEqual([]);
+    expect(generatorProblems(null, '', '', false)).toEqual([]);
+  });
+
   it('suggests an id from the name', () => {
     expect(keyFromName('Ribbon Slides')).toBe('ribbon-slides');
     expect(keyFromName('  Café  Notes! ')).toBe('cafe-notes');

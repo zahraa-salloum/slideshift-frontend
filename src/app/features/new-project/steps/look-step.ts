@@ -63,7 +63,7 @@ export class LookStep {
   );
   /**
    * The example beside the choices: a real page from the pipeline in the chosen template and
-   * colours (a steps slide, or the example lecture), made again when either changes.
+   * colours (the cover of the example deck or lecture), made again when either changes.
    */
   protected readonly example = toSignal(
     toObservable(
@@ -83,9 +83,8 @@ export class LookStep {
         return this.templatesApi
           .example(kind === 'slides' ? 'slides' : 'lesson', id, valid ? colors : null, font)
           .pipe(
-            map((ex) =>
-              kind === 'slides' ? ex.pages.find((p) => p.key === 'steps') : ex.pages[0],
-            ),
+            // The first page of the example, the cover, as the deck or lecture opens (row 237).
+            map((ex) => ex.pages[0]),
             catchError(() => of(undefined)),
           );
       }),

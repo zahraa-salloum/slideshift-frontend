@@ -1,12 +1,14 @@
 import { Check, EditorItem, Figure } from '../../core/models/editor.model';
 import { sketchOf } from '../../shared/ui/screen-sketch/screen-sketch';
 import {
+  THANK_YOU_KEY,
   TITLE_KEY,
   checkSummary,
   downloadName,
   figuresOf,
   screensText,
   slidesText,
+  thankYouRow,
   titleRow,
 } from './editor-page';
 
@@ -50,6 +52,18 @@ describe('editor helpers', () => {
     const row = titleRow();
     expect([row.key, row.number, screensText(row), row.state]).toEqual([TITLE_KEY, 1, '1', 'pass']);
     expect(titleRow('review').state).toBe('review');
+  });
+
+  it('lists the Thank you slide last, after the slides, as the downloads end (row 237)', () => {
+    const row = thankYouRow(26);
+    expect([row.key, row.number, screensText(row), row.title, row.state]).toEqual([
+      THANK_YOU_KEY,
+      26,
+      '26',
+      'Thank you',
+      'pass',
+    ]);
+    expect(row.texts ?? []).toEqual([]);
   });
 
   it('names a download after the course, then the project', () => {

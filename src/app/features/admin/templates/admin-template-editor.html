@@ -95,14 +95,12 @@
               >
             }
           </div>
-          @if (generatedCheck(); as c) {
-            @if (!c.passed) {
-              <ul class="issues issues--bad">
-                @for (p of c.problems.slice(0, 6); track p) {
-                  <li>{{ p }}</li>
-                }
-              </ul>
-            }
+          @if (generatedProblems().length) {
+            <ul class="issues issues--bad">
+              @for (p of generatedProblems(); track p) {
+                <li>{{ p }}</li>
+              }
+            </ul>
           }
         </div>
       }

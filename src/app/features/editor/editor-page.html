@@ -147,7 +147,14 @@
           >
             <span class="row__number">{{ item.number }}</span>
             <span class="row__thumb" aria-hidden="true">
-              @if (pictureUrl(item); as src) {
+              @if (item.key === thankYouKey) {
+                <!-- Drawn by code, with no stored picture: the page itself, small (row 237). -->
+                <ss-page-frame
+                  style="pointer-events: none"
+                  [src]="pageUrl('thank-you')"
+                  label="Thank you"
+                />
+              } @else if (pictureUrl(item); as src) {
                 <img
                   [src]="src"
                   alt=""
@@ -338,7 +345,15 @@
         @if (current(); as item) {
           @if (!lesson()) {
             <div class="compare">
-              @if (state()?.creative) {
+              @if (onThankYou()) {
+                <section class="pane">
+                  <h3 class="pane__label">Original slide</h3>
+                  <p class="pane__note">
+                    None. SlideShift ends the deck with this slide because the course asks for a
+                    Thank you in its settings.
+                  </p>
+                </section>
+              } @else if (state()?.creative) {
                 <ss-source-lines
                   class="pane"
                   [lines]="item.sources ?? []"
@@ -394,9 +409,11 @@
                 <p class="pane__note">From the original</p>
                 <p class="from__slides">
                   {{
-                    onTitle()
-                      ? 'The lecture title and subtitle'
-                      : slidesText(item.source_slides) || 'No slide'
+                    onThankYou()
+                      ? 'None. The course asks for a Thank you at the end'
+                      : onTitle()
+                        ? 'The lecture title and subtitle'
+                        : slidesText(item.source_slides) || 'No slide'
                   }}
                 </p>
               </div>

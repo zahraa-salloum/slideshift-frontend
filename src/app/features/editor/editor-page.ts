@@ -118,6 +118,15 @@ export function downloadName(
 /** The key of the title screen row: not a section, so it can not be edited, deleted or changed. */
 export const TITLE_KEY = 'title-screen';
 
+/** The key of the closing Thank you slide: drawn by code from the course setting (row 222), so
+ * it is only viewed, like the title screen (row 237: the deck had it, the editor did not). */
+export const THANK_YOU_KEY = 'thank-you';
+
+/** The Thank you slide that ends a deck, as the last row of the list. */
+export function thankYouRow(number: number): EditorItem {
+  return { ...titleRow(), key: THANK_YOU_KEY, number, screens: [], title: 'Thank you' };
+}
+
 /** The title screen a lecture as slides opens on, as a row of the list. */
 export function titleRow(state: EditorItem['state'] = 'pass'): EditorItem {
   return {
@@ -230,6 +239,7 @@ export class EditorPage {
   protected readonly checkSummary = checkSummary;
   protected readonly screensText = screensText;
   protected readonly deviceWidth = DEVICE_WIDTH;
+  protected readonly thankYouKey = THANK_YOU_KEY;
 
   protected readonly lesson = computed(() => this.state()?.mode === 'lesson');
   protected readonly focused = computed(() => this.focus() && !this.lesson());
@@ -240,26 +250,38 @@ export class EditorPage {
     (this.state()?.ai_texts ?? []).some((t) => t.item_key === null && !t.approved),
   );
   /** The rows of the list: the items, after the title screen when the lecture has one. */
-  protected readonly rows = computed(() =>
-    this.titleScreen()
-      ? [titleRow(this.titleWaits() ? 'review' : 'pass'), ...this.items()]
-      : this.items(),
-  );
+  protected readonly rows = computed(() => {
+    const items = this.items();
+    const rows = this.titleScreen()
+      ? [titleRow(this.titleWaits() ? 'review' : 'pass'), ...items]
+      : items;
+    // A course that ends with a Thank you: the deck's last slide or the lecture's last screen,
+    // after the last one the list has (row 237).
+    if (!this.state()?.thank_you) return rows;
+    const last = rows.at(-1);
+    return [...rows, thankYouRow((last?.screens?.at(-1) ?? last?.number ?? 0) + 1)];
+  });
   protected readonly current = computed<EditorItem | null>(() => {
     const rows = this.rows();
     return (
       rows.find((i) => i.key === this.selectedKey()) ?? this.items().at(0) ?? rows.at(0) ?? null
     );
   });
-  /** The title screen is shown: it is made by code from the lecture title, so only viewed. */
-  protected readonly onTitle = computed(() => this.current()?.key === TITLE_KEY);
+  /** The title screen or the Thank you slide is shown: made by code, so only viewed. */
+  protected readonly onTitle = computed(() =>
+    [TITLE_KEY, THANK_YOU_KEY].includes(this.current()?.key ?? ''),
+  );
+  protected readonly onThankYou = computed(() => this.current()?.key === THANK_YOU_KEY);
   protected readonly position = computed(() => {
     const current = this.current();
     return current ? this.rows().indexOf(current) : -1;
   });
   /** What the student counts: for a lecture as slides, the title screen and split parts too. */
-  protected readonly screenCount = computed(
-    () => this.state()?.screen_count || this.items().length,
+  protected readonly screenCount = computed(() =>
+    Math.max(
+      (this.lesson() && this.state()?.screen_count) || 0,
+      this.rows().at(-1)?.number ?? 0,
+    ),
   );
   /** A lecture as slides opens on a title screen that no section of the list shows. */
   protected readonly titleScreen = computed(
@@ -352,6 +374,7 @@ export class EditorPage {
     if (!item) return '';
     // The whole lecture opens on its title screen.
     if (item.key === TITLE_KEY) return this.pageUrl('lesson');
+    if (item.key === THANK_YOU_KEY) return this.pageUrl('thank-you');
     return this.pageUrl(this.lesson() ? `screen-${item.key}` : `slide-${item.key}`);
   }
 

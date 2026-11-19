@@ -186,12 +186,15 @@ export class WizardStore {
   applyCourse(course: Course): void {
     this.courseId.set(course.id);
     const d = course.defaults;
+    // The course's saved colours are the default, not the ones guessed from the slides (row 237).
+    const own = course.colors?.length === 4;
     this.look.update((look) => ({
       ...look,
       slides_look: d.slides_look,
       lesson_template: d.lesson_template,
       font: d.font,
-      colors: look.color_source === 'course' ? course.colors : look.colors,
+      color_source: own ? 'course' : look.color_source,
+      colors: own ? course.colors : look.colors,
     }));
     this.slidesAi.update((ai) => ({
       ...ai,

@@ -6,7 +6,8 @@ import { API_BASE_URL } from '../http/api.config';
 import { DownloadKind, EditorState, PictureDraft, TextFit } from '../models/editor.model';
 import { ProjectMode } from '../models/project.model';
 
-const PAGE_NAME = /^(lesson|slide-\d{1,3}|screen-s\d{1,3}|patch-before|patch-after)$/;
+// The names the API serves, with the closing Thank you slide (row 237: Preview threw on it).
+const PAGE_NAME = /^(lesson|slide-\d{1,3}|screen-s\d{1,3}|patch-before|patch-after|thank-you)$/;
 
 @Injectable({ providedIn: 'root' })
 export class EditorApi {
