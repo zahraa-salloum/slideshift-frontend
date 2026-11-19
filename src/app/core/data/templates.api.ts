@@ -32,9 +32,16 @@ export class TemplatesApi {
    * Example pages of a template, rendered by the pipeline: every slide layout, or a lecture with
    * every component. `colors` are main, second, text and background; SlideShift's by default.
    */
-  example(kind: TemplateKind, id: string, colors: string[] | null): Observable<TemplateExample> {
+  /** `font` is the chosen font, built into the example pages; the system font without it. */
+  example(
+    kind: TemplateKind,
+    id: string,
+    colors: string[] | null,
+    font: string | null = null,
+  ): Observable<TemplateExample> {
     let params = new HttpParams();
     for (const color of colors ?? []) params = params.append('colors', color);
+    if (font) params = params.set('font', font);
     return this.http.get<TemplateExample>(
       `${this.base}/${kind}/${encodeURIComponent(id)}/example`,
       { params },
@@ -86,6 +93,11 @@ export class TemplatesApi {
    * The model writes an idea (unless one is given) and the CSS, repaired against the rules and the
    * full check. Nothing is saved. Takes up to a minute.
    */
+  /** The template rules as Markdown, with two example prompts, for any AI chat (row 225). */
+  adminInstructions(): Observable<string> {
+    return this.http.get(`${this.admin}/instructions`, { responseType: 'text' });
+  }
+
   adminGenerate(kind: TemplateKind, idea: string, name: string): Observable<GeneratedTemplate> {
     return this.http.post<GeneratedTemplate>(`${this.admin}/generate`, { kind, idea, name });
   }

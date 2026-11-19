@@ -40,6 +40,10 @@
   }
 </div>
 
+@if (!loadError() && publishNote(); as note) {
+  <p class="publish-note" role="status">{{ note }}</p>
+}
+
 @if (loadError(); as message) {
   <ss-alert tone="error">{{ message }}</ss-alert>
 } @else {
@@ -220,6 +224,15 @@
           <li>Slides: no position:fixed and no animation.</li>
         </ul>
       </details>
+      <p class="instructions">
+        <button type="button" class="link" [disabled]="!!busy()" (click)="downloadInstructions()">
+          <ss-icon name="download" [size]="16" /> Download the instructions (.md)
+        </button>
+        <small>
+          The rules, two worked examples and two example prompts, to make a template with any AI
+          chat and paste it here.
+        </small>
+      </p>
     </section>
 
     <section class="preview" aria-label="Preview" [attr.aria-busy]="previewLoading()">

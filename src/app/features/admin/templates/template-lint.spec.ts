@@ -34,4 +34,12 @@ th{background:#ff0000 !important}`;
     expect(lintTemplate(css, 'lesson')).toEqual([]);
     expect(lintTemplate(css, 'slides')).toContain('position:fixed is not allowed on slides.');
   });
+
+  it('lets an empty decoration be hidden wherever it is, as the server does', () => {
+    // Row 224: ".hero .rule" was refused, so the template could not be published.
+    expect(lintTemplate('.hero .rule{display:none}', 'lesson')).toEqual([]);
+    expect(lintTemplate('.hero h1{display:none}', 'lesson')).toEqual([
+      'Hidden, but it can hold words: .hero h1.',
+    ]);
+  });
 });

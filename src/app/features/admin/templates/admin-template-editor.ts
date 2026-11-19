@@ -165,6 +165,26 @@ export class AdminTemplateEditor {
     );
   });
 
+  /**
+   * Why Publish is off, at the top by the button, so the admin knows what to do next. The check's
+   * own result was only at the foot of the form (row 224). Empty when it can be published.
+   */
+  protected readonly publishNote = computed(() => {
+    const t = this.template();
+    if (this.readOnly()) return '';
+    if (!t) return 'Save the draft, then check it, before you can publish.';
+    if (this.dirty()) return 'Save your changes and check them again before you publish.';
+    if (!t.check)
+      return 'Press Check before you publish: it renders every layout and runs the checks.';
+    if (!t.check.current) return 'The CSS changed since the last check. Press Check again.';
+    if (!t.check.passed) {
+      const n = t.check.problems.length;
+      return `Can not publish: the check found ${n} ${n === 1 ? 'problem' : 'problems'}. ${t.check.problems[0] ?? ''}`;
+    }
+    if (t.published && !t.changed_since_publish) return 'Published. Nothing new to publish.';
+    return '';
+  });
+
   /** What the preview is asked for: the kind, the CSS and the palette as they are now. */
   private readonly previewKey = computed(() =>
     JSON.stringify([this.kind(), this.css(), this.palette()]),
@@ -386,6 +406,25 @@ export class AdminTemplateEditor {
         this.busy.set(null);
         this.error.set(toApiError(e).message);
       },
+    });
+  }
+
+  /**
+   * The rules for making a template in any AI chat, saved as a Markdown file. Fetched with the
+   * admin's sign in, so it is not a plain link (row 225).
+   */
+  protected downloadInstructions(): void {
+    this.error.set(null);
+    this.api.adminInstructions().subscribe({
+      next: (text) => {
+        const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'slideshift-template-instructions.md';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      },
+      error: (e: unknown) => this.error.set(toApiError(e).message),
     });
   }
 

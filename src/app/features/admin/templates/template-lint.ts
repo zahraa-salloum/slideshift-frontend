@@ -5,7 +5,8 @@ const NAMED =
 const CONTENT_OK =
   /^(""|''|none|normal|counter\([^)]*\)|"(\\[0-9a-f]{2,6}\s?)+"|'(\\[0-9a-f]{2,6}\s?)+')$/i;
 const SHAPE = /::?(before|after|marker)\s*$/i;
-const NO_WORDS = /^(\.strip|\.rule|\.content\s*>\s*\.rule|\.bar|\.slides\.js \.bar)$/;
+/** .strip, .rule and .bar are empty decorations wherever they are, ".hero .rule" too (row 224). */
+const NO_WORDS = /^(?:.*[\s>+~])?(\.strip|\.rule|\.bar)$/;
 
 /**
  * The rule breaks that can be read from a template's CSS while it is typed. The same rules as the

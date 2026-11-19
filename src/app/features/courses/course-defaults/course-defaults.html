@@ -296,6 +296,7 @@
             [templates]="looks()"
             [selected]="d.slides_look"
             [colors]="colors()"
+            [font]="d.font"
             (picked)="set('slides_look', $event)"
           />
         </fieldset>
@@ -337,6 +338,7 @@
             [templates]="templates()"
             [selected]="d.lesson_template"
             [colors]="colors()"
+            [font]="d.font"
             (picked)="set('lesson_template', $event)"
           />
         </fieldset>

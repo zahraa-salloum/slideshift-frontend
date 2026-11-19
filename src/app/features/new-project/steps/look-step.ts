@@ -70,17 +70,17 @@ export class LookStep {
         const look = this.store.look();
         const slides = this.store.slideBased();
         const id = slides ? look.slides_look : look.lesson_template;
-        return `${slides ? 'slides' : 'lesson'}|${id}|${look.colors.join(',')}`;
+        return `${slides ? 'slides' : 'lesson'}|${id}|${look.colors.join(',')}|${look.font}`;
       }),
     ).pipe(
       distinctUntilChanged(),
       debounceTime(300),
       switchMap((key) => {
-        const [kind, id, joined] = key.split('|');
+        const [kind, id, joined, font] = key.split('|');
         const colors = joined.split(',');
         const valid = colors.length === 4 && colors.every((c) => HEX.test(c));
         return this.templatesApi
-          .example(kind === 'slides' ? 'slides' : 'lesson', id, valid ? colors : null)
+          .example(kind === 'slides' ? 'slides' : 'lesson', id, valid ? colors : null, font)
           .pipe(
             map((ex) =>
               kind === 'slides' ? ex.pages.find((p) => p.key === 'steps') : ex.pages[0],

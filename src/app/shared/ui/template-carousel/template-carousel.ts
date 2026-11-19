@@ -100,6 +100,8 @@ export class TemplateCarousel {
   readonly selected = input<string>('');
   /** main, second, text, background: the example pages are drawn in these. */
   readonly colors = input<string[]>([]);
+  /** The chosen font, built into the examples (row 226). */
+  readonly font = input<string>('');
   readonly label = input('Templates');
   readonly picked = output<string>();
 
@@ -119,19 +121,19 @@ export class TemplateCarousel {
         const valid = colors.length === 4 && colors.every((c) => HEX.test(c));
         return `${this.kind()}|${this.templates()
           .map((t) => t.id)
-          .join(',')}|${valid ? colors.join(',') : ''}`;
+          .join(',')}|${valid ? colors.join(',') : ''}|${this.font()}`;
       }),
     ).pipe(
       distinctUntilChanged(),
       debounceTime(300),
       switchMap((key) => {
-        const [kind, ids, joined] = key.split('|');
+        const [kind, ids, joined, font] = key.split('|');
         const colors = joined ? joined.split(',') : null;
         const list = ids ? ids.split(',') : [];
         if (!list.length) return of({} as Record<string, string>);
         return forkJoin(
           list.map((id) =>
-            this.api.example(kind as TemplateKind, id, colors).pipe(
+            this.api.example(kind as TemplateKind, id, colors, font || null).pipe(
               map((ex) => {
                 const page =
                   kind === 'slides'

@@ -337,3 +337,40 @@ input[aria-invalid='true'] {
     transform: rotate(360deg);
   }
 }
+
+/* Why Publish is off, by the button (row 224). */
+.publish-note {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+  text-align: right;
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--color-text-secondary);
+}
+
+/* The rules as a .md file for any AI chat (row 225). */
+.instructions {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+}
+
+.instructions .link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 14px/1.4 var(--font-sans);
+  color: var(--color-brand-primary);
+  cursor: pointer;
+}
+
+.instructions .link:hover {
+  text-decoration: underline;
+}
+
+.instructions small {
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--color-text-secondary);
+}
