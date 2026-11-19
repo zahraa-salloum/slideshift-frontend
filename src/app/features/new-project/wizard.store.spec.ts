@@ -178,4 +178,69 @@ describe('WizardStore', () => {
     expect(titleFromFile('ch01_intro-to-algorithms.pptx')).toBe('Ch01 intro to algorithms');
     expect(titleFromFile('.pdf')).toBe('New project');
   });
+
+  it('starts every mode from all of the course defaults', () => {
+    // Row 217: the course set only part of what each wizard asks.
+    store.applyCourse({
+      id: 'c3',
+      code: 'CENG415',
+      name: 'Networks',
+      term: 'Fall',
+      colors: ['#8c1d40', '#d6a461', '#1f1f1f', '#ffffff'],
+      defaults: {
+        slides_look: 'classic',
+        lesson_template: 'classic',
+        font: 'Inter',
+        slides_change_level: 'rich',
+        figure_mode: 'rebuild',
+        keep_slide_structure: true,
+        lesson_page_style: 'slides',
+        slides_layouts: ['title', 'quiz'],
+        lesson_components: ['text', 'quiz'],
+        lesson_ai_explanations: true,
+        lesson_figure_mode: 'rebuild',
+        lesson_diagram_kinds: ['flow'],
+        lesson_unverified: 'show_with_warning',
+        lesson_show_original: false,
+        creative_layouts: ['bullets'],
+      },
+      project_count: 0,
+      needs_review_count: 0,
+      failed_count: 0,
+      created_at: '',
+      updated_at: '',
+    });
+    expect(store.slidesAi()).toEqual(
+      expect.objectContaining({
+        change_level: 'rich',
+        figure_mode: 'rebuild',
+        layouts: ['title', 'quiz'],
+      }),
+    );
+    expect(store.lessonAi()).toEqual(
+      expect.objectContaining({
+        structure: 'keep',
+        components: ['text', 'quiz'],
+        ai_explanations: true,
+        figure_mode: 'rebuild',
+        diagram_kinds: ['flow'],
+        unverified: 'show_with_warning',
+        show_original_button: false,
+      }),
+    );
+    expect(store.creativeAi().layouts).toEqual(['bullets']);
+  });
+
+  it('forgets the project just started, so the next one does not show its deck', () => {
+    // Row 218: a project was started and left processing; New project still showed its deck.
+    store.setDeck(deck);
+    store.title.set('Chapter 3');
+    store.lessonAi.update((ai) => ({ ...ai, ai_explanations: true }));
+    store.reset();
+    expect(store.deck()).toBeNull();
+    expect(store.title()).toBe('');
+    expect(store.selectedCount()).toBe(0);
+    expect(store.lessonAi().ai_explanations).toBe(false);
+    expect(sessionStorage.length).toBe(0);
+  });
 });

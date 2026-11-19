@@ -1,5 +1,14 @@
 import { CourseDefaults, DEFAULT_PICTURES } from '../../../core/models/course.model';
-import { completeDefaults, normalizeHex, sameSettings, validColors } from './course-defaults';
+import { TestBed } from '@angular/core/testing';
+
+import { WIZARD_STORAGE, WizardStore } from '../../new-project/wizard.store';
+import {
+  completeDefaults,
+  normalizeHex,
+  sameSettings,
+  validColors,
+  withChoices,
+} from './course-defaults';
 
 const OLD: CourseDefaults = {
   slides_look: 'classic',
@@ -40,5 +49,34 @@ describe('course defaults helpers', () => {
     expect(
       sameSettings(a, { colors: ['#000000'], defaults: { ...a.defaults, font: 'Source Serif 4' } }),
     ).toBe(false);
+  });
+
+  it('shows the wizard choices of a course without changing them, and saves what is changed', () => {
+    // Row 217: the course page shows the wizard's own choices, from a store that keeps no draft.
+    TestBed.configureTestingModule({
+      providers: [WizardStore, { provide: WIZARD_STORAGE, useValue: null }],
+    });
+    const store = TestBed.inject(WizardStore);
+    const defaults = completeDefaults(OLD);
+    const course = {
+      id: 'c1',
+      code: 'CENG415',
+      name: 'Networks',
+      term: 'Fall',
+      colors: ['#000000', '#ffffff', '#0b6e85', '#4f9eaf'],
+      defaults,
+      project_count: 0,
+      needs_review_count: 0,
+      failed_count: 0,
+      created_at: '',
+      updated_at: '',
+    };
+    store.applyCourse(course);
+    const shown = withChoices(defaults, store.slidesAi(), store.lessonAi(), store.creativeAi());
+    expect(sameSettings({ colors: [], defaults }, { colors: [], defaults: shown })).toBe(true);
+    store.lessonAi.update((ai) => ({ ...ai, components: ['text', 'quiz'] }));
+    const changed = withChoices(defaults, store.slidesAi(), store.lessonAi(), store.creativeAi());
+    expect(changed.lesson_components).toEqual(['text', 'quiz']);
+    expect(changed.slides_footer).toBe(defaults.slides_footer);
   });
 });

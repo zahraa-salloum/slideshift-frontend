@@ -29,6 +29,7 @@ import { Dropdown, DropdownOption } from '../../shared/ui/dropdown/dropdown';
 import { Button } from '../../shared/ui/button/button';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { Icon } from '../../shared/ui/icon/icon';
+import { LoadMore } from '../../shared/ui/load-more/load-more';
 import { ProjectCard } from '../../shared/ui/project-card/project-card';
 import { ProjectActions } from './project-actions.service';
 
@@ -62,7 +63,7 @@ interface ProjectsView {
 @Component({
   selector: 'ss-projects-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Alert, Button, Dropdown, EmptyState, Icon, ProjectCard],
+  imports: [RouterLink, Alert, Button, Dropdown, EmptyState, Icon, LoadMore, ProjectCard],
   templateUrl: './projects-page.html',
   styleUrl: './projects-page.css',
 })
@@ -157,7 +158,9 @@ export class ProjectsPage {
     else this.setFilter({ sort: pick(value, SORTS) ?? 'last_edited' });
   }
 
+  /** The end of the list came into view: the next projects (row 220). */
   protected showMore(): void {
+    if (this.loadingMore()) return;
     this.loadingMore.set(true);
     this.fetch(this.items()?.length ?? 0, true);
   }

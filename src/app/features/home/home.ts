@@ -107,7 +107,9 @@ export class Home {
         const view: HomeView = {
           projects: page.items,
           total: page.total,
-          waiting: page.counts.needs_review,
+          // A failed project needs the lecturer too: it said "Nothing is waiting" with 10 failed
+          // projects (row 221).
+          waiting: page.counts.needs_review + page.counts.failed,
         };
         this.memory.remember(key, view);
         this.show(view);

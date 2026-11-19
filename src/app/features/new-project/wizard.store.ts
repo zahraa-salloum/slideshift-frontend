@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 
 import { Course, DEFAULT_CREATIVE, DEFAULT_PICTURES } from '../../core/models/course.model';
@@ -94,9 +94,25 @@ interface Saved {
  * as long as the wizard. Kept in sessionStorage so a reload does not lose an uploaded
  * deck; cleared when the project is created or the wizard is cancelled.
  */
+const START_LOOK: LookSettings = {
+  slides_look: 'classic',
+  lesson_template: 'classic',
+  color_source: 'slides',
+  colors: BRAND_COLORS,
+  font: 'Inter',
+};
+
+/**
+ * Where the wizard keeps its draft. A course's defaults page shows the wizard's choices with a
+ * store of its own and provides null, so it neither reads nor overwrites the wizard's draft.
+ */
+export const WIZARD_STORAGE = new InjectionToken<Storage | null>('wizard storage', {
+  factory: () => inject(DOCUMENT).defaultView?.sessionStorage ?? null,
+});
+
 @Injectable()
 export class WizardStore {
-  private readonly storage = inject(DOCUMENT).defaultView?.sessionStorage ?? null;
+  private readonly storage = inject(WIZARD_STORAGE);
 
   readonly mode = signal<ProjectMode>('slides');
   readonly courseId = signal<string | null>(null);
@@ -104,13 +120,7 @@ export class WizardStore {
   readonly consent = signal(false);
   readonly deck = signal<Deck | null>(null);
   readonly selected = signal<ReadonlySet<number>>(new Set());
-  readonly look = signal<LookSettings>({
-    slides_look: 'classic',
-    lesson_template: 'classic',
-    color_source: 'slides',
-    colors: BRAND_COLORS,
-    font: 'Inter',
-  });
+  readonly look = signal<LookSettings>(START_LOOK);
   readonly slidesAi = signal<SlidesAiSettings>(RECOMMENDED_SLIDES_AI);
   readonly lessonAi = signal<LessonAiSettings>(RECOMMENDED_LESSON_AI);
   readonly creativeAi = signal<CreativeAiSettings>(RECOMMENDED_CREATIVE_AI);
@@ -174,6 +184,7 @@ export class WizardStore {
       figure_mode: d.figure_mode,
       pictures: d.slides_pictures ?? DEFAULT_PICTURES,
       footer: d.slides_footer ?? 'number',
+      layouts: d.slides_layouts?.length ? d.slides_layouts : ai.layouts,
     }));
     this.lessonAi.update((ai) => ({
       ...ai,
@@ -181,11 +192,17 @@ export class WizardStore {
       page_style: 'slides',
       figure_mode: d.lesson_figure_mode ?? d.figure_mode,
       pictures: d.lesson_pictures ?? DEFAULT_PICTURES,
+      components: d.lesson_components?.length ? d.lesson_components : ai.components,
+      ai_explanations: d.lesson_ai_explanations ?? ai.ai_explanations,
+      diagram_kinds: d.lesson_diagram_kinds ?? ai.diagram_kinds,
+      unverified: d.lesson_unverified ?? ai.unverified,
+      show_original_button: d.lesson_show_original ?? ai.show_original_button,
     }));
     this.creativeAi.update((ai) => ({
       ...ai,
       ...(d.creative ?? DEFAULT_CREATIVE),
       footer: d.slides_footer ?? 'number',
+      layouts: d.creative_layouts?.length ? d.creative_layouts : ai.layouts,
     }));
     this.save();
   }
@@ -207,7 +224,12 @@ export class WizardStore {
     this.save();
   }
 
-  /** Back to an empty wizard (a saved draft of another project is dropped). */
+  /**
+   * Back to an empty wizard (a saved draft of another project is dropped). The route keeps this
+   * store for the whole visit, so a project started a moment ago left its deck, slides and title
+   * in the next New project (row 218): starting or cancelling resets it. The look and AI choices
+   * start again too, and the course defaults fill them once a course is chosen.
+   */
   reset(): void {
     this.clear();
     this.againOf.set(null);
@@ -217,6 +239,12 @@ export class WizardStore {
     this.consent.set(false);
     this.deck.set(null);
     this.selected.set(new Set());
+    this.look.set(START_LOOK);
+    this.slidesAi.set(RECOMMENDED_SLIDES_AI);
+    this.lessonAi.set(RECOMMENDED_LESSON_AI);
+    this.creativeAi.set(RECOMMENDED_CREATIVE_AI);
+    this.saveAsDefault.set(false);
+    this.colorsReadable.set(null);
   }
 
   setDeck(deck: Deck | null): void {

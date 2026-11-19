@@ -1,3 +1,5 @@
+import type { DiagramKind, LessonComponent, SlideLayout } from './wizard.model';
+
 /** A slide template id from the Templates list (GET /templates?kind=slides), such as "classic". */
 export type SlidesLook = string;
 /** A lesson template id from the Templates list (GET /templates?kind=lesson), such as "classic". */
@@ -121,6 +123,19 @@ export interface CourseDefaults {
   /** Missing on courses saved before creative slides existed. */
   creative?: CreativeSettings;
   font: CourseFont;
+  /**
+   * The rest of what each wizard asks, so every choice of the three modes has a course default.
+   * The API always sends them; optional for courses read before they existed.
+   */
+  /** A closing Thank you slide or screen, drawn by code. */
+  thank_you_slide?: boolean;
+  slides_layouts?: SlideLayout[];
+  lesson_components?: LessonComponent[];
+  lesson_ai_explanations?: boolean;
+  lesson_diagram_kinds?: DiagramKind[];
+  lesson_unverified?: 'keep_original' | 'show_with_warning';
+  lesson_show_original?: boolean;
+  creative_layouts?: SlideLayout[];
 }
 
 export interface Course {

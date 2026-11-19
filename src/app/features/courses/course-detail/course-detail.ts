@@ -29,8 +29,12 @@ import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { ConfirmDialog, ConfirmDialogData } from '../../../shared/ui/dialog/confirm-dialog';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { IconButton } from '../../../shared/ui/icon-button/icon-button';
+import { LoadMore } from '../../../shared/ui/load-more/load-more';
 import { ProjectCard } from '../../../shared/ui/project-card/project-card';
 import { ProjectActions } from '../../projects/project-actions.service';
+
+/** Projects loaded at a time; more come as the list is scrolled to its end (row 219). */
+const PAGE = 12;
 
 const CHANGE = { faithful: 'Faithful', light: 'Light changes', rich: 'Rich changes' };
 
@@ -38,7 +42,7 @@ const CHANGE = { faithful: 'Faithful', light: 'Light changes', rich: 'Rich chang
 @Component({
   selector: 'ss-course-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Alert, Button, EmptyState, Icon, IconButton, ProjectCard],
+  imports: [RouterLink, Alert, Button, EmptyState, Icon, IconButton, LoadMore, ProjectCard],
   templateUrl: './course-detail.html',
   styleUrl: './course-detail.css',
 })
@@ -56,6 +60,10 @@ export class CourseDetail {
 
   protected readonly course = signal<Course | null>(null);
   protected readonly projects = signal<Project[]>([]);
+  /** How many projects the course has, so the list knows when all are loaded. */
+  protected readonly total = signal(0);
+  protected readonly loadingMore = signal(false);
+  protected readonly hasMore = computed(() => this.projects().length < this.total());
   protected readonly error = signal<string | null>(null);
   protected readonly notFound = signal(false);
   /** Why the course could not be deleted (a project still being made), shown over the page. */
@@ -102,9 +110,29 @@ export class CourseDetail {
     });
   }
 
+  protected loadMore(): void {
+    const course = this.course();
+    if (!course || this.loadingMore() || !this.hasMore()) return;
+    this.loadingMore.set(true);
+    this.projectsApi
+      .list({ course_id: course.id, limit: PAGE, offset: this.projects().length })
+      .subscribe({
+        next: (page) => {
+          const known = new Set(this.projects().map((p) => p.id));
+          this.projects.update((list) => [...list, ...page.items.filter((p) => !known.has(p.id))]);
+          this.total.set(page.total);
+          this.loadingMore.set(false);
+        },
+        error: (e: unknown) => {
+          this.loadingMore.set(false);
+          this.error.set(toApiError(e).message);
+        },
+      });
+  }
+
   protected rename(project: Project): void {
     this.actions.rename(project).subscribe({
-      next: () => this.load(this.id()),
+      next: () => this.load(this.id(), this.projects().length),
       error: (e: unknown) => this.error.set(toApiError(e).message),
     });
   }
@@ -112,7 +140,7 @@ export class CourseDetail {
   protected remove(project: Project): void {
     this.actions.remove(project).subscribe({
       next: () => {
-        this.load(this.id());
+        this.load(this.id(), this.projects().length);
         this.store.loadCourses();
       },
       error: (e: unknown) => this.error.set(toApiError(e).message),
@@ -151,14 +179,16 @@ export class CourseDetail {
       });
   }
 
-  private load(id: string): void {
+  /** The course and its first projects; after a rename or delete, as many as were shown. */
+  private load(id: string, count = PAGE): void {
     forkJoin({
       course: this.coursesApi.get(id),
-      page: this.projectsApi.list({ course_id: id, limit: 4 }),
+      page: this.projectsApi.list({ course_id: id, limit: Math.min(100, Math.max(PAGE, count)) }),
     }).subscribe({
       next: ({ course, page }) => {
         this.course.set(course);
         this.projects.set(page.items);
+        this.total.set(page.total);
         this.title.setTitle(`${course.code} · SlideShift`);
         this.notFound.set(false);
         this.error.set(null);

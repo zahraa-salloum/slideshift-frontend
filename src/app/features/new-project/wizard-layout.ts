@@ -135,7 +135,7 @@ export class WizardLayout {
   }
 
   protected cancel(): void {
-    this.store.clear();
+    this.store.reset();
     void this.router.navigateByUrl('/');
   }
 
@@ -153,7 +153,7 @@ export class WizardLayout {
     const sent = again ? this.api.rerunProject(again, request) : this.api.createProject(request);
     sent.subscribe({
       next: (created) => {
-        this.store.clear();
+        this.store.reset();
         this.workspace.loadCourses();
         this.workspace.loadUsage();
         void this.router.navigate(['/projects', created.project.id, 'progress'], {

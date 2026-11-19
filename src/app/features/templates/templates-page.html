@@ -10,7 +10,7 @@
 } @else if (cards(); as cards) {
   <ul class="grid" role="list">
     @for (card of cards; track card.template.id) {
-      <li class="card">
+      <li class="card" [class.card--loading]="!card.main">
         <div class="thumbs" aria-hidden="true">
           @if (card.main) {
             @if (kind === 'slides') {
@@ -48,6 +48,9 @@
       </li>
     }
   </ul>
+  @if (hasMore()) {
+    <ss-load-more [loading]="loadingMore()" label="Loading more templates…" (more)="more()" />
+  }
 
   @if (kind === 'slides') {
     <div class="later">

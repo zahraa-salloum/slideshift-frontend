@@ -169,6 +169,8 @@ export interface EditorState {
   page_token: string;
   /** Creative slides only. */
   creative?: CreativeInfo | null;
+  /** Slides that end with a code-drawn Thank you slide (page "thank-you"). */
+  thank_you?: boolean;
 }
 
 export type DownloadKind = 'pdf' | 'pptx' | 'html' | 'slide_pdf';

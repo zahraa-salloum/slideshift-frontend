@@ -91,12 +91,7 @@
       }
     </ul>
     @if (total() > list.length) {
-      <div class="more">
-        <span>Showing {{ list.length }} of {{ total() }}</span>
-        <button ssButton size="sm" type="button" [disabled]="loadingMore()" (click)="showMore()">
-          {{ loadingMore() ? 'Loading…' : 'Show more' }}
-        </button>
-      </div>
+      <ss-load-more [loading]="loadingMore()" label="Loading more projects…" (more)="showMore()" />
     }
   } @else if (hasProjects()) {
     <ss-empty-state icon="folder" title="Nothing here" text="No project matches these filters." />

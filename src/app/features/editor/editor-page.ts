@@ -789,10 +789,14 @@ export class EditorPage {
     if (!s) return;
     const pages = this.lesson()
       ? [{ url: this.pageUrl('lesson'), label: 'The whole lecture' }]
-      : this.items().map((i) => ({
-          url: this.pageUrl(`slide-${i.key}`),
-          label: `Slide ${i.number}`,
-        }));
+      : [
+          ...this.items().map((i) => ({
+            url: this.pageUrl(`slide-${i.key}`),
+            label: `Slide ${i.number}`,
+          })),
+          // The course ends its decks with a Thank you, drawn by code (row 222).
+          ...(s.thank_you ? [{ url: this.pageUrl('thank-you'), label: 'Thank you' }] : []),
+        ];
     this.dialog.open<void, PreviewDialogData>(PreviewDialog, {
       data: { title: this.project()?.title ?? 'Preview', lesson: this.lesson(), pages },
       ariaLabel: 'Preview',

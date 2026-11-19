@@ -31,27 +31,34 @@ import { WizardApi } from '../../../core/data/wizard.api';
 import { WorkspaceStore } from '../../../core/data/workspace.store';
 import { toApiError } from '../../../core/http/api-error';
 import {
-  ChangeLevel,
   Course,
   CourseDefaults,
   CourseFont,
-  CreativeSettings,
   DEFAULT_CREATIVE,
   DEFAULT_PICTURES,
-  FigureMode,
-  PictureSettings,
   SlidesFooter,
   SlidesLogo,
 } from '../../../core/models/course.model';
 import { Template } from '../../../core/models/template.model';
-import { ColorCheck } from '../../../core/models/wizard.model';
+import {
+  ColorCheck,
+  CreativeAiSettings,
+  LessonAiSettings,
+  SlidesAiSettings,
+} from '../../../core/models/wizard.model';
 import { Alert } from '../../../shared/ui/alert/alert';
 import { Button } from '../../../shared/ui/button/button';
 import { ChoiceCard } from '../../../shared/ui/choice-card/choice-card';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { Icon } from '../../../shared/ui/icon/icon';
-import { PictureOptions } from '../../../shared/ui/picture-options/picture-options';
-import { CreativeOptions } from '../../../shared/ui/creative-options/creative-options';
+import { AiChoices } from '../../new-project/steps/ai-choices';
+import {
+  RECOMMENDED_CREATIVE_AI,
+  RECOMMENDED_LESSON_AI,
+  RECOMMENDED_SLIDES_AI,
+  WIZARD_STORAGE,
+  WizardStore,
+} from '../../new-project/wizard.store';
 import { TemplateCarousel } from '../../../shared/ui/template-carousel/template-carousel';
 
 const HEX = /^#[0-9a-f]{6}$/;
@@ -79,6 +86,47 @@ export function completeDefaults(d: CourseDefaults): CourseDefaults {
     slides_pictures: d.slides_pictures ?? DEFAULT_PICTURES,
     lesson_pictures: d.lesson_pictures ?? DEFAULT_PICTURES,
     creative: { ...DEFAULT_CREATIVE, ...(d.creative ?? {}) },
+    slides_layouts: d.slides_layouts ?? RECOMMENDED_SLIDES_AI.layouts,
+    lesson_components: d.lesson_components ?? RECOMMENDED_LESSON_AI.components,
+    lesson_ai_explanations: d.lesson_ai_explanations ?? RECOMMENDED_LESSON_AI.ai_explanations,
+    lesson_diagram_kinds: d.lesson_diagram_kinds ?? RECOMMENDED_LESSON_AI.diagram_kinds,
+    lesson_unverified: d.lesson_unverified ?? RECOMMENDED_LESSON_AI.unverified,
+    lesson_show_original: d.lesson_show_original ?? RECOMMENDED_LESSON_AI.show_original_button,
+    creative_layouts: d.creative_layouts ?? RECOMMENDED_CREATIVE_AI.layouts,
+    thank_you_slide: d.thank_you_slide ?? false,
+  };
+}
+
+/**
+ * The course defaults with the wizard's AI choices of the three modes in them, as "save as course
+ * default" stores them. The footer belongs to this page's Footer section, so it is not taken from
+ * the creative choices.
+ */
+export function withChoices(
+  d: CourseDefaults,
+  slides: SlidesAiSettings,
+  lesson: LessonAiSettings,
+  creative: CreativeAiSettings,
+): CourseDefaults {
+  const creativeSettings: Partial<CreativeAiSettings> = { ...creative };
+  delete creativeSettings.layouts;
+  delete creativeSettings.footer;
+  return {
+    ...d,
+    slides_change_level: slides.change_level,
+    slides_layouts: slides.layouts,
+    figure_mode: slides.figure_mode,
+    slides_pictures: slides.pictures,
+    keep_slide_structure: lesson.structure === 'keep',
+    lesson_components: lesson.components,
+    lesson_ai_explanations: lesson.ai_explanations,
+    lesson_figure_mode: lesson.figure_mode,
+    lesson_diagram_kinds: lesson.diagram_kinds,
+    lesson_unverified: lesson.unverified,
+    lesson_show_original: lesson.show_original_button,
+    lesson_pictures: lesson.pictures,
+    creative: creativeSettings as CourseDefaults['creative'],
+    creative_layouts: creative.layouts,
   };
 }
 
@@ -110,17 +158,9 @@ interface Option<T extends string> {
 @Component({
   selector: 'ss-course-defaults',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    RouterLink,
-    Alert,
-    Button,
-    ChoiceCard,
-    CreativeOptions,
-    EmptyState,
-    Icon,
-    PictureOptions,
-    TemplateCarousel,
-  ],
+  imports: [RouterLink, AiChoices, Alert, Button, ChoiceCard, EmptyState, Icon, TemplateCarousel],
+  // The wizard's own choices, with a store of their own that keeps no draft (row 217).
+  providers: [WizardStore, { provide: WIZARD_STORAGE, useValue: null }],
   templateUrl: './course-defaults.html',
   styleUrl: './course-defaults.css',
 })
@@ -145,6 +185,8 @@ export class CourseDefaultsPage {
   /** What the lecturer is editing. Colours are kept as typed until they are valid. */
   protected readonly colors = signal<string[]>([]);
   protected readonly defaults = signal<CourseDefaults | null>(null);
+  /** The wizard's choices for the three modes, filled from this course's defaults. */
+  private readonly store = inject(WizardStore);
   protected readonly showPalettes = signal(false);
   /** The section in view, highlighted in the menu on the left. */
   protected readonly activeSection = signal('colours');
@@ -168,11 +210,6 @@ export class CourseDefaultsPage {
     this.templatesApi.list('lesson').pipe(catchError(() => of<Template[]>([]))),
     { initialValue: [] as Template[] },
   );
-  protected readonly levels: Option<ChangeLevel>[] = [
-    { value: 'faithful', label: 'Faithful', text: 'Same content, clean look.' },
-    { value: 'light', label: 'Light', text: 'Steps and two columns where they fit.' },
-    { value: 'rich', label: 'Rich', text: 'Adds quizzes and more structure.' },
-  ];
   /** The footer of every slide, written by SlideShift: the number on the right, the course on the left. */
   protected readonly footerOptions = computed<Option<SlidesFooter>[]>(() => [
     { value: 'number', label: 'Slide number', text: '3 / 17 on the right of every slide.' },
@@ -199,15 +236,6 @@ export class CourseDefaultsPage {
   protected readonly logoWork = signal<string | null>(null);
   protected readonly logoError = signal<string | null>(null);
   protected readonly logoAccept = 'image/png,image/jpeg';
-
-  protected readonly figureOptions: Option<FigureMode>[] = [
-    { value: 'keep', label: 'Keep as pictures', text: 'No extra cost.' },
-    {
-      value: 'rebuild',
-      label: 'Rebuild as diagrams',
-      text: 'Charts, equations and flows drawn again in your colours. One extra call per figure.',
-    },
-  ];
 
   protected readonly palettes = toSignal(this.wizardApi.palettes().pipe(catchError(() => of([]))), {
     initialValue: [],
@@ -248,6 +276,15 @@ export class CourseDefaultsPage {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.observer?.disconnect());
+    // What is changed in the wizard's choices goes into the defaults that are saved.
+    effect(() => {
+      const slides = this.store.slidesAi();
+      const lesson = this.store.lessonAi();
+      const creative = this.store.creativeAi();
+      untracked(() =>
+        this.defaults.update((d) => (d ? withChoices(d, slides, lesson, creative) : d)),
+      );
+    });
     effect(() => {
       const id = this.id();
       untracked(() => this.load(id));
@@ -341,36 +378,8 @@ export class CourseDefaultsPage {
     this.defaults.update((d) => (d ? { ...d, [key]: value } : d));
   }
 
-  protected setLevel(value: string): void {
-    this.set('slides_change_level', value as ChangeLevel);
-  }
-
   protected setFooter(value: string): void {
     this.set('slides_footer', value as SlidesFooter);
-  }
-
-  protected setSlidesFigures(value: string): void {
-    this.set('figure_mode', value as FigureMode);
-  }
-
-  protected setLessonFigures(value: string): void {
-    this.set('lesson_figure_mode', value as FigureMode);
-  }
-
-  protected setStructure(value: string): void {
-    this.set('keep_slide_structure', value === 'keep');
-  }
-
-  protected setSlidesPictures(value: PictureSettings): void {
-    this.set('slides_pictures', value);
-  }
-
-  protected setLessonPictures(value: PictureSettings): void {
-    this.set('lesson_pictures', value);
-  }
-
-  protected setCreative(value: CreativeSettings): void {
-    this.set('creative', value);
   }
 
   protected setColor(index: number, event: Event): void {
@@ -446,6 +455,7 @@ export class CourseDefaultsPage {
         this.course.set(course);
         this.colors.set(course.colors.map(normalizeHex));
         this.defaults.set(completeDefaults(course.defaults));
+        this.store.applyCourse({ ...course, defaults: completeDefaults(course.defaults) });
         this.title.setTitle(`Defaults · ${course.code} · SlideShift`);
         afterNextRender(() => this.watchSections(), { injector: this.injector });
         this.notFound.set(false);
