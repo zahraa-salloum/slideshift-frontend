@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import {
@@ -15,6 +25,8 @@ import { AiApprovals } from './ai-approvals';
 import { CreativeText } from './creative-text';
 import { checkSummary, slidesText } from './editor-page';
 import { FigureCards } from './figure-cards';
+
+export const SCOPE_NAME = { screen: 'This screen', page: 'Whole lecture' } as const;
 
 export type Tab = 'overview' | 'checks' | 'text' | 'figures';
 
@@ -59,6 +71,21 @@ export class EditorInspector {
 
   readonly tab = signal<Tab>('overview');
   protected prompt = '';
+
+  constructor() {
+    // Another slide or screen opens at the top of the panel, not where the last one was scrolled to
+    // (row 242).
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    let shown: string | undefined;
+    effect(() => {
+      const key = this.item()?.key;
+      if (shown !== undefined && key !== shown) {
+        host.scrollTop = 0;
+        host.querySelectorAll('.inspector__body').forEach((body) => (body.scrollTop = 0));
+      }
+      shown = key;
+    });
+  }
 
   protected readonly noun = computed(() => (this.lesson() ? 'screen' : 'slide'));
   protected readonly needsAttention = computed(() =>
@@ -109,6 +136,8 @@ export class EditorInspector {
       .slice(0, 2),
   );
   protected readonly passed = computed(() => this.checks().filter((c) => c.status === 'pass'));
+  /** What a lecture's check looks at: this screen, or the whole page (row 240). */
+  protected readonly scopeName = SCOPE_NAME;
   protected readonly kindLabel = (kind: string) => KIND_LABEL[kind] ?? kind;
   protected readonly slidesText = slidesText;
   protected readonly checkSummary = checkSummary;

@@ -146,7 +146,7 @@
           <p class="small-note">
             {{
               lesson()
-                ? 'This screen first, then the whole page, which is checked together'
+                ? 'This screen: checks of this screen only. Whole lecture: checks of the whole page, the same on every screen.'
                 : 'Checked after the last change to this slide'
             }}
           </p>
@@ -159,7 +159,12 @@
               <div class="check check--box" [class.check--fail]="check.status === 'fail'">
                 <ss-icon [name]="check.status === 'fail' ? 'x-circle' : 'alert'" [size]="20" />
                 <div>
-                  <p class="check__label">{{ check.label }}</p>
+                  <p class="check__label">
+                    @if (check.scope) {
+                      <span class="scope">{{ scopeName[check.scope] }}</span>
+                    }
+                    {{ check.label }}
+                  </p>
                   <p class="check__summary">{{ check.summary }}</p>
                   @if (check.name === 'ai_pictures') {
                     <button type="button" class="link" (click)="tab.set('figures')">
@@ -188,7 +193,12 @@
             <div class="check">
               <ss-icon name="check-circle" [size]="20" class="state state--pass" />
               <div>
-                <p class="check__label">{{ check.label }}</p>
+                <p class="check__label">
+                  @if (check.scope) {
+                    <span class="scope">{{ scopeName[check.scope] }}</span>
+                  }
+                  {{ check.label }}
+                </p>
                 <p class="check__summary">{{ check.summary }}</p>
                 @if (check.name === 'changed_words_reviewed') {
                   <button

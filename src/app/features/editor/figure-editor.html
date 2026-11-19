@@ -136,6 +136,10 @@
         }
       </div>
     }
+    @if (error(); as message) {
+      <!-- Under the button that was pressed, not on the page behind this editor (row 240). -->
+      <ss-alert tone="error" style="display: block; margin-top: 12px">{{ message }}</ss-alert>
+    }
   </div>
 
   @if (!figure().too_tall && figure().chart; as chart) {

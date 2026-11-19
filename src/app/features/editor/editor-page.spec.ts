@@ -78,7 +78,10 @@ describe('editor helpers', () => {
 
   it('lists a creative AI picture only on the new slide that holds it', () => {
     const fig = (id: string, slide: number, slot = false) => ({ id, slide, slot }) as Figure;
-    const slide2 = { figure_ids: ['s2a1'], source_slides: [2, 3, 4, 5, 6] } as unknown as EditorItem;
+    const slide2 = {
+      figure_ids: ['s2a1'],
+      source_slides: [2, 3, 4, 5, 6],
+    } as unknown as EditorItem;
     const all = [fig('s2a1', 2, true), fig('s6a1', 6, true), fig('s5f1', 5)];
     expect(figuresOf(slide2, all, false).map((f) => f.id)).toEqual(['s2a1', 's5f1']);
   });

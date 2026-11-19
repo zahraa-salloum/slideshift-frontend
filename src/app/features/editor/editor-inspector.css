@@ -121,6 +121,13 @@
   color: var(--color-brand-black);
 }
 
+.scope {
+  display: block;
+  font: 600 11px/1.4 var(--font-sans);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
 .check__summary {
   font: 400 12px/1.4 var(--font-sans);
   color: var(--color-text-secondary);

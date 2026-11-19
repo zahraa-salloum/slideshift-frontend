@@ -8,11 +8,21 @@ export interface Check {
   label: string;
   status: CheckStatus;
   summary: string;
+  /** In a lecture: about this screen, or about the whole page (row 240). Set by the editor. */
+  scope?: 'screen' | 'page';
 }
 
 /** waiting: AI pictures made by the run wait for the lecturer; the page shows the original. */
 export type FigureStatus =
-  'picture' | 'verified' | 'unverified' | 'checked' | 'edited' | 'ai_image' | 'waiting';
+  | 'picture'
+  | 'verified'
+  | 'unverified'
+  | 'checked'
+  | 'edited'
+  | 'ai_image'
+  | 'waiting'
+  /** The diagram could not be made, so the original is shown until the lecturer looks at it. */
+  | 'fallback';
 
 export interface FigureVersion {
   /** "original", "diagram" or "image:<name>" */

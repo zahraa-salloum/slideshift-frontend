@@ -97,6 +97,8 @@ export class FigureEditor {
   readonly busy = input(false);
   /** What is being done to the figure now ("Cropping the picture"), shown over the picture. */
   readonly working = input<string | null>(null);
+  /** Why the last change to the figure (crop, remove background) was refused, shown here. */
+  readonly error = input<string | null>(null);
   /** Asks the text model for a first prompt (Write it for me). Not set: the button is hidden. */
   readonly drafter = input<((figureId: string) => Observable<PictureDraft>) | null>(null);
   /** Goes up each time New picture with AI is used: the prompt gets the cursor and comes into view. */

@@ -264,7 +264,8 @@ export class EditorPage {
   protected readonly current = computed<EditorItem | null>(() => {
     const rows = this.rows();
     return (
-      rows.find((i) => i.key === this.selectedKey()) ?? this.items().at(0) ?? rows.at(0) ?? null
+      // The first row: a lecture opens on its title screen, screen 1 (row 240).
+      rows.find((i) => i.key === this.selectedKey()) ?? rows.at(0) ?? null
     );
   });
   /** The title screen or the Thank you slide is shown: made by code, so only viewed. */
@@ -278,10 +279,7 @@ export class EditorPage {
   });
   /** What the student counts: for a lecture as slides, the title screen and split parts too. */
   protected readonly screenCount = computed(() =>
-    Math.max(
-      (this.lesson() && this.state()?.screen_count) || 0,
-      this.rows().at(-1)?.number ?? 0,
-    ),
+    Math.max((this.lesson() && this.state()?.screen_count) || 0, this.rows().at(-1)?.number ?? 0),
   );
   /** A lecture as slides opens on a title screen that no section of the list shows. */
   protected readonly titleScreen = computed(
@@ -299,7 +297,10 @@ export class EditorPage {
    * checks of the whole page. A template slide is checked on its own. */
   protected readonly checks = computed(() =>
     this.lesson()
-      ? [...(this.current()?.checks ?? []), ...(this.state()?.page_checks ?? [])]
+      ? [
+          ...(this.current()?.checks ?? []).map((c) => ({ ...c, scope: 'screen' as const })),
+          ...(this.state()?.page_checks ?? []).map((c) => ({ ...c, scope: 'page' as const })),
+        ]
       : (this.current()?.checks ?? []),
   );
   /** Figures shown on the current slide or screen (and, for a slide, the ones it left out). */
@@ -540,6 +541,7 @@ export class EditorPage {
     // Edit picture never puts the cursor in it, also in an editor that is already open.
     if (prompt) this.focusPrompt.update((count) => count + 1);
     this.promptOpen.set(prompt);
+    this.error.set(null); // an older error is not about this picture
     this.openFigureId.set(figureId);
   }
 

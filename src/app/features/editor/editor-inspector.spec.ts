@@ -1,0 +1,66 @@
+import { TestBed } from '@angular/core/testing';
+
+import { Check, EditorItem } from '../../core/models/editor.model';
+import { EditorInspector } from './editor-inspector';
+
+const ITEM = {
+  key: 's3',
+  number: 3,
+  title: 'Classes',
+  kind: 'cards',
+  source_slides: [3],
+  state: 'review',
+  reason: '',
+  deleted: false,
+  edited: false,
+  figures: 0,
+  figure_ids: [],
+  unapproved_ai_text: 0,
+  checks: [],
+} as EditorItem;
+
+describe('EditorInspector', () => {
+  it('says which lecture checks are about this screen and which about the whole page', () => {
+    // Row 240: "This screen first, then the whole page" did not say which check was which.
+    const checks: Check[] = [
+      {
+        name: 'changed_words',
+        label: 'Changed words',
+        status: 'warn',
+        summary: '',
+        scope: 'screen',
+      },
+      { name: 'added_text', label: 'No added text', status: 'fail', summary: '', scope: 'page' },
+      { name: 'colors', label: 'Only theme colors', status: 'pass', summary: '', scope: 'page' },
+    ];
+    const fixture = TestBed.createComponent(EditorInspector);
+    fixture.componentRef.setInput('item', ITEM);
+    fixture.componentRef.setInput('lesson', true);
+    fixture.componentRef.setInput('checks', checks);
+    (fixture.componentInstance as unknown as { tab: { set(t: string): void } }).tab.set('checks');
+    fixture.detectChanges();
+    const labels = [...fixture.nativeElement.querySelectorAll('.check__label')].map((e: Element) =>
+      e.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(labels).toEqual([
+      'This screen Changed words',
+      'Whole lecture No added text',
+      'Whole lecture Only theme colors',
+    ]);
+  });
+
+  it('opens the next slide at the top of the panel, not where the last one was scrolled to', () => {
+    // Row 242: scrolled down on one slide, the panel stayed scrolled on the next.
+    const fixture = TestBed.createComponent(EditorInspector);
+    fixture.componentRef.setInput('item', ITEM);
+    fixture.detectChanges();
+    const body: HTMLElement = fixture.nativeElement.querySelector('.inspector__body');
+    body.style.height = '50px';
+    body.innerHTML += '<div style="height: 500px"></div>';
+    body.scrollTop = 200;
+    expect(body.scrollTop).toBeGreaterThan(0);
+    fixture.componentRef.setInput('item', { ...ITEM, key: 's4', number: 4 });
+    fixture.detectChanges();
+    expect(body.scrollTop).toBe(0);
+  });
+});

@@ -210,6 +210,7 @@
         [drafter]="pictureDrafter()"
         [busy]="!!busy()"
         [working]="busy()"
+        [error]="error()"
         [focusPrompt]="promptOpen() ? focusPrompt() : 0"
         (closed)="openFigureId.set(null)"
         (chosen)="chooseFigure({ figure: figure.id, key: $event })"

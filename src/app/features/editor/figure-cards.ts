@@ -38,6 +38,11 @@ const STATUS: Record<FigureStatus, { label: string; tone: 'ok' | 'warn' | 'plain
       tone: 'warn',
       text: 'Made by AI in your look. Check that it shows the same thing as the original before you approve it.',
     },
+    fallback: {
+      label: 'Not rebuilt',
+      tone: 'warn',
+      text: 'The diagram could not be made, so the slide shows your original picture. Look at it, then press Looks right.',
+    },
   };
 
 /** Creative slides: the place for an AI picture, which has no picture of its own. */
@@ -168,7 +173,10 @@ const TOO_TALL = {
             >
               Try again
             </button>
-          } @else if (figure.status === 'unverified' && diagramOnPage(figure)) {
+          } @else if (
+            (figure.status === 'unverified' && diagramOnPage(figure)) ||
+            figure.status === 'fallback'
+          ) {
             <button
               ssButton
               variant="primary"
@@ -384,7 +392,8 @@ export class FigureCards {
    * creative slide's "No picture" and a rebuilt diagram keep their icon. */
   protected previewOf(figure: Figure, key: string): string {
     const url = this.thumbFor();
-    const picture = key.startsWith('image:') || (key === 'original' && !figure.slot && !figure.chart);
+    const picture =
+      key.startsWith('image:') || (key === 'original' && !figure.slot && !figure.chart);
     return url && picture ? url(figure.id, key) : '';
   }
 
