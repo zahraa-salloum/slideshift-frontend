@@ -110,7 +110,8 @@ export interface CourseDefaults {
   /** Not used any more: an interactive lecture is always slides. Kept as saved. */
   lesson_page_style: PageStyle;
   keep_slide_structure: boolean;
-  include_quiz: boolean;
+  /** Not used any more: quizzes are the Quiz layout in the wizard. Kept as saved. */
+  include_quiz?: boolean;
   /** Figures of slides. */
   figure_mode: FigureMode;
   /** Figures of an interactive lecture. Null on courses saved before it existed: use figure_mode. */

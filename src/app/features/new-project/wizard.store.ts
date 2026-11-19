@@ -174,7 +174,6 @@ export class WizardStore {
       figure_mode: d.figure_mode,
       pictures: d.slides_pictures ?? DEFAULT_PICTURES,
       footer: d.slides_footer ?? 'number',
-      layouts: withQuiz(ai.layouts, d.include_quiz),
     }));
     this.lessonAi.update((ai) => ({
       ...ai,
@@ -182,13 +181,11 @@ export class WizardStore {
       page_style: 'slides',
       figure_mode: d.lesson_figure_mode ?? d.figure_mode,
       pictures: d.lesson_pictures ?? DEFAULT_PICTURES,
-      components: withQuiz(ai.components, d.include_quiz),
     }));
     this.creativeAi.update((ai) => ({
       ...ai,
       ...(d.creative ?? DEFAULT_CREATIVE),
       footer: d.slides_footer ?? 'number',
-      layouts: withQuiz(ai.layouts, d.include_quiz),
     }));
     this.save();
   }
@@ -323,11 +320,6 @@ export class WizardStore {
     this.saveAsDefault.set(saved.saveAsDefault === true);
     this.againOf.set(typeof saved.againOf === 'string' ? saved.againOf : null);
   }
-}
-
-function withQuiz<T extends string>(items: T[], quiz: boolean): T[] {
-  const without = items.filter((item) => item !== 'quiz');
-  return quiz ? [...without, 'quiz' as T] : without;
 }
 
 /** "ch01_intro-to-algorithms.pptx" becomes "Ch01 intro to algorithms". */

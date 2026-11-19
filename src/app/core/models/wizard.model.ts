@@ -129,7 +129,8 @@ export interface Estimate {
 }
 
 export type RunStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
-export type SlideState = 'waiting' | 'working' | 'pass' | 'review' | 'fail';
+/** planned: a slide of a lecture part already planned, checked when the parts are joined. */
+export type SlideState = 'waiting' | 'working' | 'planned' | 'pass' | 'review' | 'fail';
 
 export interface Run {
   id: string;
@@ -161,6 +162,9 @@ export interface LessonProgress {
   done: number;
   part: number;
   stage: 'plan' | 'repair' | 'join' | 'done';
+  /** The slides of the part in hand. */
+  first?: number;
+  last?: number;
 }
 
 /** Creative slides: new slides planned, the deck's lines on them, AI pictures planned of the most allowed. */

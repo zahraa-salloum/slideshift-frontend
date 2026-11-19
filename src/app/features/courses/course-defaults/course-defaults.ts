@@ -373,10 +373,6 @@ export class CourseDefaultsPage {
     this.set('creative', value);
   }
 
-  protected setQuiz(event: Event): void {
-    this.set('include_quiz', (event.target as HTMLInputElement).checked);
-  }
-
   protected setColor(index: number, event: Event): void {
     const value = normalizeHex((event.target as HTMLInputElement).value);
     this.colors.update((colors) => colors.map((c, i) => (i === index ? value : c)));

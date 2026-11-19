@@ -191,6 +191,16 @@
   display: none;
 }
 
+/* A lecture slide whose part is planned: its checks come when the parts are joined. */
+.thumb--planned {
+  border-color: var(--color-brand-primary);
+  background: var(--color-info-tint);
+}
+
+.mark--planned {
+  color: var(--color-brand-primary);
+}
+
 .thumb--pass i:first-child,
 .thumb--review i:first-child,
 .thumb--fail i:first-child {

@@ -41,6 +41,7 @@ export interface Phase {
 const STATE_ICON: Record<SlideState, IconName | null> = {
   waiting: null,
   working: 'loader',
+  planned: 'template',
   pass: 'check-circle',
   review: 'alert',
   fail: 'x-circle',
@@ -48,6 +49,7 @@ const STATE_ICON: Record<SlideState, IconName | null> = {
 const STATE_WORD: Record<SlideState, string> = {
   waiting: 'waiting',
   working: 'in progress',
+  planned: 'planned',
   pass: 'passed',
   review: 'needs review',
   fail: 'failed',
@@ -253,7 +255,9 @@ export class RunProgress {
   protected readonly counts = computed(() => {
     const slides = this.run()?.slides ?? [];
     const n = (state: SlideState) => slides.filter((s) => s.state === state).length;
-    return `${n('pass')} passed · ${n('review')} need review · ${n('fail')} failed · ${n('working')} in progress · ${n('waiting')} waiting`;
+    // A lecture checks its slides when the parts are joined: until then they are planned (row 214).
+    const planned = n('planned') ? `${n('planned')} planned · ` : '';
+    return `${planned}${n('pass')} passed · ${n('review')} need review · ${n('fail')} failed · ${n('working')} in progress · ${n('waiting')} waiting`;
   });
 
   constructor() {

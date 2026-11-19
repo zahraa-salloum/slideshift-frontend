@@ -372,20 +372,6 @@
         </fieldset>
 
         <fieldset class="group">
-          <legend>Quizzes</legend>
-          <label class="check">
-            <input type="checkbox" [checked]="d.include_quiz" (change)="setQuiz($event)" />
-            <span>
-              Let the AI add quiz questions
-              <small
-                >New questions are labelled "AI added" and wait for your approval. Slides can use
-                the quiz layout too.</small
-              >
-            </span>
-          </label>
-        </fieldset>
-
-        <fieldset class="group">
           <legend>Figures</legend>
           <div class="row row--2">
             @for (option of figureOptions; track option.value) {

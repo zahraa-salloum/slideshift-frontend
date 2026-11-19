@@ -85,7 +85,6 @@ export class CourseDetail {
       lesson: `${templateName(d.lesson_template, this.lessonTemplates())} template`,
       lessonNote: [
         d.keep_slide_structure ? 'keep slides' : 'regroup slides',
-        d.include_quiz ? 'quiz' : 'no quiz',
         (d.lesson_figure_mode ?? d.figure_mode) === 'keep'
           ? 'figures as pictures'
           : 'figures redrawn',
