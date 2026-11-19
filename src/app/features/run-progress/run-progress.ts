@@ -32,7 +32,7 @@ const POLL_MS = 2000;
 const FINISHED = new Set(['done', 'failed', 'cancelled']);
 const SHOWN_SLIDES = 24;
 
-interface Phase {
+export interface Phase {
   title: string;
   detail: string;
   state: 'done' | 'working' | 'waiting';
@@ -52,6 +52,44 @@ const STATE_WORD: Record<SlideState, string> = {
   review: 'needs review',
   fail: 'failed',
 };
+
+/**
+ * A lecture's steps. It is planned part by part, each part checked and repaired on its own,
+ * then the parts are joined into one page that is checked as a whole. It once showed the steps
+ * of slides, with nothing moving until all of them finished together (row 211).
+ */
+export function lessonPhases(r: Run | null, pictures: Phase[] = []): Phase[] {
+  const slides = r?.slides.length ?? 0;
+  const lesson = r?.lesson;
+  const done = r?.status === 'done';
+  const queued = !r || r.status === 'queued';
+  const joining = lesson?.stage === 'join' || lesson?.stage === 'done';
+  const parts = lesson?.parts ?? 1;
+  const doing = lesson?.stage === 'repair' ? 'repairing what failed' : 'planning';
+  const planDetail = queued
+    ? 'Waiting for a free worker'
+    : !lesson
+      ? r?.message || 'Planning'
+      : joining || done
+        ? `${parts === 1 ? 'Planned' : `${parts} parts planned`}, each checked and repaired on its own`
+        : parts === 1
+          ? `${doing.charAt(0).toUpperCase()}${doing.slice(1)}`
+          : `Part ${lesson.part} of ${parts}: ${doing} · ${lesson.done} of ${parts} done`;
+  return [
+    { title: 'Read the deck', detail: `${slides} slides`, state: 'done' },
+    {
+      title: parts > 1 ? 'Plan the lecture, part by part' : 'Plan the lecture',
+      detail: planDetail,
+      state: done || joining ? 'done' : queued ? 'waiting' : 'working',
+    },
+    {
+      title: parts > 1 ? 'Join the parts and check the page' : 'Check the page',
+      detail: `${parts > 1 ? `${parts} parts joined into one page, then ` : ''}checked as a whole · colours, lost or added text, layout`,
+      state: done ? 'done' : joining ? 'working' : 'waiting',
+    },
+    ...pictures,
+  ];
+}
 
 /** Estimated time left from the pace of the slides done so far. */
 export function timeLeft(run: Run, now: number = Date.now()): string | null {
@@ -94,7 +132,11 @@ export class RunProgress {
   protected readonly percent = computed(() => {
     const r = this.run();
     if (!r || !r.total) return 0;
-    return r.status === 'done' ? 100 : Math.round((r.done / r.total) * 100);
+    if (r.status === 'done') return 100;
+    // A lecture is one result, so done/total stays at 0 of 1 until the end: its parts show the
+    // progress instead, with joining and checking the whole page as the last step.
+    if (r.lesson) return Math.round((r.lesson.done / (r.lesson.parts + 1)) * 100);
+    return Math.round((r.done / r.total) * 100);
   });
   protected readonly heading = computed(() => {
     const lesson = this.project()?.mode === 'lesson';
@@ -155,6 +197,7 @@ export class RunProgress {
           },
         ]
       : [];
+    if (this.project()?.mode === 'lesson') return lessonPhases(r, pictures);
     if (creative) {
       // Creative slides: the new slides are known only once the plan is made.
       return [

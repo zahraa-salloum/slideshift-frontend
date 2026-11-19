@@ -177,6 +177,9 @@ export function checkSummary(checks: Check[]): string {
   ],
   templateUrl: './editor-page.html',
   styleUrl: './editor-page.css',
+  // Nothing shows until the project is known: one still being made goes to its progress page, and
+  // the editor flashed before it (row 212).
+  host: { '[hidden]': 'waiting()' },
 })
 export class EditorPage {
   /** Route parameter. */
@@ -198,6 +201,10 @@ export class EditorPage {
   protected readonly device = signal<Device>('desktop');
   protected readonly busy = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
+  /** The project is not loaded yet, or it is still being made and the progress page opens. */
+  protected readonly waiting = computed(
+    () => !this.error() && (!this.project() || this.project()?.status === 'processing'),
+  );
   protected readonly notice = signal<{ text: string; undo: boolean } | null>(null);
   /** The figure open in the figure editor, by id. */
   protected readonly openFigureId = signal<string | null>(null);

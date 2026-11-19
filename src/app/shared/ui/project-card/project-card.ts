@@ -40,7 +40,7 @@ const BADGE: Record<Project['status'], BadgeStatus> = {
       </div>
       <div class="body">
         <h3 class="title">
-          <a class="stretched" [routerLink]="['/projects', project().id]">{{ project().title }}</a>
+          <a class="stretched" [routerLink]="link()">{{ project().title }}</a>
         </h3>
         <p class="meta">{{ project().course.code }} · {{ mode() }}</p>
         <p class="meta">{{ edited() }}</p>
@@ -223,6 +223,12 @@ export class ProjectCard {
     if (p.status !== 'failed' || p.failed_count === 0) return undefined;
     return `${p.failed_count} ${p.failed_count === 1 ? 'slide' : 'slides'} failed`;
   });
+  /** A project still being made opens its progress page, not the editor (row 212). */
+  protected readonly link = computed(() =>
+    this.project().status === 'processing'
+      ? ['/projects', this.project().id, 'progress']
+      : ['/projects', this.project().id],
+  );
   protected readonly edited = computed(() => {
     const p = this.project();
     return p.status === 'processing'

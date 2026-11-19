@@ -43,4 +43,15 @@ describe('ProjectCard', () => {
     expect(host.querySelector('.thumb img')).toBeNull();
     expect(host.querySelector('.thumb ss-icon')).not.toBeNull();
   });
+
+  it('opens the progress page of a project still being made, and the editor otherwise', () => {
+    // Row 212: the card opened the editor, which flashed before it moved to the progress page.
+    const link = (project: Project) =>
+      (render(project).nativeElement as HTMLElement)
+        .querySelector('a.stretched')
+        ?.getAttribute('href');
+    expect(link({ ...PROJECT, status: 'processing' })).toBe('/projects/p1/progress');
+    TestBed.resetTestingModule();
+    expect(link(PROJECT)).toBe('/projects/p1');
+  });
 });

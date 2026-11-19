@@ -151,6 +151,16 @@ export interface Run {
   ai_pictures?: boolean;
   /** Creative slides, once the plan is made. */
   creative?: CreativeProgress | null;
+  /** A lecture, planned part by part. */
+  lesson?: LessonProgress | null;
+}
+
+/** A lecture's parts: how many, how many are done, the one in hand, and what is happening to it. */
+export interface LessonProgress {
+  parts: number;
+  done: number;
+  part: number;
+  stage: 'plan' | 'repair' | 'join' | 'done';
 }
 
 /** Creative slides: new slides planned, the deck's lines on them, AI pictures planned of the most allowed. */
