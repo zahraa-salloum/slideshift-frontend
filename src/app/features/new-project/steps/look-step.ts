@@ -19,6 +19,7 @@ import { ColorCheck, ColorSource } from '../../../core/models/wizard.model';
 import { ChoiceCard } from '../../../shared/ui/choice-card/choice-card';
 import { ExampleFrame } from '../../../shared/ui/example-frame/example-frame';
 import { TemplateCarousel } from '../../../shared/ui/template-carousel/template-carousel';
+import { FontPicker } from '../../../shared/ui/font-picker/font-picker';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { WizardStore } from '../wizard.store';
 
@@ -35,7 +36,7 @@ const LOGO_PLACE: Record<SlidesLogo, string> = {
 @Component({
   selector: 'ss-look-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ChoiceCard, ExampleFrame, Icon, TemplateCarousel],
+  imports: [FontPicker, RouterLink, ChoiceCard, ExampleFrame, Icon, TemplateCarousel],
   templateUrl: './look-step.html',
   styleUrls: ['./step.css', './look-step.css'],
 })
@@ -93,9 +94,9 @@ export class LookStep {
 
   /** Preview link: the template's examples in the colours chosen here, in a new tab. */
   protected previewQuery(): Record<string, string> {
-    return { colors: this.store.look().colors.join(',') };
+    // Opened while choosing: the preview leaves out Start a project with this template (row 231).
+    return { colors: this.store.look().colors.join(','), from: 'choice' };
   }
-  protected readonly fonts: CourseFont[] = ['Inter', 'Plus Jakarta Sans', 'Source Serif 4'];
 
   protected readonly course = computed(
     () => this.workspace.courses()?.find((c) => c.id === this.store.courseId()) ?? null,

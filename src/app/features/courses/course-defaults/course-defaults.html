@@ -144,23 +144,7 @@
 
         <fieldset class="group">
           <legend>Font</legend>
-          <div class="tiles">
-            @for (font of fonts; track font) {
-              <label class="tile font" [class.tile--on]="d.font === font">
-                <input
-                  type="radio"
-                  name="font"
-                  class="sr-only"
-                  [checked]="d.font === font"
-                  (change)="set('font', font)"
-                />
-                <span class="font__sample" [style.font-family]="font + ', serif'" aria-hidden="true"
-                  >Aa</span
-                >
-                <span class="font__name">{{ font }}</span>
-              </label>
-            }
-          </div>
+          <ss-font-picker [value]="d.font" (picked)="set('font', $event)" />
         </fieldset>
 
         <fieldset class="group">

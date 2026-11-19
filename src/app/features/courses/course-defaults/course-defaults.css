@@ -1,8 +1,8 @@
 .section-head p,
 .hint,
 .color__label,
-.font__name,
 .save-bar p,
+.crumbs ol,
 .check small {
   font: 400 12px/1.4 var(--font-sans);
   color: var(--color-text-secondary);
@@ -17,8 +17,6 @@
   display: flex;
   gap: var(--space-2);
   margin: 0 0 var(--space-4);
-  font: 400 12px/1.4 var(--font-sans);
-  color: var(--color-text-secondary);
 }
 
 .crumbs li + li::before {
@@ -96,10 +94,6 @@
 
 .row--2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.row--3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .colors {
@@ -228,42 +222,6 @@
   height: 18px;
 }
 
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-
-.tile {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  cursor: pointer;
-}
-
-.tile--on {
-  border: 2px solid var(--color-brand-primary);
-  padding: calc(var(--space-4) - 1px);
-  background: var(--color-info-tint);
-}
-
-.tile:has(:focus-visible) {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-
-.font__sample {
-  font-size: 28px;
-  line-height: 1.1;
-}
-
-.tile--on .font__name {
-  color: var(--color-brand-primary);
-}
-
 .check {
   display: flex;
   align-items: flex-start;
@@ -321,14 +279,10 @@
     flex-wrap: wrap;
   }
 
-  .row--3 {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 640px) {
-  .colors,
-  .tiles {
+  .colors {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -341,7 +295,6 @@
   }
 }
 
-/* Logo: the picture on the left, its buttons on the right. */
 .logo {
   display: grid;
   gap: var(--space-3);
@@ -383,7 +336,6 @@
     -8px 0;
 }
 
-/* As in the figure editor: the logo waits under the work in progress. */
 .logo__working {
   position: absolute;
   inset: 0;

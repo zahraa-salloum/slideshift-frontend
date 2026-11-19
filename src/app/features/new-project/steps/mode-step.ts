@@ -26,13 +26,18 @@ interface ModeOption {
     <fieldset class="modes">
       <legend class="sr-only">Mode</legend>
       @for (option of options; track option.value) {
-        <label class="mode" [class.mode--on]="store.mode() === option.value">
+        <label
+          class="mode"
+          [class.mode--on]="store.mode() === option.value"
+          [class.mode--off]="!store.modeAllowed(option.value)"
+        >
           <input
             type="radio"
             name="mode"
             class="mode__radio"
             [value]="option.value"
             [checked]="store.mode() === option.value"
+            [disabled]="!store.modeAllowed(option.value)"
             (change)="pick(option.value)"
           />
           <span class="mode__icon" aria-hidden="true"
@@ -48,6 +53,16 @@ interface ModeOption {
         </label>
       }
     </fieldset>
+    @if (store.fromTemplate(); as from) {
+      <p class="from">
+        Started from the {{ from.kind === 'slides' ? 'slide' : 'lesson' }} template you chose:
+        {{
+          from.kind === 'slides'
+            ? 'it makes slides or creative slides.'
+            : 'it makes an interactive lecture.'
+        }}
+      </p>
+    }
   `,
   styleUrls: ['./step.css'],
   styles: `
@@ -71,6 +86,18 @@ interface ModeOption {
     }
     .mode:hover {
       border-color: var(--color-brand-secondary);
+    }
+    /* Not possible with the template the project started from (row 231). */
+    .mode--off,
+    .mode--off:hover {
+      border-color: var(--color-border);
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .from {
+      margin-top: var(--space-4);
+      font: 400 12px/1.4 var(--font-sans);
+      color: var(--color-text-secondary);
     }
     .mode--on,
     .mode--on:hover {

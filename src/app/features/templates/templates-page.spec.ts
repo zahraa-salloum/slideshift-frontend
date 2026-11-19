@@ -1,5 +1,5 @@
 import { templateName } from '../../core/models/template.model';
-import { colorsFromQuery } from './template-preview';
+import { colorsFromQuery, defaultColourChoice } from './template-preview';
 import { defaultLine } from './templates-page';
 
 describe('templates', () => {
@@ -21,6 +21,14 @@ describe('templates', () => {
     expect(colorsFromQuery('#8b1a3a,#d4a055')).toBeNull();
     expect(colorsFromQuery('red,#d4a055,#1f1f1f,#ffffff')).toBeNull();
     expect(colorsFromQuery(null)).toBeNull();
+  });
+
+  it('opens a preview in the palette saved with the template, unless a link gives colours', () => {
+    const saved = ['#0f766e', '#f59e0b', '#1f2937', '#ffffff'];
+    expect(defaultColourChoice(false, saved, 'course-1')).toBe('template');
+    expect(defaultColourChoice(true, saved, 'course-1')).toBe('link');
+    expect(defaultColourChoice(false, null, 'course-1')).toBe('course-1');
+    expect(defaultColourChoice(false, null, null)).toBe('slideshift');
   });
 
   it('names a template from the list, or from its id', () => {

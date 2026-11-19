@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, filter, map, of, startWith, switchMap } from 'rxjs';
 
 import { TemplatesApi } from '../../core/data/templates.api';
 import { WorkspaceStore } from '../../core/data/workspace.store';
 import { TemplateExample, TemplateKind } from '../../core/models/template.model';
 import { Alert } from '../../shared/ui/alert/alert';
+import { Button } from '../../shared/ui/button/button';
 import { DropdownOption, Dropdown } from '../../shared/ui/dropdown/dropdown';
 import { ExampleFrame } from '../../shared/ui/example-frame/example-frame';
 import { Logo } from '../../shared/ui/logo/logo';
@@ -26,6 +27,18 @@ export function colorsFromQuery(value: string | null): string[] | null {
   return colors.length === 4 && colors.every((c) => HEX.test(c)) ? colors : null;
 }
 
+/** The colours a preview opens in: the link's, else the template's saved palette, else the
+ * selected course's, else SlideShift's (row 234). */
+export function defaultColourChoice(
+  linked: boolean,
+  templateColors: readonly string[] | null | undefined,
+  courseId: string | null,
+): string {
+  if (linked) return 'link';
+  if (templateColors) return 'template';
+  return courseId ?? OWN_COLOURS;
+}
+
 /**
  * Figma "Slide template preview" and "Lesson template preview": the example content in this
  * template, made by the pipeline, in the colours the lecturer picks. A lecture is shown one
@@ -34,7 +47,7 @@ export function colorsFromQuery(value: string | null): string[] | null {
 @Component({
   selector: 'ss-template-preview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Alert, Dropdown, ExampleFrame, Logo],
+  imports: [RouterLink, Alert, Button, Dropdown, ExampleFrame, Logo],
   templateUrl: './template-preview.html',
   styleUrl: './template-preview.css',
 })
@@ -46,6 +59,8 @@ export class TemplatePreview {
   protected readonly kind: TemplateKind =
     this.route.snapshot.data['kind'] === 'lesson' ? 'lesson' : 'slides';
   protected readonly id = this.route.snapshot.paramMap.get('id') ?? 'classic';
+  /** Opened from the wizard or a course's settings, where the template is being chosen already. */
+  protected readonly choosing = this.route.snapshot.queryParamMap.get('from') === 'choice';
   protected readonly back = this.kind === 'slides' ? '/templates/slides' : '/templates/lessons';
   protected readonly widths = Object.keys(WIDTHS) as Width[];
   protected readonly widthPx = WIDTHS;
@@ -60,15 +75,28 @@ export class TemplatePreview {
     return `min(${w}px, calc((100dvh - ${ABOVE_PX}px) * ${w / h}))`;
   });
 
-  /** Colours from the link (the wizard's own choice), else the selected course's, else ours. */
+  /** Colours from the link (the wizard's own choice), else the template's saved palette, else the
+   * selected course's, else ours. */
   private readonly linked = colorsFromQuery(this.route.snapshot.queryParamMap.get('colors'));
-  protected readonly colourChoice = signal<string>(
-    this.linked ? 'link' : (this.workspace.selectedCourseId() ?? OWN_COLOURS),
+  /** The palette the admin saved with the template (row 232): undefined until the list is in. */
+  private readonly templateColors = toSignal(
+    this.api.list(this.kind).pipe(
+      map((list) => list.find((t) => t.id === this.id)?.colors ?? null),
+      catchError(() => of(null)),
+    ),
+  );
+  /** Chosen in the dropdown; null until then, for the default above. */
+  protected readonly picked = signal<string | null>(null);
+  protected readonly colourChoice = computed(
+    () =>
+      this.picked() ??
+      defaultColourChoice(!!this.linked, this.templateColors(), this.workspace.selectedCourseId()),
   );
   protected readonly width = signal<Width>('desktop');
 
   protected readonly colourOptions = computed<DropdownOption[]>(() => [
     ...(this.linked ? [{ value: 'link', label: 'Your project colours' }] : []),
+    ...(this.templateColors() ? [{ value: 'template', label: 'Template colours' }] : []),
     ...(this.workspace.courses() ?? []).map((c) => ({
       value: c.id,
       label: `${c.code} colours`,
@@ -76,14 +104,17 @@ export class TemplatePreview {
     })),
     { value: OWN_COLOURS, label: 'SlideShift colours' },
   ]);
-  private readonly colors = computed<string[] | null>(() => {
+  private readonly colors = computed<string[] | null | undefined>(() => {
     const choice = this.colourChoice();
     if (choice === 'link') return this.linked;
+    if (this.templateColors() === undefined && !this.picked()) return undefined; // the list first
+    if (choice === 'template') return this.templateColors() ?? null;
     return this.workspace.courses()?.find((c) => c.id === choice)?.colors ?? null;
   });
 
   private readonly loaded = toSignal(
     toObservable(this.colors).pipe(
+      filter((colors) => colors !== undefined),
       switchMap((colors) =>
         this.api.example(this.kind, this.id, colors).pipe(
           map((example): TemplateExample | 'failed' => example),
@@ -104,7 +135,9 @@ export class TemplatePreview {
   protected readonly failed = computed(() => this.loaded() === 'failed');
 
   /** The lecture runs as its own page, so its Previous and Next buttons move screen by screen. */
-  protected readonly lessonUrl = computed(() => this.api.lessonPageUrl(this.id, this.colors()));
+  protected readonly lessonUrl = computed(() =>
+    this.api.lessonPageUrl(this.id, this.colors() ?? null),
+  );
 
   constructor() {
     this.workspace.loadCourses();

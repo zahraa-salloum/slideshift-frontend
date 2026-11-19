@@ -419,6 +419,8 @@ export class FigureCards {
 
   protected versionIcon(key: string, figure?: Figure): IconName {
     if (key === 'original') return figure?.slot ? 'x-circle' : 'image';
+    // No picture is an X, as in the figure editor (row 228).
+    if (key === 'none') return 'close';
     return key === 'diagram' ? 'bar-chart' : 'sparkle';
   }
 }

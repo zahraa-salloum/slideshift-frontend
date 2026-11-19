@@ -119,6 +119,14 @@ export const routes: Routes = [
         data: { ...appPage, kind: 'lesson' },
       },
       {
+        // The templates marked with the heart, from the profile menu (row 230).
+        path: 'templates/favorites',
+        title: 'Favourite templates',
+        loadComponent: () =>
+          import('./features/templates/templates-page').then((m) => m.TemplatesPage),
+        data: { ...appPage, kind: 'favorites' },
+      },
+      {
         path: 'usage',
         title: 'Usage and plan',
         loadComponent: () => import('./features/usage/usage-page').then((m) => m.UsagePage),

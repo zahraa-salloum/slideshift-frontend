@@ -226,7 +226,22 @@ export class FigureEditor {
   }
 
   protected isImage(key: string): boolean {
-    return key !== 'diagram';
+    return key !== 'diagram' && key !== 'none';
+  }
+
+  /** Versions whose small picture could not be loaded: they show the icon instead. */
+  protected readonly brokenThumbs = signal<ReadonlySet<string>>(new Set());
+
+  /** A version's small picture: the picture itself, or null for the diagram, no picture and a
+   * creative slide's empty place (row 228). */
+  protected thumbUrl(key: string): string | null {
+    if (key === 'diagram' || key === 'none' || this.brokenThumbs().has(key)) return null;
+    if (key === 'original' && this.figure().slot) return null;
+    return this.pictureUrl(key);
+  }
+
+  protected thumbBroken(key: string): void {
+    this.brokenThumbs.update((keys) => new Set([...keys, key]));
   }
 
   protected setCell(series: number, category: number, event: Event): void {

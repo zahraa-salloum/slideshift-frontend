@@ -7,7 +7,6 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 
@@ -42,6 +41,16 @@ const TEXT: Record<TemplateKind, { title: string; summary: string }> = {
   },
 };
 
+const FAVORITES_TEXT = {
+  title: 'Favourite templates',
+  summary: 'The slide and lesson templates you marked with the heart.',
+};
+
+/** A template's key across both kinds: a slide and a lesson template may share an id. */
+function keyOf(template: Template): string {
+  return `${template.kind}/${template.id}`;
+}
+
 /** "Default in CMPS 200 and CMPS 211" */
 export function defaultLine(codes: string[]): string {
   if (!codes.length) return 'Not used as a default yet';
@@ -60,14 +69,14 @@ export function defaultLine(codes: string[]): string {
 })
 export class TemplatesPage {
   private readonly api = inject(TemplatesApi);
-  protected readonly kind: TemplateKind =
-    inject(ActivatedRoute).snapshot.data['kind'] === 'lesson' ? 'lesson' : 'slides';
-  protected readonly text = TEXT[this.kind];
+  private readonly data = inject(ActivatedRoute).snapshot.data['kind'];
+  /** The favourites page lists both kinds, the heart's templates only (row 230). */
+  protected readonly favorites = this.data === 'favorites';
+  protected readonly kind: TemplateKind = this.data === 'lesson' ? 'lesson' : 'slides';
+  protected readonly text = this.favorites ? FAVORITES_TEXT : TEXT[this.kind];
 
-  /** Every template of the kind, null when the list could not be loaded. */
-  private readonly list = toSignal(
-    this.api.list(this.kind, true).pipe(catchError(() => of<Template[] | null>(null))),
-  );
+  /** The templates shown: undefined while loading, null when they could not be loaded. */
+  private readonly list = signal<Template[] | null | undefined>(undefined);
   protected readonly failed = computed(() => this.list() === null);
   private readonly shown = signal(PAGE);
   /** The example pages of each template, fetched once its card is shown. */
@@ -80,33 +89,57 @@ export class TemplatesPage {
     return list
       .slice(0, this.shown())
       .map((template) =>
-        template.id in examples
-          ? this.card(template, examples[template.id] ?? [])
+        keyOf(template) in examples
+          ? this.card(template, examples[keyOf(template)] ?? [])
           : { template, main: null, side: null },
       );
   });
   protected readonly hasMore = computed(() => this.shown() < (this.list()?.length ?? 0));
   /** Cards shown whose examples are still on their way. */
   protected readonly loadingMore = computed(() =>
-    (this.cards() ?? []).some((card) => !(card.template.id in this.examples())),
+    (this.cards() ?? []).some((card) => !(keyOf(card.template) in this.examples())),
   );
 
   constructor() {
+    (this.favorites ? this.api.favorites() : this.api.list(this.kind, true))
+      .pipe(catchError(() => of(null)))
+      .subscribe((list) => this.list.set(list));
     effect(() => {
       const cards = this.cards() ?? [];
       untracked(() => {
         for (const { template } of cards) {
-          if (this.asked.has(template.id)) continue;
-          this.asked.add(template.id);
+          const key = keyOf(template);
+          if (this.asked.has(key)) continue;
+          this.asked.add(key);
           this.api
-            .example(this.kind, template.id, null)
+            .example(template.kind, template.id, template.colors ?? null)
             .pipe(catchError(() => of(null)))
             .subscribe((example) =>
-              this.examples.update((all) => ({ ...all, [template.id]: example?.pages ?? null })),
+              this.examples.update((all) => ({ ...all, [key]: example?.pages ?? null })),
             );
         }
       });
     });
+  }
+
+  /**
+   * The heart: mark a template as a favourite or take the mark off. On the favourites page a
+   * template whose mark is taken off leaves the list.
+   */
+  protected toggleFavorite(template: Template): void {
+    const on = !template.favorite;
+    const update = (value: boolean) =>
+      this.list.update((list) =>
+        list
+          ?.map((t) => (keyOf(t) === keyOf(template) ? { ...t, favorite: value } : t))
+          .filter((t) => !this.favorites || t.favorite),
+      );
+    update(on);
+    this.api.setFavorite(template.kind, template.id, on).subscribe({ error: () => update(!on) });
+  }
+
+  protected previewPath(template: Template): string[] {
+    return ['/templates', template.kind === 'slides' ? 'slides' : 'lessons', template.id];
   }
 
   protected more(): void {
@@ -115,7 +148,8 @@ export class TemplatesPage {
   protected readonly defaultLine = defaultLine;
 
   private card(template: Template, pages: ExamplePage[]): Card {
-    if (this.kind === 'lesson') return { template, main: pages[0] ?? null, side: pages[0] ?? null };
+    if (template.kind === 'lesson')
+      return { template, main: pages[0] ?? null, side: pages[0] ?? null };
     return {
       template,
       main: pages.find((p) => p.key === 'bullets') ?? pages[0] ?? null,

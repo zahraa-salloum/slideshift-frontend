@@ -182,8 +182,13 @@ export class TemplateCarousel {
     return ['/templates', this.kind() === 'slides' ? 'slides' : 'lessons', id];
   }
 
+  /** In the wizard and the course settings the template is being chosen already: the preview
+   * leaves out Start a project with this template (from=choice, row 231). */
   protected previewQuery(): Record<string, string> {
-    return this.colors().length === 4 ? { colors: this.colors().join(',') } : {};
+    return {
+      ...(this.colors().length === 4 ? { colors: this.colors().join(',') } : {}),
+      from: 'choice',
+    };
   }
 
   /** One card further, or back. */

@@ -7,7 +7,16 @@ export type LessonTemplate = string;
 export type PageStyle = 'scroll' | 'slides';
 export type FigureMode = 'keep' | 'rebuild';
 export type ChangeLevel = 'faithful' | 'light' | 'rich';
-export type CourseFont = 'Inter' | 'Plus Jakarta Sans' | 'Source Serif 4';
+export type CourseFont =
+  | 'Inter'
+  | 'Plus Jakarta Sans'
+  | 'Source Serif 4'
+  | 'Atkinson Hyperlegible'
+  | 'Source Sans 3'
+  | 'Lexend'
+  | 'Merriweather'
+  | 'Nunito'
+  | 'IBM Plex Sans';
 /** Footer of a template slide: the number on the right, and with "course" the course and chapter on the left. */
 export type SlidesFooter = 'number' | 'course';
 /** Where SlideShift draws the course logo on slides. A lecture shows it above its title. */

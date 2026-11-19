@@ -21,9 +21,6 @@
           [font]="store.look().font"
           (picked)="setLook($event)"
         />
-        <p class="later">
-          Use your own PowerPoint template <span class="later__tag">Coming later</span>
-        </p>
       </fieldset>
     } @else {
       <fieldset class="group">
@@ -157,23 +154,7 @@
       <p class="hint">
         Used for titles and text on every {{ store.slideBased() ? 'slide' : 'screen' }}.
       </p>
-      <div class="fonts">
-        @for (font of fonts; track font) {
-          <label class="font" [class.font--on]="store.look().font === font">
-            <input
-              type="radio"
-              name="font"
-              class="sr-only"
-              [checked]="store.look().font === font"
-              (change)="setFont(font)"
-            />
-            <span class="font__sample" [style.font-family]="font + ', serif'" aria-hidden="true"
-              >Aa</span
-            >
-            <span class="font__name">{{ font }}</span>
-          </label>
-        }
-      </div>
+      <ss-font-picker [value]="store.look().font" (picked)="setFont($event)" />
     </fieldset>
 
     @if (store.slideBased()) {

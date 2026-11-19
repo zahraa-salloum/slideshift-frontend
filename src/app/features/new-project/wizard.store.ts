@@ -3,6 +3,7 @@ import { DOCUMENT } from '@angular/common';
 
 import { Course, DEFAULT_CREATIVE, DEFAULT_PICTURES } from '../../core/models/course.model';
 import { MODE_LABEL, ProjectMode, makesSlides } from '../../core/models/project.model';
+import { TemplateKind } from '../../core/models/template.model';
 import {
   CreativeAiSettings,
   Deck,
@@ -87,6 +88,14 @@ interface Saved {
   saveAsDefault: boolean;
   /** The failed project this wizard generates again, or null for a new project. */
   againOf: string | null;
+  /** The template a project was started from on its preview page (row 231). */
+  fromTemplate?: StartTemplate | null;
+}
+
+/** A template chosen on its preview page: the project uses it, in the modes it can (row 231). */
+export interface StartTemplate {
+  kind: TemplateKind;
+  id: string;
 }
 
 /**
@@ -127,6 +136,12 @@ export class WizardStore {
   readonly saveAsDefault = signal(false);
   /** "Generate again": the failed project that gets the new run. Null: a new project. */
   readonly againOf = signal<string | null>(null);
+  /**
+   * Started from a template's preview: the Look step has it chosen, and the modes that can not use
+   * it are off (a slide template: no interactive lecture; a lesson template: only the lecture).
+   * Cancelling or starting the project forgets it (reset), so the next one takes the course's.
+   */
+  readonly fromTemplate = signal<StartTemplate | null>(null);
   /** Set by the Look step from the readability check. Null while it is not known yet. */
   readonly colorsReadable = signal<boolean | null>(null);
   /**
@@ -201,9 +216,12 @@ export class WizardStore {
     this.creativeAi.update((ai) => ({
       ...ai,
       ...(d.creative ?? DEFAULT_CREATIVE),
+      // Creative slides always add pictures: a course saved with none starts at the usual number.
+      pictures: d.creative?.pictures || DEFAULT_CREATIVE.pictures,
       footer: d.slides_footer ?? 'number',
       layouts: d.creative_layouts?.length ? d.creative_layouts : ai.layouts,
     }));
+    this.useTemplate();
     this.save();
   }
 
@@ -245,6 +263,7 @@ export class WizardStore {
     this.creativeAi.set(RECOMMENDED_CREATIVE_AI);
     this.saveAsDefault.set(false);
     this.colorsReadable.set(null);
+    this.fromTemplate.set(null);
   }
 
   setDeck(deck: Deck | null): void {
@@ -309,6 +328,7 @@ export class WizardStore {
       creativeAi: this.creativeAi(),
       saveAsDefault: this.saveAsDefault(),
       againOf: this.againOf(),
+      fromTemplate: this.fromTemplate(),
     };
     try {
       this.storage?.setItem(STORAGE_KEY, JSON.stringify(saved));
@@ -347,6 +367,39 @@ export class WizardStore {
     if (saved.creativeAi) this.creativeAi.set({ ...this.creativeAi(), ...saved.creativeAi });
     this.saveAsDefault.set(saved.saveAsDefault === true);
     this.againOf.set(typeof saved.againOf === 'string' ? saved.againOf : null);
+    const from = saved.fromTemplate;
+    this.fromTemplate.set(
+      from && (from.kind === 'slides' || from.kind === 'lesson') && typeof from.id === 'string'
+        ? { kind: from.kind, id: from.id }
+        : null,
+    );
+  }
+
+  /** Start a new project from a template's preview page (row 231). */
+  startFrom(template: StartTemplate): void {
+    this.reset();
+    this.fromTemplate.set(template);
+    if (template.kind === 'lesson') this.mode.set('lesson');
+    this.useTemplate();
+    this.save();
+  }
+
+  /** Whether a mode can be made from the template the project started from. */
+  modeAllowed(mode: ProjectMode): boolean {
+    const from = this.fromTemplate();
+    if (!from) return true;
+    return from.kind === 'lesson' ? mode === 'lesson' : mode !== 'lesson';
+  }
+
+  /** The template the project started from, in place of the course's. */
+  private useTemplate(): void {
+    const from = this.fromTemplate();
+    if (!from) return;
+    this.look.update((look) =>
+      from.kind === 'slides'
+        ? { ...look, slides_look: from.id }
+        : { ...look, lesson_template: from.id },
+    );
   }
 }
 

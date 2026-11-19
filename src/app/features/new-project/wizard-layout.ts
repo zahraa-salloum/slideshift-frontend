@@ -79,8 +79,25 @@ export class WizardLayout {
     this.workspace.loadCourses();
     // Home and the course page link here with ?mode= and ?course=.
     const query = this.route.snapshot.queryParamMap;
+    // "Start a project with this template" on a template's preview: ?template=&kind= (row 231).
+    // The address is cleaned at once, so a reload keeps the draft instead of starting it again.
+    const template = query.get('template');
+    const kind = query.get('kind');
+    if (template && (kind === 'slides' || kind === 'lesson')) {
+      this.store.startFrom({ kind, id: template });
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { template: null, kind: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
     const mode = query.get('mode');
-    if (mode === 'slides' || mode === 'lesson' || mode === 'creative') this.store.mode.set(mode);
+    if (
+      (mode === 'slides' || mode === 'lesson' || mode === 'creative') &&
+      this.store.modeAllowed(mode)
+    )
+      this.store.mode.set(mode);
     // A project started from a course page: that course's saved defaults fill the steps. The
     // course is fetched fresh, so defaults changed a moment ago in its settings are the ones used.
     const course = query.get('course');

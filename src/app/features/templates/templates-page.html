@@ -13,7 +13,7 @@
       <li class="card" [class.card--loading]="!card.main">
         <div class="thumbs" aria-hidden="true">
           @if (card.main) {
-            @if (kind === 'slides') {
+            @if (card.template.kind === 'slides') {
               <ss-example-frame class="thumb" [html]="card.main.html" />
               @if (card.side) {
                 <ss-example-frame class="thumb thumb--side" [html]="card.side.html" />
@@ -33,17 +33,23 @@
           <h2 class="name">{{ card.template.name }}</h2>
           <p class="description">{{ card.template.description }}</p>
           <p class="used">{{ defaultLine(card.template.default_in) }}</p>
-          <a
-            ssButton
-            size="sm"
-            [routerLink]="[
-              '/templates',
-              kind === 'slides' ? 'slides' : 'lessons',
-              card.template.id,
-            ]"
-          >
+          <a ssButton size="sm" [routerLink]="previewPath(card.template)">
             <ss-icon name="eye" [size]="16" /> Preview
           </a>
+          <button
+            type="button"
+            class="heart"
+            [class.heart--on]="card.template.favorite"
+            [attr.aria-pressed]="!!card.template.favorite"
+            [attr.aria-label]="
+              (card.template.favorite ? 'Remove from favourites: ' : 'Add to favourites: ') +
+              card.template.name
+            "
+            [title]="card.template.favorite ? 'In your favourites' : 'Add to favourites'"
+            (click)="toggleFavorite(card.template)"
+          >
+            <ss-icon name="heart" [size]="20" />
+          </button>
         </div>
       </li>
     }
@@ -52,15 +58,14 @@
     <ss-load-more [loading]="loadingMore()" label="Loading more templates…" (more)="more()" />
   }
 
-  @if (kind === 'slides') {
-    <div class="later">
-      <div>
-        <h2>Your PowerPoint templates</h2>
-        <p>Upload your university's .pptx template, so slides come out in your own design.</p>
-      </div>
-      <span class="later__tag">Coming later</span>
-    </div>
-  } @else {
+  @if (favorites) {
+    @if (!cards.length) {
+      <p class="empty">
+        No favourites yet. Mark a template with the heart on the Slide templates or Lesson templates
+        page.
+      </p>
+    }
+  } @else if (kind === 'lesson') {
     <ss-alert tone="info" class="note">
       Templates are built in, so every lecture passes the same checks: only your colours, no added
       text, and a layout that fits phones, tablets and laptops.

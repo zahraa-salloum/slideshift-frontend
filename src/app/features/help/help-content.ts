@@ -221,7 +221,7 @@ export const GUIDES: Guide[] = [
         heading: 'Templates',
         paragraphs: [
           'A template sets how every slide or screen looks: headings, markers, tables and the cover. In the wizard and in Course defaults the templates show as a row of examples in your colours; use the arrows to see more. Preview opens every layout of a template.',
-          'Slide templates and Lesson templates in the menu list them all, with the courses that use each one as their default. Your admin can add more. Using your own PowerPoint template is coming later.',
+          'Slide templates and Lesson templates in the menu list them all, with the courses that use each one as their default. Your admin can add more. Mark the ones you like with the heart to find them under Favourite templates in your profile menu, and use Start a project with this template on a preview to begin with it.',
         ],
       },
       {

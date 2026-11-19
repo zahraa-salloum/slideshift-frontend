@@ -35,6 +35,8 @@ import { Icon } from '../../../shared/ui/icon/icon';
 import { IconButton } from '../../../shared/ui/icon-button/icon-button';
 import { ConfirmDialog, ConfirmDialogData } from '../../../shared/ui/dialog/confirm-dialog';
 import { ExampleFrame } from '../../../shared/ui/example-frame/example-frame';
+import { WizardApi } from '../../../core/data/wizard.api';
+import { Palette } from '../../../core/models/wizard.model';
 import { statusOf } from './admin-templates';
 import { lintTemplate } from './template-lint';
 
@@ -46,6 +48,12 @@ export const PALETTES = [
 const WIDTHS = { phone: 390, tablet: 768, desktop: 1280 } as const;
 type Width = keyof typeof WIDTHS;
 const KEY = /^[a-z][a-z0-9_-]{0,39}$/;
+
+function sameColors(a: string[] | null, b: string[] | null): boolean {
+  return (
+    (a ?? []).map((c) => c.toLowerCase()).join() === (b ?? []).map((c) => c.toLowerCase()).join()
+  );
+}
 
 /** "Ribbon Slides" gives "ribbon-slides": a suggested id from the name. */
 export function keyFromName(name: string): string {
@@ -116,7 +124,6 @@ export class AdminTemplateEditor {
   protected readonly name = signal('');
   protected readonly description = signal('');
   protected readonly css = signal('');
-  protected readonly palette = signal(0);
   protected readonly width = signal<Width>('desktop');
 
   protected readonly busy = signal<string | null>(null);
@@ -143,7 +150,12 @@ export class AdminTemplateEditor {
   protected readonly dirty = computed(() => {
     const t = this.template();
     if (!t) return true;
-    return t.css !== this.css() || t.name !== this.name() || t.description !== this.description();
+    return (
+      t.css !== this.css() ||
+      t.name !== this.name() ||
+      t.description !== this.description() ||
+      !sameColors(t.colors ?? null, this.cardColors())
+    );
   });
   protected readonly keyError = computed(() =>
     this.key() && !KEY.test(this.key())
@@ -185,9 +197,24 @@ export class AdminTemplateEditor {
     return '';
   });
 
-  /** What the preview is asked for: the kind, the CSS and the palette as they are now. */
+  private readonly morePalettes = toSignal(
+    inject(WizardApi)
+      .palettes()
+      .pipe(catchError(() => of([] as Palette[]))),
+    { initialValue: [] as Palette[] },
+  );
+  /** Every palette of the app, as in the wizard, shown with their four colours (row 232). */
+  protected readonly allPalettes = computed(() => this.morePalettes());
+  /** The colours the preview is drawn in now: a preset, a palette, or the admin's own. */
+  protected readonly colors = signal<string[]>([...PALETTES[0].colors]);
+  protected readonly roles = ['Main', 'Second', 'Text', 'Background'];
+  /** The palette saved with the template for its card, or null for SlideShift's. */
+  protected readonly cardColors = signal<string[] | null>(null);
+  protected readonly cardIsShown = computed(() => sameColors(this.cardColors(), this.colors()));
+
+  /** What the preview is asked for: the kind, the CSS and the colours as they are now. */
   private readonly previewKey = computed(() =>
-    JSON.stringify([this.kind(), this.css(), this.palette()]),
+    JSON.stringify([this.kind(), this.css(), this.colors()]),
   );
   /** The preview, made by the server from the CSS as it is now (nothing saved), with its key. */
   private readonly previewed = toSignal(
@@ -195,8 +222,8 @@ export class AdminTemplateEditor {
       distinctUntilChanged(),
       debounceTime(400),
       switchMap((key) => {
-        const [kind, css, pal] = JSON.parse(key) as [TemplateKind, string, number];
-        return this.api.adminPreview(kind, css, PALETTES[pal].colors).pipe(
+        const [kind, css, colors] = JSON.parse(key) as [TemplateKind, string, string[]];
+        return this.api.adminPreview(kind, css, colors).pipe(
           map((pages): ExamplePage[] | 'failed' => pages),
           catchError(() => of('failed' as const)),
           map((pages) => ({ key, kind, pages })),
@@ -224,7 +251,7 @@ export class AdminTemplateEditor {
   protected readonly studentUrl = computed(() => {
     const t = this.template();
     return t && !t.built_in && t.kind === 'lesson'
-      ? this.api.draftPageUrl(t.id, PALETTES[this.palette()].colors)
+      ? this.api.draftPageUrl(t.id, this.colors())
       : null;
   });
 
@@ -260,6 +287,26 @@ export class AdminTemplateEditor {
     this.name.set(t.name);
     this.description.set(t.description);
     this.css.set(t.css);
+    this.cardColors.set(t.colors ?? null);
+  }
+
+  protected useColors(colors: string[]): void {
+    this.colors.set([...colors]);
+  }
+
+  /** One colour changed with its picker. */
+  protected setColor(index: number, event: Event): void {
+    const value = (event.target as HTMLInputElement).value.toLowerCase();
+    this.colors.update((colors) => colors.map((c, i) => (i === index ? value : c)));
+  }
+
+  protected isShown(colors: string[]): boolean {
+    return sameColors(colors, this.colors());
+  }
+
+  /** Save the colours on screen as the card's, or take them off (SlideShift's again). */
+  protected setCardColors(on: boolean): void {
+    this.cardColors.set(on ? [...this.colors()] : null);
   }
 
   protected setName(value: string): void {
@@ -334,6 +381,7 @@ export class AdminTemplateEditor {
             name: this.name().trim(),
             description: this.description().trim(),
             css: this.css(),
+            colors: this.cardColors(),
           }),
         'Saved as a draft. Check it, then publish it.',
       );
@@ -346,6 +394,7 @@ export class AdminTemplateEditor {
           name: this.name().trim(),
           description: this.description().trim(),
           css: this.css(),
+          colors: this.cardColors(),
         }),
       t.published
         ? 'Saved. Lecturers keep the published version until you check and publish again.'

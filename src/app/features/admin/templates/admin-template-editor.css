@@ -374,3 +374,20 @@ input[aria-invalid='true'] {
   font: 400 12px/1.4 var(--font-sans);
   color: var(--color-text-secondary);
 }
+
+/* Save the palette on screen for the template's card in the lists (row 232). */
+.card-colors {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.card-colors input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-brand-primary);
+}

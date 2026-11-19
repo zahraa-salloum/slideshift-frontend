@@ -52,6 +52,8 @@
       <div class="box box--brand" [class.box--cleared]="isImage(selected()) && cleared()">
         @if (figure().slot && selected() === 'original') {
           <p class="none">No picture: the slide shows only its text.</p>
+        } @else if (selected() === 'none') {
+          <p class="none">No picture: the figure is left off, and the rest stays as it is.</p>
         } @else if (isImage(selected())) {
           @if (cropping()) {
             <ss-crop-box
@@ -272,16 +274,22 @@
           (click)="selected.set(version.key); cropping.set(false)"
         >
           <span class="thumb" aria-hidden="true">
-            <ss-icon
-              [name]="
-                version.key === 'original'
-                  ? 'image'
-                  : version.key === 'diagram'
-                    ? 'bar-chart'
-                    : 'sparkle'
-              "
-              [size]="20"
-            />
+            @if (thumbUrl(version.key); as src) {
+              <img [src]="src" alt="" loading="lazy" (error)="thumbBroken(version.key)" />
+            } @else {
+              <ss-icon
+                [name]="
+                  version.key === 'none'
+                    ? 'close'
+                    : version.key === 'original'
+                      ? 'image'
+                      : version.key === 'diagram'
+                        ? 'bar-chart'
+                        : 'sparkle'
+                "
+                [size]="20"
+              />
+            }
           </span>
           <span>{{ version.label }}</span>
           @if (version.on_page) {

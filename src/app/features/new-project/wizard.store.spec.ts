@@ -243,4 +243,48 @@ describe('WizardStore', () => {
     expect(store.lessonAi().ai_explanations).toBe(false);
     expect(sessionStorage.length).toBe(0);
   });
+
+  it('starts from a template chosen on its preview, and forgets it on cancel', () => {
+    // Row 231: a lesson template makes a lecture, chosen on the Look step whatever the course has.
+    store.setDeck(deck);
+    store.startFrom({ kind: 'lesson', id: 'studio' });
+    expect(store.deck()).toBeNull(); // a new project
+    expect(store.mode()).toBe('lesson');
+    expect(store.modeAllowed('slides')).toBe(false);
+    expect(store.modeAllowed('creative')).toBe(false);
+    expect(store.look().lesson_template).toBe('studio');
+    store.applyCourse({
+      id: 'c9',
+      code: 'CENG415',
+      name: 'Networks',
+      term: 'Fall',
+      colors: ['#8c1d40', '#d6a461', '#1f1f1f', '#ffffff'],
+      defaults: {
+        slides_look: 'classic',
+        lesson_template: 'classic',
+        font: 'Inter',
+        slides_change_level: 'light',
+        figure_mode: 'keep',
+        keep_slide_structure: false,
+        lesson_page_style: 'slides',
+      },
+      project_count: 0,
+      needs_review_count: 0,
+      failed_count: 0,
+      created_at: '',
+      updated_at: '',
+    });
+    expect(store.look().lesson_template).toBe('studio'); // the course's does not replace it
+    const again = TestBed.runInInjectionContext(() => new WizardStore());
+    expect(again.fromTemplate()).toEqual({ kind: 'lesson', id: 'studio' }); // kept over a reload
+    store.reset();
+    expect(store.fromTemplate()).toBeNull();
+    expect(store.modeAllowed('slides')).toBe(true);
+
+    store.startFrom({ kind: 'slides', id: 'horizon' });
+    expect(store.mode()).toBe('slides');
+    expect(store.modeAllowed('lesson')).toBe(false);
+    expect(store.modeAllowed('creative')).toBe(true);
+    expect(store.look().slides_look).toBe('horizon');
+  });
 });

@@ -242,8 +242,8 @@
             <button
               type="button"
               role="radio"
-              [attr.aria-checked]="palette() === i"
-              (click)="palette.set(i)"
+              [attr.aria-checked]="isShown(p.colors)"
+              (click)="useColors(p.colors)"
             >
               <span class="sw" aria-hidden="true">
                 @for (c of p.colors; track $index) {
@@ -254,6 +254,16 @@
             </button>
           }
         </div>
+        @if (!readOnly()) {
+          <label class="card-colors">
+            <input
+              type="checkbox"
+              [checked]="cardIsShown()"
+              (change)="setCardColors($any($event.target).checked)"
+            />
+            Show its card in these colours
+          </label>
+        }
         @if (kind() === 'lesson') {
           <div class="seg" role="radiogroup" aria-label="Width">
             @for (w of widths; track w) {
@@ -273,6 +283,43 @@
             >
           }
         }
+      </div>
+      <!-- Every palette of the app with its four colours, and colours of the admin's own (row 232). -->
+      <div class="tpl-colours">
+        <span
+          class="palettes palette-scroll"
+          role="group"
+          [attr.aria-label]="allPalettes().length + ' palettes'"
+        >
+          @for (p of allPalettes(); track p.name) {
+            <button
+              type="button"
+              class="palette"
+              [attr.aria-pressed]="isShown(p.colors)"
+              [attr.aria-label]="p.name"
+              [title]="p.name"
+              (click)="useColors(p.colors)"
+            >
+              @for (c of p.colors; track $index) {
+                <span [style.background]="c"></span>
+              }
+            </button>
+          }
+        </span>
+        <div class="pickers">
+          @for (role of roles; track role; let i = $index) {
+            <label class="picker">
+              <input
+                type="color"
+                [value]="colors()[i].toLowerCase()"
+                (input)="setColor(i, $event)"
+              />
+              <span
+                >{{ role }}<small>{{ colors()[i] }}</small></span
+              >
+            </label>
+          }
+        </div>
       </div>
       @if (previewFailed()) {
         <ss-alert tone="error"

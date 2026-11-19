@@ -32,6 +32,16 @@ export class TemplatesApi {
    * Example pages of a template, rendered by the pipeline: every slide layout, or a lecture with
    * every component. `colors` are main, second, text and background; SlideShift's by default.
    */
+  /** The slide and lesson templates the lecturer marked with the heart (row 230). */
+  favorites(): Observable<Template[]> {
+    return this.http.get<Template[]>(`${this.base}/favorites`);
+  }
+
+  setFavorite(kind: TemplateKind, id: string, on: boolean): Observable<void> {
+    const url = `${this.base}/${kind}/${encodeURIComponent(id)}/favorite`;
+    return on ? this.http.put<void>(url, {}) : this.http.delete<void>(url);
+  }
+
   /** `font` is the chosen font, built into the example pages; the system font without it. */
   example(
     kind: TemplateKind,
@@ -75,7 +85,7 @@ export class TemplatesApi {
   /** Saves the draft; lecturers keep the published version until it is published again. */
   adminUpdate(
     id: string,
-    body: Partial<Pick<AdminTemplate, 'name' | 'description' | 'css'>>,
+    body: Partial<Pick<AdminTemplate, 'name' | 'description' | 'css' | 'colors'>>,
   ): Observable<AdminTemplate> {
     return this.http.patch<AdminTemplate>(`${this.admin}/${encodeURIComponent(id)}`, body);
   }

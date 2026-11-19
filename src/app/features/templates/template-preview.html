@@ -48,8 +48,20 @@
         size="sm"
         [options]="colourOptions()"
         [value]="colourChoice()"
-        (valueChange)="colourChoice.set($event)"
+        (valueChange)="picked.set($event)"
       />
+      @if (!choosing) {
+        <!-- A new project with this template chosen (row 231). -->
+        <a
+          ssButton
+          variant="primary"
+          size="sm"
+          routerLink="/projects/new"
+          [queryParams]="{ template: id, kind }"
+        >
+          Start a project with this template
+        </a>
+      }
     </div>
   </div>
 

@@ -9,6 +9,10 @@ export interface Template {
   description: string;
   /** Codes of the lecturer's courses that start new projects with this template. */
   default_in: string[];
+  /** The lecturer marked it with the heart. */
+  favorite?: boolean;
+  /** The palette its card shows, saved by the admin. */
+  colors?: string[] | null;
 }
 
 /** One example slide (a layout) or the whole example lecture, as a self contained page. */
@@ -52,6 +56,8 @@ export interface AdminTemplate {
   changed_since_publish: boolean;
   check: TemplateCheck | null;
   default_in: string[];
+  /** The palette its card shows in the template lists, or null for SlideShift's (row 232). */
+  colors?: string[] | null;
 }
 
 export interface AdminTemplateIn {
@@ -60,6 +66,7 @@ export interface AdminTemplateIn {
   name: string;
   description: string;
   css: string;
+  colors?: string[] | null;
 }
 
 /** A template written by the model, not saved yet. */

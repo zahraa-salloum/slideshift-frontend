@@ -50,6 +50,7 @@ import { Alert } from '../../../shared/ui/alert/alert';
 import { Button } from '../../../shared/ui/button/button';
 import { ChoiceCard } from '../../../shared/ui/choice-card/choice-card';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { FontPicker } from '../../../shared/ui/font-picker/font-picker';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { AiChoices } from '../../new-project/steps/ai-choices';
 import {
@@ -85,7 +86,12 @@ export function completeDefaults(d: CourseDefaults): CourseDefaults {
     slides_logo: d.slides_logo ?? 'cover_footer',
     slides_pictures: d.slides_pictures ?? DEFAULT_PICTURES,
     lesson_pictures: d.lesson_pictures ?? DEFAULT_PICTURES,
-    creative: { ...DEFAULT_CREATIVE, ...(d.creative ?? {}) },
+    creative: {
+      ...DEFAULT_CREATIVE,
+      ...(d.creative ?? {}),
+      // Creative slides always add pictures (row 233): a course saved with none gets the usual number.
+      pictures: d.creative?.pictures || DEFAULT_CREATIVE.pictures,
+    },
     slides_layouts: d.slides_layouts ?? RECOMMENDED_SLIDES_AI.layouts,
     lesson_components: d.lesson_components ?? RECOMMENDED_LESSON_AI.components,
     lesson_ai_explanations: d.lesson_ai_explanations ?? RECOMMENDED_LESSON_AI.ai_explanations,
@@ -158,7 +164,17 @@ interface Option<T extends string> {
 @Component({
   selector: 'ss-course-defaults',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, AiChoices, Alert, Button, ChoiceCard, EmptyState, Icon, TemplateCarousel],
+  imports: [
+    FontPicker,
+    RouterLink,
+    AiChoices,
+    Alert,
+    Button,
+    ChoiceCard,
+    EmptyState,
+    Icon,
+    TemplateCarousel,
+  ],
   // The wizard's own choices, with a store of their own that keeps no draft (row 217).
   providers: [WizardStore, { provide: WIZARD_STORAGE, useValue: null }],
   templateUrl: './course-defaults.html',
@@ -199,7 +215,6 @@ export class CourseDefaultsPage {
     { id: 'lecture', label: 'Interactive lecture' },
     { id: 'creative', label: 'Creative slides' },
   ];
-  protected readonly fonts: CourseFont[] = ['Inter', 'Plus Jakarta Sans', 'Source Serif 4'];
   private readonly templatesApi = inject(TemplatesApi);
   /** The built in templates, from the same list as the Templates pages and the wizard. */
   protected readonly looks = toSignal(
