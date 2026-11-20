@@ -68,6 +68,22 @@ import { slidesText } from './editor-page';
       max-height: 360px;
       overflow: auto;
     }
+    /* Beside the new slide, the card is as tall as the slide and scrolls inside: its own text
+       never makes the row taller (row 250). The same width as .compare in editor-page.css. */
+    @container (min-width: 760px) {
+      :host {
+        align-self: stretch;
+        display: flex;
+        flex-direction: column;
+      }
+      .box {
+        flex: 1 1 0;
+        min-height: 160px;
+        max-height: none;
+        align-content: start;
+        contain: size;
+      }
+    }
     .old {
       margin-top: var(--space-2);
       font: 600 12px/1.4 var(--font-sans);

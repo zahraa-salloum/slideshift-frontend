@@ -218,6 +218,8 @@
         (generate)="generatePicture($event)"
         (crop)="cropFigure(figure.id, $event)"
         (background)="figureBackground(figure.id, $event)"
+        [places]="!lesson()"
+        (look)="figureLook(figure.id, $event)"
       />
     } @else {
       <div class="bar editor-bar">
@@ -476,6 +478,7 @@
       (chooseFigure)="chooseFigure($event)"
       (openFigure)="showFigure($event, false)"
       (openFigurePrompt)="showFigure($event, true)"
+      (addPicture)="addPicture()"
       (checkFigure)="checkFigure($event)"
       (approveFigures)="approveFigures($event)"
     />

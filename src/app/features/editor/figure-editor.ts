@@ -15,7 +15,13 @@ import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 
 import { toApiError } from '../../core/http/api-error';
-import { FIGURE_KIND_LABEL, Figure, PictureDraft } from '../../core/models/editor.model';
+import {
+  FIGURE_KIND_LABEL,
+  Figure,
+  FigurePlace,
+  FigureSize,
+  PictureDraft,
+} from '../../core/models/editor.model';
 import { Alert } from '../../shared/ui/alert/alert';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
@@ -111,6 +117,26 @@ export class FigureEditor {
   readonly crop = output<{ version: string; box: CropBox }>();
   /** Remove the flat background of the selected picture (true) or put it back (false). */
   readonly background = output<{ version: string; remove: boolean }>();
+  /** Slides only: a lecture screen has no right, left or below. */
+  readonly places = input(false);
+  readonly look = output<{ size: FigureSize } | { place: FigurePlace }>();
+  protected readonly sizes: { value: FigureSize; label: string }[] = [
+    { value: 'small', label: 'Small' },
+    { value: 'medium', label: 'Medium' },
+    { value: 'large', label: 'Large' },
+  ];
+  protected readonly placeOptions: { value: FigurePlace; label: string; title: string }[] = [
+    { value: 'auto', label: 'Auto', title: 'Code varies the place from slide to slide' },
+    { value: 'right', label: 'Right', title: 'Beside the text, on the right' },
+    { value: 'left', label: 'Left', title: 'Beside the text, on the left' },
+    { value: 'below', label: 'Below', title: 'Under the text' },
+  ];
+
+  protected setLook(look: { size: FigureSize } | { place: FigurePlace }): void {
+    const current = 'size' in look ? (this.figure().size ?? 'large') : (this.figure().place ?? 'auto');
+    const wanted = 'size' in look ? look.size : look.place;
+    if (current !== wanted) this.look.emit(look);
+  }
 
   protected readonly maxPrompt = MAX_PROMPT;
   protected readonly selected = signal('original');

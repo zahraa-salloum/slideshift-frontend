@@ -57,7 +57,14 @@ export interface Figure {
   backgrounds?: string[];
   /** Creative slides: the place for an AI picture on a new slide. Its "original" is no picture. */
   slot?: boolean;
+  /** How big the picture is on the page (row 248). */
+  size?: FigureSize;
+  /** Where the slide's pictures go; auto lets code vary it from slide to slide. */
+  place?: FigurePlace;
 }
+
+export type FigureSize = 'small' | 'medium' | 'large';
+export type FigurePlace = 'auto' | 'right' | 'left' | 'below';
 
 /** Creative slides: a line of an old slide this new slide was written from, and where it is now. */
 export interface SourceLine {

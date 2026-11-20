@@ -27,6 +27,8 @@ import {
   DownloadKind,
   EditorItem,
   Figure,
+  FigurePlace,
+  FigureSize,
   TextFit,
   EditorState,
   KIND_LABEL,
@@ -74,6 +76,20 @@ export function figuresOf(item: EditorItem, figures: Figure[], lesson: boolean):
   return figures.filter(
     (f) => item.figure_ids.includes(f.id) || (!f.slot && item.source_slides.includes(f.slide)),
   );
+}
+
+/** An empty place for a new AI picture on `slide`, before its first picture is made (row 248). */
+export function newPlace(id: string, slide: number): Figure {
+  return {
+    id,
+    slide,
+    kind: 'picture',
+    status: 'waiting',
+    versions: [{ key: 'original', label: 'No picture', on_page: true }],
+    can_new_picture: true,
+    chart: null,
+    slot: true,
+  };
 }
 
 /** "slides 4 to 5", "slide 6". */
@@ -316,9 +332,19 @@ export class EditorPage {
     const own = key === TITLE_KEY ? null : key;
     return (this.state()?.ai_texts ?? []).filter((t) => t.item_key === own);
   });
-  protected readonly openFigure = computed(
-    () => this.currentFigures().find((f) => f.id === this.openFigureId()) ?? null,
-  );
+  /**
+   * A new AI picture place, before its first picture is made (row 248): an empty place the
+   * picture editor opens on, so the prompt and New picture with AI work as for any picture.
+   */
+  private readonly draftFigure = signal<{ figure: Figure; section: string } | null>(null);
+  protected readonly openFigure = computed(() => {
+    const id = this.openFigureId();
+    const draft = this.draftFigure();
+    return (
+      this.currentFigures().find((f) => f.id === id) ??
+      (draft?.figure.id === id ? draft.figure : null)
+    );
+  });
   protected readonly openFigureNumber = computed(
     () => this.currentFigures().findIndex((f) => f.id === this.openFigureId()) + 1,
   );
@@ -726,7 +752,42 @@ export class EditorPage {
     const s = this.state();
     const id = this.openFigureId();
     if (!s || !id) return;
-    this.run('Asking the image model', this.api.newPicture(s.project_id, id, prompt)).subscribe();
+    const draft = this.draftFigure();
+    const section = draft?.figure.id === id ? draft.section : '';
+    this.run(
+      draft?.figure.id === id ? 'Checking for room, then asking the image model' : 'Asking the image model',
+      this.api.newPicture(s.project_id, id, prompt, section),
+    ).subscribe((next) => {
+      if (next && draft?.figure.id === id) this.draftFigure.set(null);
+    });
+  }
+
+  /** Add an AI picture to a slide or screen that has none: opens an empty place (row 248). */
+  protected addPicture(): void {
+    const item = this.current();
+    if (!item) return;
+    const slide = this.lesson() ? (item.source_slides[0] ?? 0) : item.number;
+    if (!slide) return;
+    const taken = (this.state()?.figures ?? [])
+      .map((f) => new RegExp(`^s${slide}a(\d+)$`).exec(f.id))
+      .map((m) => (m ? Number(m[1]) : 0));
+    const id = `s${slide}a${Math.max(0, ...taken) + 1}`;
+    this.draftFigure.set({ figure: newPlace(id, slide), section: this.lesson() ? item.key : '' });
+    this.showFigure(id, true);
+  }
+
+  protected figureLook(
+    figureId: string,
+    look: { size: FigureSize } | { place: FigurePlace },
+  ): void {
+    const s = this.state();
+    if (!s) return;
+    this.run(
+      'size' in look ? 'Resizing the picture' : 'Moving the picture',
+      this.api.figureLook(s.project_id, figureId, look),
+    ).subscribe((next) => {
+      if (next) this.notice.set({ text: 'Picture updated and checked again.', undo: true });
+    });
   }
 
   protected approve(textId: string): void {

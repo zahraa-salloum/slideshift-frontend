@@ -3,7 +3,14 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API_BASE_URL } from '../http/api.config';
-import { DownloadKind, EditorState, PictureDraft, TextFit } from '../models/editor.model';
+import {
+  DownloadKind,
+  EditorState,
+  FigurePlace,
+  FigureSize,
+  PictureDraft,
+  TextFit,
+} from '../models/editor.model';
 import { ProjectMode } from '../models/project.model';
 
 // The names the API serves, with the closing Thank you slide (row 237: Preview threw on it).
@@ -125,8 +132,29 @@ export class EditorApi {
     return this.http.post<EditorState>(this.figure(projectId, figureId, '/checked'), {});
   }
 
-  newPicture(projectId: string, figureId: string, prompt: string): Observable<EditorState> {
-    return this.http.post<EditorState>(this.figure(projectId, figureId, '/picture'), { prompt });
+  /**
+   * Ask the image model for a new picture. A new picture place (s3a1) is first checked for room;
+   * on a lecture it belongs to one screen, `section` (row 248).
+   */
+  newPicture(
+    projectId: string,
+    figureId: string,
+    prompt: string,
+    section = '',
+  ): Observable<EditorState> {
+    return this.http.post<EditorState>(this.figure(projectId, figureId, '/picture'), {
+      prompt,
+      section,
+    });
+  }
+
+  /** Small, medium or large, or where the slide's pictures go. Rebuilt, no model call. */
+  figureLook(
+    projectId: string,
+    figureId: string,
+    look: { size: FigureSize } | { place: FigurePlace },
+  ): Observable<EditorState> {
+    return this.http.post<EditorState>(this.figure(projectId, figureId, '/look'), look);
   }
 
   /** Write it for me: the text model describes the figure as a prompt. Nothing is made. */

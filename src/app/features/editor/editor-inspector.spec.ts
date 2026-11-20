@@ -74,4 +74,30 @@ describe('EditorInspector', () => {
     expect(text).toContain('This is the cover. It shows the course logo and no picture.');
     expect(text).not.toContain('make a new picture');
   });
+
+  it('offers an AI picture on a slide with no picture place, never on a cover (row 248)', () => {
+    const fixture = TestBed.createComponent(EditorInspector);
+    const instance = fixture.componentInstance as unknown as { tab: { set(t: string): void } };
+    fixture.componentRef.setInput('item', { ...ITEM, kind: 'bullets' });
+    instance.tab.set('figures');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Add an AI picture');
+    fixture.componentRef.setInput('item', { ...ITEM, kind: 'title' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Add an AI picture');
+  });
+
+  it('says what Change this slide can and can not do, behind the info button (row 249)', () => {
+    const fixture = TestBed.createComponent(EditorInspector);
+    fixture.componentRef.setInput('item', ITEM);
+    fixture.detectChanges();
+    const info: HTMLButtonElement = fixture.nativeElement.querySelector('.change__info');
+    expect(fixture.nativeElement.querySelector('.change__help')).toBeNull();
+    info.click();
+    fixture.detectChanges();
+    const help = fixture.nativeElement.querySelector('.change__help').textContent;
+    expect(help).toContain('Add content that is not on your slides');
+    expect(help).toContain('use the Pictures tab');
+    expect(info.getAttribute('aria-expanded')).toBe('true');
+  });
 });

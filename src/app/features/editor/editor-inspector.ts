@@ -66,6 +66,20 @@ export class EditorInspector {
   readonly chooseFigure = output<{ figure: string; key: string }>();
   readonly openFigure = output<string>();
   readonly openFigurePrompt = output<string>();
+  /** Add a new AI picture to this slide or screen (row 248). */
+  readonly addPicture = output<void>();
+  /** The info under Change this slide: what a change request can and can not do (row 249). */
+  protected readonly helpOpen = signal(false);
+  /**
+   * A slide or screen gets the Add an AI picture button when it has no AI picture place yet and
+   * its layout shows pictures: not a cover, a quiz, or the title and Thank you screens.
+   */
+  protected readonly canAddPicture = computed(() => {
+    const item = this.item();
+    if (!item || ['title', 'quiz', 'thank-you'].includes(item.kind)) return false;
+    if (['title', 'thank-you'].includes(item.key)) return false;
+    return !this.figures().some((f) => f.slot);
+  });
   readonly checkFigure = output<string>();
   readonly approveFigures = output<{ figure: string; key: string }[]>();
 

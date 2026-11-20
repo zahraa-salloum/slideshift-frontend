@@ -156,6 +156,32 @@
   border-top: 1px solid var(--color-border);
 }
 
+.change__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.change__head .change__label {
+  margin: 0;
+}
+.change__info {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.change__help {
+  margin-bottom: var(--space-3);
+  font: 13px/1.5 var(--font-sans);
+}
+.change__help ul {
+  margin: 0 0 var(--space-2);
+  padding-left: 18px;
+}
 .change__label {
   display: block;
   margin-bottom: var(--space-2);

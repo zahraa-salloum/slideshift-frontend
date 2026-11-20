@@ -258,13 +258,62 @@
               }
             </div>
           }
+          @if (canAddPicture()) {
+            <!-- Any slide or screen with room gets a new AI picture (row 248). -->
+            <button
+              ssButton
+              variant="secondary"
+              size="sm"
+              type="button"
+              style="margin-top: 16px"
+              [disabled]="locked()"
+              (click)="addPicture.emit()"
+            >
+              <ss-icon name="sparkle" [size]="16" /> Add an AI picture
+            </button>
+            <p class="check__summary">
+              Checked for room first. On a crowded {{ noun() }} you are told before anything is
+              made.
+            </p>
+          }
         }
       }
     }
   </div>
 
   <form class="change" (ngSubmit)="send()">
-    <label class="change__label" for="change-input">Change this {{ noun() }}</label>
+    <div class="change__head">
+      <label class="change__label" for="change-input">Change this {{ noun() }}</label>
+      <button
+        type="button"
+        class="change__info"
+        aria-controls="change-help"
+        [attr.aria-expanded]="helpOpen()"
+        [attr.aria-label]="'What Change this ' + noun() + ' can do'"
+        (click)="helpOpen.set(!helpOpen())"
+      >
+        <ss-icon name="help" [size]="16" />
+      </button>
+    </div>
+    @if (helpOpen()) {
+      <!-- What a change request can and can not do, as the patch prompt allows (row 249). -->
+      <div id="change-help" class="change__help">
+        <p><strong>It can</strong></p>
+        <ul>
+          <li>Reword, shorten or reorder the text</li>
+          <li>Change the layout: bullets, steps, a table, two columns</li>
+          <li>Split or join points{{ lesson() ? ' and screens' : '' }}</li>
+        </ul>
+        <p><strong>It can not</strong></p>
+        <ul>
+          <li>Add content that is not on your slides, or leave content out</li>
+          <li>Change colours, fonts or where things sit</li>
+          <li>Add or change pictures: use the Pictures tab</li>
+          <li>Change any other {{ noun() }}</li>
+        </ul>
+        <p>You see the result and every check before anything changes.</p>
+      </div>
+    }
     <div class="change__row">
       <input
         id="change-input"

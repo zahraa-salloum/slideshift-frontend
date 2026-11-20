@@ -64,4 +64,38 @@ describe('FigureEditor errors', () => {
     expect(alert?.textContent).toContain('no single background colour');
     expect(fixture.nativeElement.textContent).toContain('Remove background');
   });
+
+  it('sizes a picture and places it on a slide, and offers no place on a lecture (row 248)', async () => {
+    const { TestBed } = await import('@angular/core/testing');
+    const { provideHttpClient } = await import('@angular/common/http');
+    const { FigureEditor } = await import('./figure-editor');
+    TestBed.configureTestingModule({ providers: [provideHttpClient()] });
+    const fixture = TestBed.createComponent(FigureEditor);
+    fixture.componentRef.setInput('figure', {
+      id: 's3f1',
+      slide: 3,
+      kind: 'picture',
+      status: 'kept',
+      versions: [{ key: 'original', label: 'Original', on_page: true }],
+      can_new_picture: false,
+      chart: null,
+      size: 'large',
+    });
+    fixture.componentRef.setInput('urlFor', () => () => '');
+    fixture.componentRef.setInput('places', true);
+    const looks: unknown[] = [];
+    fixture.componentInstance.look.subscribe((look) => looks.push(look));
+    fixture.detectChanges();
+    const button = (label: string) =>
+      [...fixture.nativeElement.querySelectorAll('button')].find(
+        (b: HTMLButtonElement) => b.textContent!.trim() === label,
+      ) as HTMLButtonElement;
+    button('Large').click();
+    button('Small').click();
+    button('Left').click();
+    expect(looks).toEqual([{ size: 'small' }, { place: 'left' }]);
+    fixture.componentRef.setInput('places', false);
+    fixture.detectChanges();
+    expect(button('Left')).toBeUndefined();
+  });
 });
