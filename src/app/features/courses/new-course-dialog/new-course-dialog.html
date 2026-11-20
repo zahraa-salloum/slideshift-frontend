@@ -1,7 +1,12 @@
-<h2 class="text-h1">New course</h2>
-<p class="text">
-  Give the course a code and a name. You can set its colours and defaults now or later.
-</p>
+@if (editing) {
+  <h2 class="text-h1">Edit course</h2>
+  <p class="text">Its colours, defaults and projects stay as they are.</p>
+} @else {
+  <h2 class="text-h1">New course</h2>
+  <p class="text">
+    Give the course a code and a name. You can set its colours and defaults now or later.
+  </p>
+}
 
 <form [formGroup]="form" (ngSubmit)="create(false)" novalidate>
   <div class="fields">
@@ -50,17 +55,21 @@
       [required]="true"
       [error]="errorFor(form.controls.name, 'Course name')"
     />
-    <ss-alert tone="info">
-      The course starts with the recommended settings: Classic look and template, our colours and
-      Inter. Change them in Course defaults.
-    </ss-alert>
+    @if (!editing) {
+      <ss-alert tone="info">
+        The course starts with the recommended settings: Classic look and template, our colours and
+        Inter. Change them in Course defaults.
+      </ss-alert>
+    }
   </div>
 
   <div class="actions">
     <button ssButton variant="ghost" type="button" (click)="close()">Cancel</button>
-    <button ssButton type="button" [disabled]="pending()" (click)="create(true)">
-      Create and set defaults
-    </button>
+    @if (!editing) {
+      <button ssButton type="button" [disabled]="pending()" (click)="create(true)">
+        Create and set defaults
+      </button>
+    }
     <button
       ssButton
       variant="primary"
@@ -68,7 +77,7 @@
       [disabled]="pending()"
       [attr.aria-busy]="pending()"
     >
-      Create course
+      {{ editing ? 'Save' : 'Create course' }}
     </button>
   </div>
 </form>

@@ -2,7 +2,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 
-import { Course, CourseCreate } from '../models/course.model';
+import { Course, CourseCreate, CourseUpdate } from '../models/course.model';
 import { UsageSummary } from '../models/usage.model';
 import { AccountApi } from './account.api';
 import { CoursesApi } from './courses.api';
@@ -41,6 +41,15 @@ export class WorkspaceStore {
 
   createCourse(body: CourseCreate): Observable<Course> {
     return this.coursesApi.create(body).pipe(tap(() => this.loadCourses()));
+  }
+
+  /** Change a course's code, name or term; the list shows it at once (row 256). */
+  updateCourse(id: string, body: CourseUpdate): Observable<Course> {
+    return this.coursesApi.update(id, body).pipe(
+      tap((course) =>
+        this.coursesState.update((list) => list?.map((c) => (c.id === id ? course : c)) ?? list),
+      ),
+    );
   }
 
   selectCourse(id: string | null): void {

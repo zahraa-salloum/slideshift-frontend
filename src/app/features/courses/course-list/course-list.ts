@@ -7,7 +7,8 @@ import { Button } from '../../../shared/ui/button/button';
 import { CourseCard } from '../../../shared/ui/course-card/course-card';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { NewCard } from '../../../shared/ui/new-card/new-card';
-import { NewCourseDialog } from '../new-course-dialog/new-course-dialog';
+import { Course } from '../../../core/models/course.model';
+import { CourseDialogData, NewCourseDialog } from '../new-course-dialog/new-course-dialog';
 
 /** Figma "Courses". */
 @Component({
@@ -28,7 +29,14 @@ import { NewCourseDialog } from '../new-course-dialog/new-course-dialog';
     @if (store.courses(); as courses) {
       <ul class="card-grid" role="list">
         @for (course of courses; track course.id) {
-          <li><ss-course-card [course]="course" [detailed]="true" /></li>
+          <li>
+            <ss-course-card
+              [course]="course"
+              [detailed]="true"
+              [editable]="true"
+              (edit)="editCourse($event)"
+            />
+          </li>
         }
         <li>
           <button
@@ -72,5 +80,12 @@ export class CourseList {
 
   protected newCourse(): void {
     this.dialog.open(NewCourseDialog, { ariaLabel: 'New course' });
+  }
+
+  protected editCourse(course: Course): void {
+    this.dialog.open<Course, CourseDialogData>(NewCourseDialog, {
+      ariaLabel: `Edit ${course.code}`,
+      data: { course },
+    });
   }
 }

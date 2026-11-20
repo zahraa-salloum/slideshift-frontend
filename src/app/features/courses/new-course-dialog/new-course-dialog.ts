@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { DialogRef } from '@angular/cdk/dialog';
+import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { WorkspaceStore } from '../../../core/data/workspace.store';
+import { Course } from '../../../core/models/course.model';
 import { ApiError } from '../../../core/http/api-error';
 import { errorFor } from '../../../shared/forms/validators';
 import { Alert } from '../../../shared/ui/alert/alert';
@@ -26,6 +27,20 @@ export function upcomingYears(today: Date = new Date()): number[] {
   return Array.from({ length: 6 }, (_, i) => year + i);
 }
 
+/** Edit details (row 256): the dialog opens on this course and saves it instead of creating one. */
+export interface CourseDialogData {
+  course?: Course;
+}
+
+/** "Fall 2026" as its term and year; a term the dialog does not know keeps today's term. */
+export function splitTerm(text: string): { term: string; year: string } {
+  const [term = '', year = ''] = text.trim().split(/\s+/);
+  return {
+    term: (TERMS as readonly string[]).includes(term) ? term : currentTerm(),
+    year: /^\d{4}$/.test(year) ? year : String(new Date().getFullYear()),
+  };
+}
+
 /** Figma "New course dialog". */
 @Component({
   selector: 'ss-new-course-dialog',
@@ -38,18 +53,24 @@ export class NewCourseDialog {
   private readonly ref = inject(DialogRef);
   private readonly store = inject(WorkspaceStore);
   private readonly router = inject(Router);
+  /** The course being edited, or null for a new course. */
+  protected readonly editing = inject<CourseDialogData | null>(DIALOG_DATA, { optional: true })?.course ?? null;
+  private readonly start = this.editing ? splitTerm(this.editing.term) : null;
 
   protected readonly termOptions: DropdownOption[] = TERMS.map((t) => ({ value: t, label: t }));
-  private readonly years = upcomingYears();
+  // A course from an earlier year keeps its year in the list.
+  private readonly years = [
+    ...new Set([...(this.start ? [Number(this.start.year)] : []), ...upcomingYears()]),
+  ].sort((a, b) => a - b);
   protected readonly yearOptions: DropdownOption[] = this.years.map((y) => ({
     value: String(y),
     label: String(y),
   }));
   protected readonly form = inject(NonNullableFormBuilder).group({
-    code: ['', [Validators.required, Validators.maxLength(32)]],
-    term: [currentTerm() as string, Validators.required],
-    year: [String(this.years[0]), Validators.required],
-    name: ['', [Validators.required, Validators.maxLength(120)]],
+    code: [this.editing?.code ?? '', [Validators.required, Validators.maxLength(32)]],
+    term: [this.start?.term ?? (currentTerm() as string), Validators.required],
+    year: [this.start?.year ?? String(upcomingYears()[0]), Validators.required],
+    name: [this.editing?.name ?? '', [Validators.required, Validators.maxLength(120)]],
   });
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -59,7 +80,30 @@ export class NewCourseDialog {
     this.ref.close();
   }
 
+  /** Edit details: the course keeps its colours, defaults and projects (row 256). */
+  protected save(): void {
+    const course = this.editing;
+    if (!course || this.pending()) return;
+    this.form.markAllAsTouched();
+    if (this.form.invalid) return;
+    this.pending.set(true);
+    this.error.set(null);
+    const { code, term, year, name } = this.form.getRawValue();
+    this.store.updateCourse(course.id, { code, name, term: `${term} ${year}` }).subscribe({
+      next: (saved) => this.ref.close(saved),
+      error: (e: ApiError) => {
+        this.pending.set(false);
+        if (e.code === 'course_exists') this.form.controls.code.setErrors({ server: e.message });
+        else this.error.set(e.message);
+      },
+    });
+  }
+
   protected create(thenDefaults: boolean): void {
+    if (this.editing) {
+      this.save();
+      return;
+    }
     if (this.pending()) return;
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
