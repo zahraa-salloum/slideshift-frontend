@@ -239,6 +239,8 @@
               (openPrompt)="openFigurePrompt.emit($event)"
               (check)="checkFigure.emit($event)"
               (approveAll)="approveFigures.emit($event)"
+              [places]="!lesson()"
+              (look)="figureLook.emit($event)"
             />
           } @else {
             <div class="figures-empty">
@@ -287,33 +289,14 @@
       <button
         type="button"
         class="change__info"
-        aria-controls="change-help"
-        [attr.aria-expanded]="helpOpen()"
+        aria-haspopup="dialog"
         [attr.aria-label]="'What Change this ' + noun() + ' can do'"
-        (click)="helpOpen.set(!helpOpen())"
+        [title]="'What Change this ' + noun() + ' can do'"
+        (click)="openHelp()"
       >
         <ss-icon name="help" [size]="16" />
       </button>
     </div>
-    @if (helpOpen()) {
-      <!-- What a change request can and can not do, as the patch prompt allows (row 249). -->
-      <div id="change-help" class="change__help">
-        <p><strong>It can</strong></p>
-        <ul>
-          <li>Reword, shorten or reorder the text</li>
-          <li>Change the layout: bullets, steps, a table, two columns</li>
-          <li>Split or join points{{ lesson() ? ' and screens' : '' }}</li>
-        </ul>
-        <p><strong>It can not</strong></p>
-        <ul>
-          <li>Add content that is not on your slides, or leave content out</li>
-          <li>Change colours, fonts or where things sit</li>
-          <li>Add or change pictures: use the Pictures tab</li>
-          <li>Change any other {{ noun() }}</li>
-        </ul>
-        <p>You see the result and every check before anything changes.</p>
-      </div>
-    }
     <div class="change__row">
       <input
         id="change-input"

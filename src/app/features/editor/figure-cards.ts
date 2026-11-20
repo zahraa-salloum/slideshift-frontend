@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
-import { FIGURE_KIND_LABEL, Figure, FigureStatus } from '../../core/models/editor.model';
+import {
+  FIGURE_KIND_LABEL,
+  Figure,
+  FigurePlace,
+  FigureSize,
+  FigureStatus,
+} from '../../core/models/editor.model';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
 import { IconName } from '../../shared/ui/icon/icons';
@@ -227,6 +233,43 @@ const TOO_TALL = {
             <button type="button" class="link" (click)="open.emit(figure.id)">Open editor</button>
           }
         </div>
+        @if (onSlide(figure)) {
+          <!-- Size and place beside the slide, so the change shows on it at once (row 252). -->
+          <div class="look" role="group" [attr.aria-label]="'Size of figure ' + (i + 1)">
+            <span class="look__name">Size</span>
+            @for (size of sizes; track size.value) {
+              <button
+                type="button"
+                class="look__option"
+                [disabled]="busy()"
+                [attr.aria-pressed]="(figure.size ?? 'large') === size.value"
+                (click)="setLook(figure, { size: size.value })"
+              >
+                {{ size.label }}
+              </button>
+            }
+          </div>
+          @if (places()) {
+            <div class="look" role="group" [attr.aria-label]="'Place of figure ' + (i + 1)">
+              <span class="look__name">Place</span>
+              @for (place of placeOptions; track place.value) {
+                <button
+                  type="button"
+                  class="look__option"
+                  [disabled]="busy()"
+                  [title]="place.title"
+                  [attr.aria-pressed]="(figure.place ?? 'auto') === place.value"
+                  (click)="setLook(figure, { place: place.value })"
+                >
+                  {{ place.label }}
+                </button>
+              }
+            </div>
+            @if ((figure.place ?? 'auto') === 'auto' && figure.shown_place) {
+              <p class="look__now">Auto put it {{ placeWord(figure.shown_place) }} on this slide.</p>
+            }
+          }
+        }
       </article>
     }
   `,
@@ -351,6 +394,38 @@ const TOO_TALL = {
     .version--on .thumb {
       border: 2px solid var(--color-brand-primary);
     }
+    .look {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      margin-top: var(--space-3);
+    }
+    .look__name {
+      width: 48px;
+      font: 600 12px/1.4 var(--font-sans);
+      color: var(--color-text-secondary);
+    }
+    .look__option {
+      padding: 4px 10px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-pill, 999px);
+      background: var(--color-surface);
+      color: var(--color-text);
+      font: 500 13px/1.4 var(--font-sans);
+      cursor: pointer;
+    }
+    .look__option[aria-pressed='true'] {
+      border-color: var(--color-brand-primary);
+      background: var(--color-info-tint);
+      color: var(--color-brand-primary);
+      font-weight: 600;
+    }
+    .look__now {
+      margin-top: var(--space-1);
+      padding-left: 52px;
+      font: 400 12px/1.5 var(--font-sans);
+      color: var(--color-text-secondary);
+    }
     .actions {
       display: flex;
       flex-wrap: wrap;
@@ -382,6 +457,36 @@ export class FigureCards {
   readonly check = output<string>();
   /** Put the newest AI picture of every waiting figure on the page. */
   readonly approveAll = output<{ figure: string; key: string }[]>();
+  /** Slides only: a lecture screen has no right, left or below. */
+  readonly places = input(false);
+  readonly look = output<{ figure: string; look: { size: FigureSize } | { place: FigurePlace } }>();
+  protected readonly sizes: { value: FigureSize; label: string }[] = [
+    { value: 'small', label: 'Small' },
+    { value: 'medium', label: 'Medium' },
+    { value: 'large', label: 'Large' },
+  ];
+  protected readonly placeOptions: { value: FigurePlace; label: string; title: string }[] = [
+    { value: 'auto', label: 'Auto', title: 'Code varies the place from slide to slide' },
+    { value: 'right', label: 'Right', title: 'Beside the text, on the right' },
+    { value: 'left', label: 'Left', title: 'Beside the text, on the left' },
+    { value: 'below', label: 'Below', title: 'Under the text' },
+  ];
+
+  /** A picture is on the page: the original, or a new picture (an empty AI place is not). */
+  protected onSlide(figure: Figure): boolean {
+    const shown = figure.versions.find((v) => v.on_page)?.key ?? '';
+    return shown.startsWith('image:') || (shown === 'original' && !figure.slot);
+  }
+
+  /** "on the right", "under the text": where Auto put the picture. */
+  protected placeWord(place: string | undefined): string {
+    return place === 'below' ? 'under the text' : `on the ${place}`;
+  }
+
+  protected setLook(figure: Figure, look: { size: FigureSize } | { place: FigurePlace }): void {
+    const now = 'size' in look ? (figure.size ?? 'large') : (figure.place ?? 'auto');
+    if (now !== ('size' in look ? look.size : look.place)) this.look.emit({ figure: figure.id, look });
+  }
 
   protected readonly waiting = computed(() => this.figures().filter((f) => f.status === 'waiting'));
   protected readonly waitingChoices = computed(() =>

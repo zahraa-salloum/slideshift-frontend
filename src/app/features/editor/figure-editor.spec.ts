@@ -65,37 +65,26 @@ describe('FigureEditor errors', () => {
     expect(fixture.nativeElement.textContent).toContain('Remove background');
   });
 
-  it('sizes a picture and places it on a slide, and offers no place on a lecture (row 248)', async () => {
+  it('offers no crop or background for an empty AI picture place (row 253)', async () => {
     const { TestBed } = await import('@angular/core/testing');
     const { provideHttpClient } = await import('@angular/common/http');
     const { FigureEditor } = await import('./figure-editor');
     TestBed.configureTestingModule({ providers: [provideHttpClient()] });
     const fixture = TestBed.createComponent(FigureEditor);
     fixture.componentRef.setInput('figure', {
-      id: 's3f1',
-      slide: 3,
+      id: 's2a1',
+      slide: 2,
       kind: 'picture',
-      status: 'kept',
-      versions: [{ key: 'original', label: 'Original', on_page: true }],
-      can_new_picture: false,
+      status: 'waiting',
+      versions: [{ key: 'original', label: 'No picture', on_page: true }],
+      can_new_picture: true,
       chart: null,
-      size: 'large',
+      slot: true,
     });
     fixture.componentRef.setInput('urlFor', () => () => '');
-    fixture.componentRef.setInput('places', true);
-    const looks: unknown[] = [];
-    fixture.componentInstance.look.subscribe((look) => looks.push(look));
     fixture.detectChanges();
-    const button = (label: string) =>
-      [...fixture.nativeElement.querySelectorAll('button')].find(
-        (b: HTMLButtonElement) => b.textContent!.trim() === label,
-      ) as HTMLButtonElement;
-    button('Large').click();
-    button('Small').click();
-    button('Left').click();
-    expect(looks).toEqual([{ size: 'small' }, { place: 'left' }]);
-    fixture.componentRef.setInput('places', false);
-    fixture.detectChanges();
-    expect(button('Left')).toBeUndefined();
+    const text = fixture.nativeElement.textContent;
+    expect(text).not.toContain('Remove background');
+    expect(text).not.toContain('Crop');
   });
 });

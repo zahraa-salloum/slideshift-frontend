@@ -87,17 +87,17 @@ describe('EditorInspector', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Add an AI picture');
   });
 
-  it('says what Change this slide can and can not do, behind the info button (row 249)', () => {
+  it('opens a dialog of what Change this slide can and can not do from the info button (row 249)', () => {
     const fixture = TestBed.createComponent(EditorInspector);
     fixture.componentRef.setInput('item', ITEM);
     fixture.detectChanges();
     const info: HTMLButtonElement = fixture.nativeElement.querySelector('.change__info');
-    expect(fixture.nativeElement.querySelector('.change__help')).toBeNull();
+    expect(info.getAttribute('aria-haspopup')).toBe('dialog');
     info.click();
     fixture.detectChanges();
-    const help = fixture.nativeElement.querySelector('.change__help').textContent;
-    expect(help).toContain('Add content that is not on your slides');
-    expect(help).toContain('use the Pictures tab');
-    expect(info.getAttribute('aria-expanded')).toBe('true');
+    const dialog = document.querySelector('ss-change-help-dialog')!;
+    expect(dialog.textContent).toContain('Change this slide');
+    expect(dialog.textContent).toContain('Add content that is not on your slides');
+    expect(dialog.textContent).toContain('use the Pictures tab');
   });
 });

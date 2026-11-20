@@ -61,6 +61,8 @@ export interface Figure {
   size?: FigureSize;
   /** Where the slide's pictures go; auto lets code vary it from slide to slide. */
   place?: FigurePlace;
+  /** Where the picture is on its slide now, as built: what Auto chose (row 252). */
+  shown_place?: '' | 'right' | 'left' | 'below';
 }
 
 export type FigureSize = 'small' | 'medium' | 'large';
@@ -200,6 +202,7 @@ export const KIND_LABEL: Record<string, string> = {
   two_column: 'Two column',
   table: 'Table',
   callout: 'Callout',
+  key_point: 'Key point',
   figure: 'Figure',
   quiz: 'Quiz',
   text: 'Text',

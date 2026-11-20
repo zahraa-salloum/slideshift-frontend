@@ -9,6 +9,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { Dialog } from '@angular/cdk/dialog';
 import { FormsModule } from '@angular/forms';
 
 import {
@@ -17,11 +18,14 @@ import {
   CreativeInfo,
   EditorItem,
   Figure,
+  FigurePlace,
+  FigureSize,
   KIND_LABEL,
 } from '../../core/models/editor.model';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
 import { AiApprovals } from './ai-approvals';
+import { ChangeHelpData, ChangeHelpDialog } from './change-help-dialog';
 import { CreativeText } from './creative-text';
 import { checkSummary, slidesText } from './editor-page';
 import { FigureCards } from './figure-cards';
@@ -68,8 +72,20 @@ export class EditorInspector {
   readonly openFigurePrompt = output<string>();
   /** Add a new AI picture to this slide or screen (row 248). */
   readonly addPicture = output<void>();
-  /** The info under Change this slide: what a change request can and can not do (row 249). */
-  protected readonly helpOpen = signal(false);
+  /** Size or place of one picture, from its card (row 252). */
+  readonly figureLook = output<{
+    figure: string;
+    look: { size: FigureSize } | { place: FigurePlace };
+  }>();
+  private readonly dialog = inject(Dialog);
+
+  /** The info button beside Change this slide: what a change request can and can not do (row 249). */
+  protected openHelp(): void {
+    this.dialog.open<void, ChangeHelpData>(ChangeHelpDialog, {
+      data: { noun: this.noun(), lesson: this.lesson() },
+      ariaLabel: `What Change this ${this.noun()} can do`,
+    });
+  }
   /**
    * A slide or screen gets the Add an AI picture button when it has no AI picture place yet and
    * its layout shows pictures: not a cover, a quiz, or the title and Thank you screens.

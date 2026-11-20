@@ -135,44 +135,6 @@
           </button>
         }
       </div>
-      @if (!cropping()) {
-        <!-- Size and place of the picture on the page (row 248). Smaller always fits. -->
-        <div class="crop-actions" role="group" aria-label="Size on the page">
-          <span class="hint">Size</span>
-          @for (size of sizes; track size.value) {
-            <button
-              ssButton
-              variant="ghost"
-              size="sm"
-              type="button"
-              [disabled]="busy()"
-              [attr.aria-pressed]="(figure().size ?? 'large') === size.value"
-              (click)="setLook({ size: size.value })"
-            >
-              {{ size.label }}
-            </button>
-          }
-        </div>
-        @if (places()) {
-          <div class="crop-actions" role="group" aria-label="Place on the slide">
-            <span class="hint">Place</span>
-            @for (place of placeOptions; track place.value) {
-              <button
-                ssButton
-                variant="ghost"
-                size="sm"
-                type="button"
-                [disabled]="busy()"
-                [title]="place.title"
-                [attr.aria-pressed]="(figure().place ?? 'auto') === place.value"
-                (click)="setLook({ place: place.value })"
-              >
-                {{ place.label }}
-              </button>
-            }
-          </div>
-        }
-      }
     }
     @if (error(); as message) {
       <!-- Under the button that was pressed, not on the page behind this editor (row 240). -->
@@ -274,7 +236,7 @@
         #promptBox
         id="picture-prompt"
         name="prompt"
-        rows="3"
+        rows="5"
         [maxlength]="maxPrompt"
         [(ngModel)]="prompt"
         [disabled]="busy()"

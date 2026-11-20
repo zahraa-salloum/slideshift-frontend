@@ -65,7 +65,8 @@ export const RECOMMENDED_LESSON_AI: LessonAiSettings = {
 
 export const RECOMMENDED_CREATIVE_AI: CreativeAiSettings = {
   ...DEFAULT_CREATIVE,
-  layouts: ['title', 'bullets', 'steps', 'two_column', 'table', 'callout'],
+  // A new, designed deck: cards and key point too (row 251).
+  layouts: ['title', 'bullets', 'steps', 'two_column', 'table', 'callout', 'cards', 'key_point'],
   footer: 'number',
 };
 

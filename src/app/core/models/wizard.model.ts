@@ -14,7 +14,15 @@ export type ChangeLevel = 'faithful' | 'light' | 'rich';
 export type FigureMode = 'keep' | 'rebuild';
 export type ColorSource = 'slides' | 'course' | 'palette' | 'custom';
 export type SlideLayout =
-  'title' | 'bullets' | 'steps' | 'two_column' | 'table' | 'callout' | 'quiz';
+  'title'
+  | 'bullets'
+  | 'steps'
+  | 'two_column'
+  | 'table'
+  | 'callout'
+  | 'quiz'
+  | 'cards'
+  | 'key_point';
 export type LessonComponent =
   | 'text'
   | 'key_points'

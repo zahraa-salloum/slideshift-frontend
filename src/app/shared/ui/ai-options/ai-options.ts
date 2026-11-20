@@ -26,6 +26,8 @@ export const LAYOUT_OPTIONS: Option<SlideLayout>[] = [
   { value: 'two_column', label: 'Two column' },
   { value: 'table', label: 'Table' },
   { value: 'callout', label: 'Callout' },
+  { value: 'cards', label: 'Cards' },
+  { value: 'key_point', label: 'Key point' },
   { value: 'quiz', label: 'Quiz' },
 ];
 
