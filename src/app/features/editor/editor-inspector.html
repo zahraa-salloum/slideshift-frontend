@@ -244,10 +244,18 @@
             <div class="figures-empty">
               <span class="figures-empty__icon"><ss-icon name="image" [size]="24" /></span>
               <p class="check__label">No figures on this {{ noun() }}</p>
-              <p class="check__summary">
-                Pictures, charts and diagrams from a slide show up here, with options to rebuild
-                them or make a new picture.
-              </p>
+              @if (item.kind === 'title') {
+                <!-- A cover shows the course, the chapter and the logo, never a picture (row 247). -->
+                <p class="check__summary">
+                  This is the cover. It shows the course logo and no picture. To add a picture,
+                  ask for another layout in Change this slide.
+                </p>
+              } @else {
+                <p class="check__summary">
+                  Pictures, charts and diagrams from a slide show up here, with options to rebuild
+                  them or make a new picture.
+                </p>
+              }
             </div>
           }
         }

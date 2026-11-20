@@ -93,6 +93,19 @@ export function lessonPhases(r: Run | null, pictures: Phase[] = []): Phase[] {
   ];
 }
 
+/**
+ * How far the run is, in percent. 100 only once the run is done: after the last slide is checked
+ * the AI pictures are still being made, and the bar stood at 100% through them (row 246).
+ */
+export function runPercent(r: Run | null): number {
+  if (!r || !r.total) return 0;
+  if (r.status === 'done') return 100;
+  // A lecture is one result, so done/total stays at 0 of 1 until the end: its parts show the
+  // progress instead, with joining and checking the whole page as the last step.
+  const share = r.lesson ? r.lesson.done / (r.lesson.parts + 1) : r.done / r.total;
+  return Math.min(99, Math.round(share * 100));
+}
+
 /** Estimated time left from the pace of the slides done so far. */
 export function timeLeft(run: Run, now: number = Date.now()): string | null {
   if (!run.started_at || run.done === 0 || run.done >= run.total) return null;
@@ -131,15 +144,7 @@ export class RunProgress {
   private poll?: Subscription;
 
   protected readonly finished = computed(() => FINISHED.has(this.run()?.status ?? ''));
-  protected readonly percent = computed(() => {
-    const r = this.run();
-    if (!r || !r.total) return 0;
-    if (r.status === 'done') return 100;
-    // A lecture is one result, so done/total stays at 0 of 1 until the end: its parts show the
-    // progress instead, with joining and checking the whole page as the last step.
-    if (r.lesson) return Math.round((r.lesson.done / (r.lesson.parts + 1)) * 100);
-    return Math.round((r.done / r.total) * 100);
-  });
+  protected readonly percent = computed(() => runPercent(this.run()));
   protected readonly heading = computed(() => {
     const lesson = this.project()?.mode === 'lesson';
     const what = lesson

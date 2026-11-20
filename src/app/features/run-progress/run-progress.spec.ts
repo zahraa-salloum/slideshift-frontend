@@ -1,5 +1,5 @@
 import { Run } from '../../core/models/wizard.model';
-import { lessonPhases, timeLeft } from './run-progress';
+import { lessonPhases, runPercent, timeLeft } from './run-progress';
 
 const run = (done: number, total: number, startedMinutesAgo: number | null): Run => ({
   id: 'r',
@@ -20,6 +20,14 @@ const run = (done: number, total: number, startedMinutesAgo: number | null): Run
       ? null
       : new Date(Date.parse('2026-11-10T10:10:00Z') - startedMinutesAgo * 60_000).toISOString(),
   finished_at: null,
+});
+
+describe('runPercent', () => {
+  it('stays below 100% until the run is done, while the AI pictures are made (row 246)', () => {
+    expect(runPercent(run(25, 25, 2))).toBe(99);
+    expect(runPercent(run(10, 40, 2))).toBe(25);
+    expect(runPercent({ ...run(25, 25, 2), status: 'done' })).toBe(100);
+  });
 });
 
 describe('timeLeft', () => {

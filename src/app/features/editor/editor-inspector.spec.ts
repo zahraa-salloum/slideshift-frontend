@@ -63,4 +63,15 @@ describe('EditorInspector', () => {
     fixture.detectChanges();
     expect(body.scrollTop).toBe(0);
   });
+
+  it('says a cover has no picture, rather than pointing to options it does not have', () => {
+    // Row 247: the cover offered an AI picture that its layout never drew.
+    const fixture = TestBed.createComponent(EditorInspector);
+    fixture.componentRef.setInput('item', { ...ITEM, key: '1', number: 1, kind: 'title' });
+    (fixture.componentInstance as unknown as { tab: { set(t: string): void } }).tab.set('figures');
+    fixture.detectChanges();
+    const text = fixture.nativeElement.querySelector('.figures-empty').textContent;
+    expect(text).toContain('This is the cover. It shows the course logo and no picture.');
+    expect(text).not.toContain('make a new picture');
+  });
 });
