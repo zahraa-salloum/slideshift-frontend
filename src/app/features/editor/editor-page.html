@@ -13,7 +13,7 @@
       ssIconButton
       icon="undo"
       label="Undo the last edit"
-      [disabled]="!state()?.can_undo || !!busy()"
+      [disabled]="!state()?.can_undo"
       (click)="undo()"
     ></button>
     <button ssButton type="button" [disabled]="!state()" (click)="preview()">
@@ -208,7 +208,7 @@
         [number]="openFigureNumber()"
         [urlFor]="figureUrlFor()"
         [drafter]="pictureDrafter()"
-        [busy]="!!busy()"
+        [busy]="false"
         [working]="busy()"
         [error]="error()"
         [focusPrompt]="promptOpen() ? focusPrompt() : 0"
@@ -340,7 +340,15 @@
           <ss-alert tone="error" class="spaced">{{ message }}</ss-alert>
         }
         @if (busy(); as label) {
-          <p class="working" role="status"><ss-icon name="loader" [size]="16" /> {{ label }}…</p>
+          <p class="working" role="status">
+            <ss-icon name="loader" [size]="16" /> {{ label }}…
+            @if (queued()) {
+              <span class="working__more">
+                {{ queued() }} more {{ queued() === 1 ? 'change waits' : 'changes wait' }}, done in
+                order
+              </span>
+            }
+          </p>
         }
 
         @if (current(); as item) {
@@ -460,7 +468,7 @@
       [item]="current()"
       [checks]="checks()"
       [lesson]="lesson()"
-      [locked]="!!busy() || !!state()?.patch || onTitle()"
+      [locked]="!!state()?.patch || onTitle()"
       [figures]="currentFigures()"
       [thumbFor]="figureThumb()"
       [aiTexts]="currentTexts()"

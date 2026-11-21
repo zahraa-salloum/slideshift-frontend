@@ -44,6 +44,7 @@ import { IconName } from '../../shared/ui/icon/icons';
 import { PageFrame } from '../../shared/ui/page-frame/page-frame';
 import { BadgeStatus, StatusBadge } from '../../shared/ui/status-badge/status-badge';
 import { ScreenSketch } from '../../shared/ui/screen-sketch/screen-sketch';
+import { ActionQueue } from './action-queue';
 import { CompareDialog, CompareDialogData } from './compare-dialog';
 import { EditTextPanel } from './edit-text-panel';
 import { EditorInspector } from './editor-inspector';
@@ -224,7 +225,16 @@ export class EditorPage {
   private readonly inspector = viewChild(EditorInspector);
   protected readonly selectedKey = signal<string | null>(null);
   protected readonly device = signal<Device>('desktop');
-  protected readonly busy = signal<string | null>(null);
+  /** Actions made while another runs wait their turn and are done in order (row 257). */
+  private readonly actions = new ActionQueue<EditorState>(
+    (next) => {
+      this.state.set(next);
+      this.workspace.loadUsage();
+    },
+    (e) => this.error.set(toApiError(e).message),
+  );
+  protected readonly busy = this.actions.busy;
+  protected readonly queued = this.actions.waiting;
   protected readonly error = signal<string | null>(null);
   /** The project is not loaded yet, or it is still being made and the progress page opens. */
   protected readonly waiting = computed(
@@ -715,19 +725,14 @@ export class EditorPage {
       save();
       return;
     }
-    this.busy.set('Checking that the text fits');
     this.error.set(null);
-    this.api.checkText(s.project_id, s.mode, item.key, fields).subscribe({
-      next: (result) => {
-        this.busy.set(null);
+    this.actions
+      .other('Checking that the text fits', this.api.checkText(s.project_id, s.mode, item.key, fields))
+      .subscribe((result) => {
+        if (!result) return;
         this.fit.set(result);
         if (result.fits) save();
-      },
-      error: (e: unknown) => {
-        this.busy.set(null);
-        this.error.set(toApiError(e).message);
-      },
-    });
+      });
   }
 
   protected saveNumbers(values: (number | null)[][]): void {
@@ -830,11 +835,11 @@ export class EditorPage {
     const p = this.project();
     if (!s || !p) return;
     const slide = kind === 'slide_pdf' ? Number(this.current()?.key) : undefined;
-    this.busy.set('Preparing the download');
     this.error.set(null);
-    this.api.download(s.project_id, kind, slide).subscribe({
-      next: (blob) => {
-        this.busy.set(null);
+    this.actions
+      .other('Preparing the download', this.api.download(s.project_id, kind, slide))
+      .subscribe((blob) => {
+        if (!blob) return;
         const extension = kind === 'slide_pdf' ? 'pdf' : kind;
         const name = downloadName(p.course.code, p.title, slide, extension);
         const url = URL.createObjectURL(blob);
@@ -843,12 +848,7 @@ export class EditorPage {
         link.download = name;
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-      },
-      error: (e: unknown) => {
-        this.busy.set(null);
-        this.error.set(toApiError(e).message);
-      },
-    });
+      });
   }
 
   protected reviewFirst(): void {
@@ -920,26 +920,9 @@ export class EditorPage {
   }
 
   /** Runs one editor call, shows what is happening, and keeps the newest state. */
+  /** Every action goes through one queue, in order (row 257: see action-queue.ts). */
   private run(label: string, call: Observable<EditorState>): Observable<EditorState | null> {
-    this.busy.set(label);
     this.error.set(null);
-    return new Observable<EditorState | null>((subscriber) => {
-      const sub = call.subscribe({
-        next: (next) => {
-          this.state.set(next);
-          this.busy.set(null);
-          this.workspace.loadUsage();
-          subscriber.next(next);
-          subscriber.complete();
-        },
-        error: (e: unknown) => {
-          this.busy.set(null);
-          this.error.set(toApiError(e).message);
-          subscriber.next(null);
-          subscriber.complete();
-        },
-      });
-      return () => sub.unsubscribe();
-    });
+    return this.actions.run(label, call);
   }
 }

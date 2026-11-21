@@ -344,6 +344,10 @@ button.row--on:hover {
   font: 400 12px/1.4 var(--font-sans);
 }
 
+.working__more {
+  color: var(--color-text-secondary);
+}
+
 .working {
   display: flex;
   align-items: center;
