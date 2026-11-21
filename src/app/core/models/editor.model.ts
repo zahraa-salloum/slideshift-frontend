@@ -10,6 +10,8 @@ export interface Check {
   summary: string;
   /** In a lecture: about this screen, or about the whole page (row 240). Set by the editor. */
   scope?: 'screen' | 'page';
+  /** Accept anyway (row 261): the lecturer accepted what it found; the slide is not held by it. */
+  accepted?: boolean;
 }
 
 /** waiting: AI pictures made by the run wait for the lecturer; the page shows the original. */

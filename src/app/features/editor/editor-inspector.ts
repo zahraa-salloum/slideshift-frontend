@@ -72,6 +72,12 @@ export class EditorInspector {
   readonly openFigurePrompt = output<string>();
   /** Add a new AI picture to this slide or screen (row 248). */
   readonly addPicture = output<void>();
+  /** Accept anyway, or take it back (row 261). page: a lecture check about the whole page. */
+  readonly acceptCheck = output<{ check: string; page: boolean; accept: boolean }>();
+
+  protected accept(check: Check, accept = true): void {
+    this.acceptCheck.emit({ check: check.name, page: check.scope === 'page', accept });
+  }
   /** Size or place of one picture, from its card (row 252). */
   readonly figureLook = output<{
     figure: string;
@@ -119,8 +125,10 @@ export class EditorInspector {
 
   protected readonly noun = computed(() => (this.lesson() ? 'screen' : 'slide'));
   protected readonly needsAttention = computed(() =>
-    this.checks().filter((c) => c.status === 'warn' || c.status === 'fail'),
+    this.checks().filter((c) => (c.status === 'warn' || c.status === 'fail') && !c.accepted),
   );
+  /** Checks the lecturer accepted anyway (row 261), with Undo. */
+  protected readonly acceptedChecks = computed(() => this.checks().filter((c) => c.accepted));
   /**
    * Figures shown on this screen or slide that the lecturer still has to look at: unchecked
    * diagrams and AI pictures to approve. The Figures tab also lists figures that are only on the

@@ -100,4 +100,34 @@ describe('EditorInspector', () => {
     expect(dialog.textContent).toContain('Add content that is not on your slides');
     expect(dialog.textContent).toContain('use the Pictures tab');
   });
+
+  it('lets the lecturer accept a failed check anyway, and take it back (row 261)', () => {
+    const fixture = TestBed.createComponent(EditorInspector);
+    const instance = fixture.componentInstance as unknown as { tab: { set(t: string): void } };
+    fixture.componentRef.setInput('item', ITEM);
+    fixture.componentRef.setInput('checks', [
+      { name: 'structure', label: 'Structure kept', status: 'fail', summary: '1 split' },
+      { name: 'ai_text', label: 'AI written text', status: 'warn', summary: '2 headings' },
+    ]);
+    instance.tab.set('checks');
+    const accepted: unknown[] = [];
+    fixture.componentInstance.acceptCheck.subscribe((a) => accepted.push(a));
+    fixture.detectChanges();
+    const buttons = [...fixture.nativeElement.querySelectorAll('button.approve')].map(
+      (b: HTMLButtonElement) => b.textContent!.trim(),
+    );
+    expect(buttons).toEqual(['Accept anyway', 'Accept']);
+    (fixture.nativeElement.querySelector('button.approve') as HTMLButtonElement).click();
+    expect(accepted).toEqual([{ check: 'structure', page: false, accept: true }]);
+    fixture.componentRef.setInput('checks', [
+      { name: 'structure', label: 'Structure kept', status: 'fail', summary: '1 split', accepted: true },
+    ]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Accepted by you. The check found: 1 split');
+    const undo = [...fixture.nativeElement.querySelectorAll('button.link')].find(
+      (b: HTMLButtonElement) => b.textContent!.trim() === 'Undo',
+    ) as HTMLButtonElement;
+    undo.click();
+    expect(accepted.at(-1)).toEqual({ check: 'structure', page: false, accept: false });
+  });
 });

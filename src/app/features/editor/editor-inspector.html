@@ -130,6 +130,14 @@
               <div>
                 <p class="check__label">{{ check.label }}</p>
                 <p class="check__summary">{{ check.summary }}</p>
+                <button
+                  type="button"
+                  class="approve"
+                  [disabled]="locked()"
+                  (click)="accept(check)"
+                >
+                  {{ check.status === 'fail' ? 'Accept anyway' : 'Accept' }}
+                </button>
               </div>
             </div>
           } @empty {
@@ -180,7 +188,45 @@
                     >
                       Mark as reviewed
                     </button>
+                  } @else {
+                    <!-- Every check can be accepted, so a slide is never stuck (row 261). -->
+                    <button
+                      type="button"
+                      class="approve"
+                      [disabled]="locked()"
+                      (click)="accept(check)"
+                    >
+                      {{ check.status === 'fail' ? 'Accept anyway' : 'Accept' }}
+                    </button>
                   }
+                </div>
+              </div>
+            }
+          }
+          @if (acceptedChecks().length) {
+            <div class="small-row">
+              <h3 class="small">Accepted by you</h3>
+              <span class="small-note">{{ acceptedChecks().length }}</span>
+            </div>
+            @for (check of acceptedChecks(); track $index) {
+              <div class="check">
+                <ss-icon name="check-circle" [size]="20" class="state state--pass" />
+                <div>
+                  <p class="check__label">
+                    @if (check.scope) {
+                      <span class="scope">{{ scopeName[check.scope] }}</span>
+                    }
+                    {{ check.label }}
+                  </p>
+                  <p class="check__summary">Accepted by you. The check found: {{ check.summary }}</p>
+                  <button
+                    type="button"
+                    class="link"
+                    [disabled]="locked()"
+                    (click)="accept(check, false)"
+                  >
+                    Undo
+                  </button>
                 </div>
               </div>
             }

@@ -166,9 +166,12 @@ export function titleRow(state: EditorItem['state'] = 'pass'): EditorItem {
 
 export function checkSummary(checks: Check[]): string {
   const passed = checks.filter((c) => c.status === 'pass').length;
-  const warn = checks.filter((c) => c.status === 'warn').length;
-  const failed = checks.filter((c) => c.status === 'fail').length;
+  const open = checks.filter((c) => !c.accepted);
+  const warn = open.filter((c) => c.status === 'warn').length;
+  const failed = open.filter((c) => c.status === 'fail').length;
+  const accepted = checks.length - open.length;
   const parts = [`${passed} passed`];
+  if (accepted) parts.push(`${accepted} accepted`);
   if (warn) parts.push(plural(warn, 'warning'));
   if (failed) parts.push(`${failed} failed`);
   return parts.join(' · ');
@@ -764,6 +767,24 @@ export class EditorPage {
       this.api.newPicture(s.project_id, id, prompt, section),
     ).subscribe((next) => {
       if (next && draft?.figure.id === id) this.draftFigure.set(null);
+    });
+  }
+
+  /** Accept anyway, or take it back (row 261): no rebuild, the slide's state and counts follow. */
+  protected acceptCheck(change: { check: string; page: boolean; accept: boolean }): void {
+    const s = this.state();
+    const item = this.current();
+    if (!s || !item) return;
+    const key = change.page ? 'page' : item.key;
+    this.run(
+      change.accept ? 'Accepting' : 'Taking it back',
+      this.api.acceptCheck(s.project_id, key, change.check, change.accept),
+    ).subscribe((next) => {
+      if (next)
+        this.notice.set({
+          text: change.accept ? 'Accepted. It is listed under Accepted by you.' : 'Taken back.',
+          undo: true,
+        });
     });
   }
 

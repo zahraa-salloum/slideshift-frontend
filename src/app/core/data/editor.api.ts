@@ -127,6 +127,23 @@ export class EditorApi {
     });
   }
 
+  /**
+   * Accept anyway what a check found on one slide or screen ("page": the whole lecture), or take
+   * it back (row 261). Nothing is rebuilt.
+   */
+  acceptCheck(
+    projectId: string,
+    item: string,
+    check: string,
+    accept: boolean,
+  ): Observable<EditorState> {
+    return this.http.post<EditorState>(this.url(projectId, '/checks/accept'), {
+      item,
+      check,
+      accept,
+    });
+  }
+
   /** The lecturer compared a diagram that could not be checked with the original: it is right. */
   checkFigure(projectId: string, figureId: string): Observable<EditorState> {
     return this.http.post<EditorState>(this.figure(projectId, figureId, '/checked'), {});
