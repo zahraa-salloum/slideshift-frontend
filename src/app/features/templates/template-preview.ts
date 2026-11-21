@@ -131,6 +131,10 @@ export class TemplatePreview {
     if (value && value !== 'failed') this.last = value;
     return this.last;
   });
+  /** The layouts shown; the code panel example is a figure, not a layout of its own (row 271). */
+  protected readonly layoutCount = computed(
+    () => this.example()?.pages?.filter((page) => page.key !== 'code').length,
+  );
   protected readonly loading = computed(() => this.loaded() == null);
   protected readonly failed = computed(() => this.loaded() === 'failed');
 
