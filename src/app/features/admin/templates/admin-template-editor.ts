@@ -216,12 +216,19 @@ export class AdminTemplateEditor {
     if (!t.check)
       return 'Press Check before you publish: it renders every layout and runs the checks.';
     if (!t.check.current) return 'The CSS changed since the last check. Press Check again.';
-    if (!t.check.passed) {
-      const n = t.check.problems.length;
-      return `Can not publish: the check found ${n} ${n === 1 ? 'problem' : 'problems'}. ${t.check.problems[0] ?? ''}`;
-    }
+    // A failed check is shown once, as a warning with every problem (checkProblems, row 265).
+    if (!t.check.passed) return '';
     if (t.published && !t.changed_since_publish) return 'Published. Nothing new to publish.';
     return '';
+  });
+
+  /**
+   * The problems of the last check, when it failed (row 265): one warning that lists them all.
+   * Before, a grey line said it can not be published while a green box said Checked.
+   */
+  protected readonly checkProblems = computed(() => {
+    const t = this.template();
+    return !this.readOnly() && t?.check?.current && !t.check.passed ? t.check.problems : [];
   });
 
   private readonly morePalettes = toSignal(
@@ -379,7 +386,11 @@ export class AdminTemplateEditor {
     this.notice.set(null);
   }
 
-  private run(label: string, call: () => Observable<AdminTemplate>, done: string): void {
+  private run(
+    label: string,
+    call: () => Observable<AdminTemplate>,
+    done: string | ((t: AdminTemplate) => string | null),
+  ): void {
     this.busy.set(label);
     this.error.set(null);
     this.notice.set(null);
@@ -388,7 +399,7 @@ export class AdminTemplateEditor {
         const fresh = this.isNew();
         this.take(t);
         this.busy.set(null);
-        this.notice.set(done);
+        this.notice.set(typeof done === 'string' ? done : done(t));
         if (fresh) void this.router.navigate(['/admin/templates', t.id], { replaceUrl: true });
       },
       error: (e: unknown) => {
@@ -437,8 +448,13 @@ export class AdminTemplateEditor {
     this.run(
       'Checking',
       () => this.api.adminCheck(t.id),
-      'Checked: every layout in three palettes' +
-        (t.kind === 'lesson' ? ', at three widths.' : '.'),
+      // Only a clean check is a success; problems show in the warning instead.
+      (checked) =>
+        checked.check?.passed
+          ? 'Checked: every layout in three palettes' +
+            (t.kind === 'lesson' ? ', at three widths' : '') +
+            '. No problems found.'
+          : null,
     );
   }
 

@@ -226,6 +226,7 @@ export const FIGURE_KIND_LABEL: Record<string, string> = {
   equation: 'Equations',
   flow: 'Flow',
   function_plot: 'Function plot',
+  code: 'Code',
 };
 
 export const AI_TEXT_LABEL: Record<AiText['kind'], string> = {

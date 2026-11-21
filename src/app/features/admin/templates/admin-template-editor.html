@@ -49,6 +49,19 @@
 } @else {
   @if (error(); as message) {
     <ss-alert tone="error" class="msg">{{ message }}</ss-alert>
+  } @else if (checkProblems().length) {
+    <ss-alert tone="warning" class="msg">
+      <strong
+        >Can not publish yet: the check found {{ checkProblems().length }}
+        {{ checkProblems().length === 1 ? 'problem' : 'problems' }}.</strong
+      >
+      <ul class="problems">
+        @for (problem of checkProblems(); track $index) {
+          <li>{{ problem }}</li>
+        }
+      </ul>
+      Fix the CSS, save, and press Check again.
+    </ss-alert>
   } @else if (notice(); as message) {
     <ss-alert tone="success" class="msg">{{ message }}</ss-alert>
   }

@@ -13,6 +13,7 @@ import {
 } from '../../../core/models/course.model';
 import { templateName } from '../../../core/models/template.model';
 import { WorkspaceStore } from '../../../core/data/workspace.store';
+import { COMPONENT_OPTIONS, LAYOUT_OPTIONS } from '../../../shared/ui/ai-options/ai-options';
 import { formatMoney } from '../../../shared/utils/format';
 import { WizardStore } from '../wizard.store';
 
@@ -84,12 +85,12 @@ export class ReviewStep {
     } else if (this.store.mode() === 'slides') {
       const s = this.store.slidesAi();
       const quiz = s.layouts.includes('quiz') ? '' : ' (no quiz)';
-      ai = `${LEVEL[s.change_level]} · ${s.layouts.length} of 7 layouts${quiz} · ${figures}`;
+      ai = `${LEVEL[s.change_level]} · ${chosenOf(s.layouts.length, 'layouts')}${quiz} · ${figures}`;
     } else {
       const l = this.store.lessonAi();
       ai =
         `${l.structure === 'free' ? 'AI may regroup slides' : 'original slides kept'} · ` +
-        `${l.components.length} of 13 components · ${figures}`;
+        `${chosenOf(l.components.length, 'components')} · ${figures}`;
     }
     const deck = this.store.deck();
     return [
@@ -150,6 +151,15 @@ export class ReviewStep {
 }
 
 /** The AI options of creative slides in one line, as in the Figma Review step. */
+/**
+ * "5 of 9 layouts": the total is the real list's length (row 266). It was typed in as 7, so after
+ * cards and key point were added the review said "9 of 7 layouts".
+ */
+export function chosenOf(count: number, what: 'layouts' | 'components'): string {
+  const total = (what === 'layouts' ? LAYOUT_OPTIONS : COMPONENT_OPTIONS).length;
+  return `${count} of ${total} ${what}`;
+}
+
 export function creativeSummary(c: CreativeSettings, slides: number): string {
   const text = c.text === 'most' ? 'Keep almost all of the text' : 'Keep the main points';
   const count =

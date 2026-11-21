@@ -1,5 +1,15 @@
 import { DEFAULT_CREATIVE } from '../../../core/models/course.model';
-import { creativeSummary } from './review-step';
+import { LAYOUT_OPTIONS } from '../../../shared/ui/ai-options/ai-options';
+import { chosenOf, creativeSummary } from './review-step';
+
+describe('chosenOf', () => {
+  it('counts against the real list, never more chosen than there are (row 266)', () => {
+    expect(chosenOf(LAYOUT_OPTIONS.length, 'layouts')).toBe(
+      `${LAYOUT_OPTIONS.length} of ${LAYOUT_OPTIONS.length} layouts`,
+    );
+    expect(chosenOf(3, 'components')).toBe('3 of 13 components');
+  });
+});
 
 describe('creativeSummary', () => {
   it('says the creative choices in one line', () => {

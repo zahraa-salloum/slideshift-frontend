@@ -339,6 +339,11 @@ input[aria-invalid='true'] {
 }
 
 /* Why Publish is off, by the button (row 224). */
+.problems {
+  margin: var(--space-2) 0;
+  padding-left: 20px;
+}
+
 .publish-note {
   margin: calc(-1 * var(--space-2)) 0 var(--space-4);
   text-align: right;

@@ -100,3 +100,29 @@ describe('AdminTemplateEditor preview while switching kind', () => {
     expect(page.querySelector('.stage__working')).toBeNull();
   });
 });
+
+/** Row 265: a failed check said "can not publish" in grey while a green box said "Checked". */
+describe('AdminTemplateEditor failed check', () => {
+  it('shows every problem in one warning, and no green Checked', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    const fixture = TestBed.createComponent(AdminTemplateEditor);
+    const editor = fixture.componentInstance as unknown as {
+      take(t: unknown): void;
+      notice: { set(v: string | null): void };
+    };
+    editor.take({
+      id: 'x', kind: 'slides', key: 'origami_fold', name: 'Origami', description: '', css: '.cover{}',
+      built_in: false, published: false, changed_since_publish: false, default_in: [],
+      check: { passed: false, current: true, pages: 24, problems: ['Title slide: footer hard to read', 'Title slide: page number hard to read'] },
+    });
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const warning = page.querySelector('ss-alert[tone="warning"]')!;
+    expect(warning.textContent).toContain('the check found 2 problems');
+    expect(warning.querySelectorAll('li').length).toBe(2);
+    expect(page.querySelector('ss-alert[tone="success"]')).toBeNull();
+    expect(page.querySelector('.publish-note')).toBeNull();
+  });
+});

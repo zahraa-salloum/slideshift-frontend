@@ -37,7 +37,13 @@ export type LessonComponent =
   | 'callout'
   | 'figure'
   | 'quiz';
-export type DiagramKind = 'bar_chart' | 'line_chart' | 'equation' | 'flow' | 'function_plot';
+export type DiagramKind =
+  | 'bar_chart'
+  | 'line_chart'
+  | 'equation'
+  | 'flow'
+  | 'function_plot'
+  | 'code';
 
 export interface DeckSlide {
   number: number;

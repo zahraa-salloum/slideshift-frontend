@@ -57,7 +57,7 @@ export const RECOMMENDED_LESSON_AI: LessonAiSettings = {
   ],
   ai_explanations: false,
   figure_mode: 'keep',
-  diagram_kinds: ['bar_chart', 'line_chart', 'equation', 'flow'],
+  diagram_kinds: ['bar_chart', 'line_chart', 'equation', 'flow', 'code'],
   unverified: 'keep_original',
   show_original_button: true,
   pictures: DEFAULT_PICTURES,

@@ -53,6 +53,7 @@ export const DIAGRAM_OPTIONS: Option<DiagramKind>[] = [
   { value: 'equation', label: 'Equations' },
   { value: 'flow', label: 'Flow' },
   { value: 'function_plot', label: 'Function plot' },
+  { value: 'code', label: 'Code' },
 ];
 
 export function toggled<T>(items: readonly T[], item: T, on: boolean): T[] {
