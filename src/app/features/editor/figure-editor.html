@@ -2,7 +2,14 @@
   <button ssButton variant="ghost" size="sm" type="button" (click)="closed.emit()">
     <ss-icon name="arrow-left" [size]="16" /> Back
   </button>
-  <h2 class="bar__title">Figure {{ number() }} · {{ kind() }} · from slide {{ figure().slide }}</h2>
+  <h2 class="bar__title">
+    @if (figure().slot) {
+      <!-- An AI picture place has no figure of its own (row 262). -->
+      AI picture · slide {{ figure().slide }}
+    } @else {
+      Figure {{ number() }} · {{ kind() }} · from slide {{ figure().slide }}
+    }
+  </h2>
   <div class="bar__actions">
     <button
       ssButton
@@ -201,7 +208,13 @@
   @if (figure().can_new_picture) {
     <form class="panel" (ngSubmit)="submitPrompt()">
       <h3>New picture with AI</h3>
-      <p class="hint">The image model gets your prompt and the original picture as a reference.</p>
+      <p class="hint">
+        {{
+          figure().slot
+            ? 'The image model gets your prompt only. Write it for me reads the slide title and text.'
+            : 'The image model gets your prompt and the original picture as a reference.'
+        }}
+      </p>
       <div class="prompt-head">
         <label class="field-label" for="picture-prompt">Prompt</label>
         @if (drafter()) {
@@ -240,7 +253,11 @@
         [maxlength]="maxPrompt"
         [(ngModel)]="prompt"
         [disabled]="busy()"
-        placeholder="Describe the picture. Keep every label and number as in the original."
+        [placeholder]="
+          figure().slot
+            ? 'Describe the picture that helps students with this slide.'
+            : 'Describe the picture. Keep every label and number as in the original.'
+        "
       ></textarea>
       <div class="under">
         @if (draftError(); as error) {

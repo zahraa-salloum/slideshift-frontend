@@ -86,5 +86,9 @@ describe('FigureEditor errors', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).not.toContain('Remove background');
     expect(text).not.toContain('Crop');
+    // Row 262: an empty place is an AI picture of the slide, not Figure 0 with an original.
+    expect(text).toContain('AI picture · slide 2');
+    expect(text).not.toContain('Figure 0');
+    expect(text).not.toContain('original picture as a reference');
   });
 });
