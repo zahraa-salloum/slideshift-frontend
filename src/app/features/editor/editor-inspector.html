@@ -114,6 +114,7 @@
               [busy]="locked()"
               (approve)="approve.emit($event)"
               (revoke)="revoke.emit($event)"
+              (removeQuestion)="removeQuestion.emit($event)"
             />
           }
           <div class="small-row">
@@ -336,6 +337,8 @@
     }
   </div>
 
+  <!-- The title screen is made by code from the title and subtitle: changed with Edit text (row 276). -->
+  @if (item()?.key !== 'title-screen') {
   <form class="change" (ngSubmit)="send()">
     <div class="change__head">
       <label class="change__label" for="change-input">Change this {{ noun() }}</label>
@@ -374,4 +377,5 @@
       The model only sees this {{ noun() }}. You see the result before anything changes.
     </p>
   </form>
+  }
 </aside>

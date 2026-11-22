@@ -29,6 +29,7 @@ import {
   Figure,
   FigurePlace,
   FigureSize,
+  TextField,
   TextFit,
   EditorState,
   KIND_LABEL,
@@ -135,6 +136,11 @@ export function downloadName(
 /** The key of the title screen row: not a section, so it can not be edited, deleted or changed. */
 export const TITLE_KEY = 'title-screen';
 
+/** The target of a text edit: a lecture's title screen is the section "title" (row 276). */
+export function textKey(key: string): string {
+  return key === TITLE_KEY ? 'title' : key;
+}
+
 /** The key of the closing Thank you slide: drawn by code from the course setting (row 222), so
  * it is only viewed, like the title screen (row 237: the deck had it, the editor did not). */
 export const THANK_YOU_KEY = 'thank-you';
@@ -145,8 +151,9 @@ export function thankYouRow(number: number): EditorItem {
 }
 
 /** The title screen a lecture as slides opens on, as a row of the list. */
-export function titleRow(state: EditorItem['state'] = 'pass'): EditorItem {
+export function titleRow(state: EditorItem['state'] = 'pass', texts: TextField[] = []): EditorItem {
   return {
+    texts,
     key: TITLE_KEY,
     number: 1,
     screens: [1],
@@ -282,7 +289,7 @@ export class EditorPage {
   protected readonly rows = computed(() => {
     const items = this.items();
     const rows = this.titleScreen()
-      ? [titleRow(this.titleWaits() ? 'review' : 'pass'), ...items]
+      ? [titleRow(this.titleWaits() ? 'review' : 'pass', this.state()?.title_texts ?? []), ...items]
       : items;
     // A course that ends with a Thank you: the deck's last slide or the lecture's last screen,
     // after the last one the list has (row 237).
@@ -717,7 +724,7 @@ export class EditorPage {
     const save = () =>
       this.run(
         'Saving your text',
-        this.api.saveText(s.project_id, s.mode, item.key, fields),
+        this.api.saveText(s.project_id, s.mode, textKey(item.key), fields),
       ).subscribe((next) => {
         if (!next) return;
         this.stopEditing();
@@ -730,7 +737,7 @@ export class EditorPage {
     }
     this.error.set(null);
     this.actions
-      .other('Checking that the text fits', this.api.checkText(s.project_id, s.mode, item.key, fields))
+      .other('Checking that the text fits', this.api.checkText(s.project_id, s.mode, textKey(item.key), fields))
       .subscribe((result) => {
         if (!result) return;
         this.fit.set(result);
@@ -819,6 +826,18 @@ export class EditorPage {
   protected approve(textId: string): void {
     const s = this.state();
     if (s) this.run('Saving', this.api.approveText(s.project_id, textId, true)).subscribe();
+  }
+
+  /** Take a question out of this quiz (row 278): the page is built and checked again, with Undo. */
+  protected removeQuestion(question: string): void {
+    const s = this.state();
+    const key = this.current()?.key;
+    if (!s || !key) return;
+    this.run('Removing the question', this.api.deleteQuestion(s.project_id, key, question)).subscribe(
+      (next) => {
+        if (next) this.notice.set({ text: 'Question removed and the quiz numbered again.', undo: true });
+      },
+    );
   }
 
   protected markReviewed(reviewed: boolean): void {

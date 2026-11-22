@@ -115,7 +115,9 @@ export interface PictureDraft {
 /** Text the model wrote itself: a heading, a card title, or a labelled note or quiz question. */
 export interface AiText {
   id: string;
-  kind: 'heading' | 'label' | 'ai';
+  kind: 'heading' | 'label' | 'ai' | 'question';
+  /** A quiz question copied from the slides: only Remove question, nothing to approve (row 278). */
+  from_slides?: boolean;
   text: string;
   item_key: string | null;
   approved: boolean;
@@ -186,6 +188,8 @@ export interface EditorState {
   patch: PatchPreview | null;
   figures: Figure[];
   ai_texts: AiText[];
+  /** A lecture's title screen: its title and subtitle, to edit (row 276). */
+  title_texts?: TextField[];
   /** Short lived token that opens this project's generated pages in the sandboxed iframe. */
   page_token: string;
   /** Creative slides only. */
@@ -233,4 +237,6 @@ export const AI_TEXT_LABEL: Record<AiText['kind'], string> = {
   heading: 'AI written heading',
   label: 'AI written card title',
   ai: 'AI written text',
+  // A quiz question with its options and explanation, as one card (row 278)
+  question: 'AI written quiz question',
 };

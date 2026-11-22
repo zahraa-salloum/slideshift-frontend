@@ -20,11 +20,15 @@ import { Icon } from '../../shared/ui/icon/icon';
       <div class="item" [class.item--done]="text.approved">
         <p class="kind">
           <ss-icon [name]="text.approved ? 'check-circle' : 'sparkle'" [size]="16" />
-          {{ label[text.kind] }}{{ text.approved ? ' · approved' : '' }}
+          {{ text.from_slides ? 'Quiz question · from the slides' : label[text.kind] }}{{
+            text.approved && !text.from_slides ? ' · approved' : ''
+          }}
         </p>
         <p class="text">{{ text.text }}</p>
         <div class="actions">
-          @if (text.approved) {
+          @if (text.from_slides) {
+            <!-- nothing to approve -->
+          } @else if (text.approved) {
             <button type="button" class="link" [disabled]="busy()" (click)="revoke.emit(text.id)">
               Take back approval
             </button>
@@ -38,12 +42,22 @@ import { Icon } from '../../shared/ui/icon/icon';
               Approve
             </button>
           }
+          @if (text.kind === 'question') {
+            <button
+              type="button"
+              class="link remove"
+              [disabled]="busy()"
+              (click)="removeQuestion.emit(text.text)"
+            >
+              Remove question
+            </button>
+          }
         </div>
       </div>
     }
     @if (waiting().length) {
       <p class="hint">
-        To reword or remove it, describe the change under "Change this {{ noun() }}".
+        To reword or remove it, use Edit text or describe the change under "Change this {{ noun() }}".
       </p>
     }
   `,
@@ -86,6 +100,12 @@ import { Icon } from '../../shared/ui/icon/icon';
       font: 400 14px/1.4 var(--font-sans);
       overflow-wrap: anywhere;
     }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-4);
+    }
     .approve {
       height: 32px;
       padding: 0 var(--space-3);
@@ -116,6 +136,8 @@ export class AiApprovals {
   readonly busy = input(false);
   readonly approve = output<string>();
   readonly revoke = output<string>();
+  /** The text of a quiz question to take out of the quiz (row 278). */
+  readonly removeQuestion = output<string>();
 
   protected readonly label = AI_TEXT_LABEL;
   protected readonly waiting = computed(() => this.texts().filter((t) => !t.approved));

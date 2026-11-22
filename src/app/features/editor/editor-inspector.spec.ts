@@ -84,6 +84,15 @@ describe('EditorInspector', () => {
     expect(body.scrollTop).toBe(0);
   });
 
+  it('offers no new AI picture on a screen that already shows a figure (row 279)', () => {
+    const fixture = TestBed.createComponent(EditorInspector);
+    fixture.componentRef.setInput('item', { ...ITEM, kind: 'figure', figure_ids: ['s45f1'], figures: 1 });
+    fixture.componentRef.setInput('lesson', true);
+    (fixture.componentInstance as unknown as { tab: { set(t: string): void } }).tab.set('figures');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Add an AI picture');
+  });
+
   it('says a cover has no picture, rather than pointing to options it does not have', () => {
     // Row 247: the cover offered an AI picture that its layout never drew.
     const fixture = TestBed.createComponent(EditorInspector);

@@ -37,6 +37,15 @@ export class EditorApi {
     return this.http.post<EditorState>(this.url(projectId, '/edits'), body);
   }
 
+  /** Take one question out of a lecture's quiz (row 278); the others are numbered again. */
+  deleteQuestion(projectId: string, section: string, question: string): Observable<EditorState> {
+    return this.http.post<EditorState>(this.url(projectId, '/edits'), {
+      action: 'delete_question',
+      section,
+      question,
+    });
+  }
+
   /** Creative slides: add a line that is on no slide to a slide, or leave it out on purpose. */
   line(
     projectId: string,

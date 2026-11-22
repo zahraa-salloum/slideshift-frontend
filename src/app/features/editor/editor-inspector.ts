@@ -64,6 +64,7 @@ export class EditorInspector {
   readonly goTo = output<number>();
   readonly propose = output<string>();
   readonly approve = output<string>();
+  readonly removeQuestion = output<string>();
   readonly revoke = output<string>();
   /** True: the lecturer compared a reworded screen and it is fine. False: takes that back. */
   readonly reviewed = output<boolean>();
@@ -100,7 +101,9 @@ export class EditorInspector {
     const item = this.item();
     if (!item || ['title', 'quiz', 'thank-you'].includes(item.kind)) return false;
     if (['title', 'thank-you'].includes(item.key)) return false;
-    return !this.figures().some((f) => f.slot);
+    // Only where there is no picture yet (row 279): a slide or screen that shows a figure changes
+    // it in its card (New picture with AI), it does not get a second picture.
+    return !item.figure_ids?.length && !this.figures().some((f) => f.slot);
   });
   readonly checkFigure = output<string>();
   readonly approveFigures = output<{ figure: string; key: string }[]>();
