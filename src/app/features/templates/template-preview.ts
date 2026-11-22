@@ -21,6 +21,9 @@ export const HEIGHTS = { phone: 780, tablet: 1024, desktop: 720 } as const;
 const ABOVE_PX = 240;
 export type Width = keyof typeof WIDTHS;
 
+/** Example pages that show a layout in another use, so they are not counted as layouts. */
+export const NOT_LAYOUTS = new Set(['code', 'section']);
+
 /** "#8b1a3a,#d4a055,#1f1f1f,#ffffff" from a link (the wizard passes its colours), or null. */
 export function colorsFromQuery(value: string | null): string[] | null {
   const colors = (value ?? '').split(',').map((c) => c.trim());
@@ -133,7 +136,8 @@ export class TemplatePreview {
   });
   /** The layouts shown; the code panel example is a figure, not a layout of its own (row 271). */
   protected readonly layoutCount = computed(
-    () => this.example()?.pages?.filter((page) => page.key !== 'code').length,
+    // The code panel and the section divider are not layouts of their own (row 289).
+    () => this.example()?.pages?.filter((page) => !NOT_LAYOUTS.has(page.key)).length,
   );
   protected readonly loading = computed(() => this.loaded() == null);
   protected readonly failed = computed(() => this.loaded() === 'failed');
