@@ -278,3 +278,7 @@
 .check .approve {
   margin-top: var(--space-2);
 }
+
+.page-open {
+  margin: var(--space-2) 0 0;
+}

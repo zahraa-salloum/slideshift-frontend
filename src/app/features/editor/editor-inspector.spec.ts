@@ -20,6 +20,26 @@ const ITEM = {
 } as EditorItem;
 
 describe('EditorInspector', () => {
+  it('shows only the checks of this screen on the Overview, the whole lecture apart (row 272)', () => {
+    const checks: Check[] = [
+      { name: 'colors', label: 'Only theme colors', status: 'pass', summary: '', scope: 'screen' },
+      { name: 'lost_text', label: 'No lost text', status: 'warn', summary: '', scope: 'page' },
+      { name: 'ai_text', label: 'AI written text', status: 'warn', summary: '', scope: 'page' },
+    ];
+    const fixture = TestBed.createComponent(EditorInspector);
+    fixture.componentRef.setInput('item', { ...ITEM, state: 'pass' });
+    fixture.componentRef.setInput('lesson', true);
+    fixture.componentRef.setInput('checks', checks);
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('Checks of this screen');
+    expect(text).toContain('1 passed');
+    expect(text).not.toContain('warning');
+    expect(text).toContain('Every check passed');
+    expect(text).toContain('Whole lecture: 2 checks need a look');
+    expect(text).not.toContain('No lost text');
+  });
+
   it('says which lecture checks are about this screen and which about the whole page', () => {
     // Row 240: "This screen first, then the whole page" did not say which check was which.
     const checks: Check[] = [

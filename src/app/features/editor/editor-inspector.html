@@ -117,8 +117,8 @@
             />
           }
           <div class="small-row">
-            <h3 class="small">Checks</h3>
-            <span class="small-note">{{ checkSummary(checks()) }}</span>
+            <h3 class="small">{{ lesson() ? 'Checks of this screen' : 'Checks' }}</h3>
+            <span class="small-note">{{ checkSummary(ownChecks()) }}</span>
           </div>
           @for (check of overviewChecks(); track $index) {
             <div class="check">
@@ -145,6 +145,13 @@
               <ss-icon name="check-circle" [size]="20" class="state state--pass" />
               <div><p class="check__label">Every check passed</p></div>
             </div>
+          }
+          @if (pageOpen().length) {
+            <p class="small-note page-open">
+              Whole lecture: {{ pageOpen().length }}
+              {{ pageOpen().length === 1 ? 'check needs' : 'checks need' }} a look. They are the same
+              on every screen and do not change this screen's state.
+            </p>
           }
           <button type="button" class="link" (click)="tab.set('checks')">
             See all {{ checks().length }} checks

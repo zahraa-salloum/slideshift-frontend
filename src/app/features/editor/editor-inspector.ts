@@ -167,10 +167,19 @@ export class EditorInspector {
   protected readonly reviewedWords = computed(
     () => this.checks().find((c) => c.name === 'changed_words_reviewed') ?? null,
   );
-  /** The Overview's two checks to look at, without the reworded words that have their card. */
+  /**
+   * The Overview is about this screen (row 272): a lecture's whole-page checks are the same on every
+   * screen, so they are counted apart and listed in Checks. Mixed in, a screen whose own checks all
+   * passed showed "4 warnings" with Accept buttons, and looked unfinished after it passed.
+   */
+  protected readonly ownChecks = computed(() => this.checks().filter((c) => c.scope !== 'page'));
+  protected readonly pageOpen = computed(() =>
+    this.needsAttention().filter((c) => c.scope === 'page'),
+  );
+  /** The Overview's two checks of this screen to look at, without the reworded words (own card). */
   protected readonly overviewChecks = computed(() =>
     this.needsAttention()
-      .filter((c) => c.name !== 'changed_words')
+      .filter((c) => c.scope !== 'page' && c.name !== 'changed_words')
       .slice(0, 2),
   );
   protected readonly passed = computed(() => this.checks().filter((c) => c.status === 'pass'));
