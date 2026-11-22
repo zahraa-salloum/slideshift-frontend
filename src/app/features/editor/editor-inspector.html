@@ -131,14 +131,21 @@
               <div>
                 <p class="check__label">{{ check.label }}</p>
                 <p class="check__summary">{{ check.summary }}</p>
-                <button
-                  type="button"
-                  class="approve"
-                  [disabled]="locked()"
-                  (click)="accept(check)"
-                >
-                  {{ check.status === 'fail' ? 'Accept anyway' : 'Accept' }}
-                </button>
+                @if (check.name === 'unverified_diagrams') {
+                  <!-- Settled with Looks right in Figures (row 298). -->
+                  <button type="button" class="approve" (click)="tab.set('figures')">
+                    Open Figures
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="approve"
+                    [disabled]="locked()"
+                    (click)="accept(check)"
+                  >
+                    {{ check.status === 'fail' ? 'Accept anyway' : 'Accept' }}
+                  </button>
+                }
               </div>
             </div>
           } @empty {
@@ -195,6 +202,11 @@
                       (click)="reviewed.emit(true)"
                     >
                       Mark as reviewed
+                    </button>
+                  } @else if (check.name === 'unverified_diagrams') {
+                    <!-- Settled with Looks right in Figures (row 298). -->
+                    <button type="button" class="approve" (click)="tab.set('figures')">
+                      Open Figures
                     </button>
                   } @else {
                     <!-- Every check can be accepted, so a slide is never stuck (row 261). -->

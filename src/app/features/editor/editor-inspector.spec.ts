@@ -159,4 +159,23 @@ describe('EditorInspector', () => {
     undo.click();
     expect(accepted.at(-1)).toEqual({ check: 'structure', page: false, accept: false });
   });
+
+  it('opens Figures for a diagram to compare instead of Accept (row 298)', () => {
+    const checks: Check[] = [
+      {
+        name: 'unverified_diagrams',
+        label: 'Diagrams to compare',
+        status: 'warn',
+        summary: '1 rebuilt diagram could not be checked against the slide.',
+        scope: 'screen',
+      },
+    ];
+    const fixture = TestBed.createComponent(EditorInspector);
+    fixture.componentRef.setInput('item', ITEM);
+    fixture.componentRef.setInput('checks', checks);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const buttons = Array.from(el.querySelectorAll('button.approve')).map((b) => b.textContent!.trim());
+    expect(buttons).toEqual(['Open Figures']);
+  });
 });

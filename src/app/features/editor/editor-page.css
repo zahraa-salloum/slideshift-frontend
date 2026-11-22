@@ -274,8 +274,13 @@ button.row--on:hover {
 
 /* Same 16:9 box as the template slide, so both line up. A 4:3 original gets side bars. */
 .original {
-  width: 100%;
+  /* The same box as the template slide beside it (.result): a 16:9 picture area 2px inside a 1px
+     border, so both are one height. The ratio is set on the picture area (content-box) and never
+     taken from the image, so a 4:3 deck (CENG415) is fitted inside, not taller (row 296). */
+  box-sizing: content-box;
+  width: calc(100% - 6px);
   height: auto;
+  padding: 2px;
   aspect-ratio: 16 / 9;
   object-fit: contain;
   border: 1px solid var(--color-border);
