@@ -48,7 +48,7 @@
 }
 
 .msg {
-  display: block;
+  display: flex;
   margin-bottom: var(--space-4);
 }
 

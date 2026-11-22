@@ -149,10 +149,10 @@ export function removable(path: string): boolean {
       cursor: pointer;
     }
     .link--remove {
-      color: var(--color-text-secondary);
+      color: var(--color-error);
     }
     .link--remove:hover {
-      color: var(--color-error);
+      background: var(--color-error-tint);
     }
     .link:focus-visible {
       outline: 2px solid var(--color-brand-primary);

@@ -56,6 +56,12 @@ function sameColors(a: string[] | null, b: string[] | null): boolean {
 }
 
 /** "Ribbon Slides" gives "ribbon-slides": a suggested id from the name. */
+/** The colours the editor opens in: the template's saved card colours, as lecturers see it in its
+ * preview, else SlideShift's (row 287). */
+export function openingColors(t: Pick<AdminTemplate, 'colors'>): string[] {
+  return [...(t.colors ?? PALETTES[0].colors)];
+}
+
 export function keyFromName(name: string): string {
   const key = name
     .toLowerCase()
@@ -299,7 +305,10 @@ export class AdminTemplateEditor {
     });
     if (this.routeId !== 'new') {
       this.api.adminGet(this.routeId).subscribe({
-        next: (t) => this.take(t),
+        next: (t) => {
+          this.take(t);
+          this.colors.set(openingColors(t));
+        },
         error: (e: unknown) => this.loadError.set(toApiError(e).message),
       });
     } else {

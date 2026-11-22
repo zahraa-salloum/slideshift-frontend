@@ -1,5 +1,5 @@
 import { AdminTemplate } from '../../../core/models/template.model';
-import { generatorProblems, keyFromName } from './admin-template-editor';
+import { generatorProblems, keyFromName, openingColors } from './admin-template-editor';
 import { statusOf } from './admin-templates';
 
 const template = (extra: Partial<AdminTemplate>): AdminTemplate => ({
@@ -25,6 +25,12 @@ describe('admin templates', () => {
     expect(generatorProblems(failed, 'a{}', 'a{}', true)).toEqual([]);
     expect(generatorProblems({ ...failed, passed: true }, 'a{}', 'a{}', false)).toEqual([]);
     expect(generatorProblems(null, '', '', false)).toEqual([]);
+  });
+
+  it('opens in the colours lecturers see it in (row 287)', () => {
+    const vanguard = ['#d8c4b6', '#3e5879', '#f5efe7', '#213555'];
+    expect(openingColors(template({ colors: vanguard }))).toEqual(vanguard);
+    expect(openingColors(template({ colors: null }))).toEqual(['#0b6e85', '#4f9eaf', '#000000', '#ffffff']);
   });
 
   it('suggests an id from the name', () => {

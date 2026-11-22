@@ -15,6 +15,7 @@ import { IconName } from '../icon/icons';
   host: {
     class: 'ss-icon-button',
     '[class.ss-icon-button--outline]': "variant() === 'outline'",
+    '[class.ss-icon-button--danger]': 'danger()',
     '[attr.aria-label]': 'label()',
     '[attr.title]': 'label()',
   },
@@ -39,6 +40,12 @@ import { IconName } from '../icon/icons';
       border-color: var(--color-border);
       background: var(--color-surface);
     }
+    :host(.ss-icon-button--danger) {
+      color: var(--color-error);
+    }
+    :host(.ss-icon-button--danger:hover:not(:disabled)) {
+      background: var(--color-error-tint);
+    }
     :host(:disabled) {
       opacity: 0.4;
       cursor: not-allowed;
@@ -49,4 +56,6 @@ export class IconButton {
   readonly icon = input.required<IconName>();
   readonly label = input.required<string>();
   readonly variant = input<'ghost' | 'outline'>('ghost');
+  /** Red, for a button that deletes or removes something. */
+  readonly danger = input(false);
 }
