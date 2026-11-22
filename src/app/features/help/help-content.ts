@@ -49,7 +49,7 @@ export const GUIDES: Guide[] = [
         paragraphs: [],
         steps: [
           'On Home, choose Start with slides.',
-          'Pick the course, upload a PDF or PowerPoint file of up to 50 MB and agree to have it processed.',
+          'Pick the course, upload a PDF or PowerPoint file of up to 80 MB and agree to have it processed.',
           'Pick the slides to convert. You do not have to convert the whole deck.',
           'Pick a slide template from the row of examples, then the four colours, the font and the footer. Preview opens the whole template in your colours.',
           'Choose how much may change, the layouts the AI may use, and what happens to figures and pictures.',
@@ -195,7 +195,7 @@ export const GUIDES: Guide[] = [
       {
         heading: 'Files you can upload',
         paragraphs: [
-          'PDF and PowerPoint (.pptx) files of up to 50 MB. Older .ppt files need to be saved as .pptx first.',
+          'PDF and PowerPoint (.pptx) files of up to 80 MB. Older .ppt files need to be saved as .pptx first.',
           'Your deck is private to you. It is read on the server and is never shared with other lecturers.',
         ],
       },

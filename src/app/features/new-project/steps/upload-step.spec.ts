@@ -12,7 +12,7 @@ describe('upload checks', () => {
     expect(fileProblem(file('old.ppt', 10))).toContain('.pptx or PDF');
     expect(fileProblem(file('notes.docx', 10))).toContain('PDF or a PowerPoint');
     expect(fileProblem(file('empty.pdf', 0))).toBe('The file is empty.');
-    expect(fileProblem(file('big.pdf', 51 * 1024 * 1024))).toContain('50 MB');
+    expect(fileProblem(file('big.pdf', 81 * 1024 * 1024))).toContain('80 MB');
   });
 
   it('shows sizes like the design', () => {

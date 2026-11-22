@@ -21,7 +21,7 @@ import { Dropdown, DropdownOption } from '../../../shared/ui/dropdown/dropdown';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { WizardStore } from '../wizard.store';
 
-const MAX_MB = 50;
+const MAX_MB = 80; // the server's max_upload_bytes (row 280)
 const ACCEPT =
   '.pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation';
 
