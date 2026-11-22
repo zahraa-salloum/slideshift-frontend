@@ -47,7 +47,7 @@ import { BadgeStatus, StatusBadge } from '../../shared/ui/status-badge/status-ba
 import { ScreenSketch } from '../../shared/ui/screen-sketch/screen-sketch';
 import { ActionQueue } from './action-queue';
 import { CompareDialog, CompareDialogData } from './compare-dialog';
-import { EditTextPanel } from './edit-text-panel';
+import { EditTextPanel, removable } from './edit-text-panel';
 import { EditorInspector } from './editor-inspector';
 import { SourceLines } from './source-lines';
 import { FigureEditor } from './figure-editor';
@@ -675,8 +675,10 @@ export class EditorPage {
     const changed: Record<string, string> = {};
     for (const field of fields) {
       const value = draft[field.path];
-      if (value !== undefined && value.trim() && value.trim() !== field.value)
-        changed[field.path] = value;
+      if (value === undefined) continue;
+      // An empty text removes the field (row 286); the title and a quiz question are never removed.
+      if (value.trim() ? value.trim() !== field.value : removable(field.path))
+        changed[field.path] = value.trim() ? value : '';
     }
     return changed;
   });

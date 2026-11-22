@@ -3,6 +3,16 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { TextField, TextFit } from '../../core/models/editor.model';
 import { Icon } from '../../shared/ui/icon/icon';
 
+/** The page's own name: its title (or a screen's heading) and subtitle. */
+export function isHead(path: string): boolean {
+  return path === 'title' || path === 'heading' || path === 'subtitle';
+}
+
+/** Whether the lecturer may remove a text: not the title and not a quiz question (row 286). */
+export function removable(path: string): boolean {
+  return path !== 'title' && path !== 'heading' && !path.endsWith('question');
+}
+
 /**
  * Figma "Edit text": the right hand panel while the lecturer changes the words of one slide or
  * screen. One field per text, in reading order. Only the words change; the layout, colours and font
@@ -21,7 +31,25 @@ import { Icon } from '../../shared/ui/icon/icon';
       <div class="fields">
         @for (field of fields(); track field.path) {
           <div class="field">
-            <label [for]="'text-' + field.path">{{ field.label }}</label>
+            <div class="field__head">
+              <label [for]="'text-' + field.path">{{ field.label }}</label>
+              @if (removed(field)) {
+                <button type="button" class="link" (click)="keep(field)">Keep it</button>
+              } @else if (canRemove(field)) {
+                <button
+                  type="button"
+                  class="link link--remove"
+                  [attr.aria-label]="'Remove ' + field.label"
+                  (click)="remove(field)"
+                >
+                  <ss-icon name="trash" [size]="16" />
+                  Remove
+                </button>
+              }
+            </div>
+            @if (removed(field)) {
+              <p class="removed">Removed: "{{ field.value }}". The items after it move up.</p>
+            } @else {
             <textarea
               [id]="'text-' + field.path"
               rows="1"
@@ -33,6 +61,7 @@ import { Icon } from '../../shared/ui/icon/icon';
             ></textarea>
             @if (hint(field); as text) {
               <p class="hint" [id]="'hint-' + field.path">{{ text }}</p>
+            }
             }
           </div>
         } @empty {
@@ -101,6 +130,41 @@ import { Icon } from '../../shared/ui/icon/icon';
     label {
       font: 600 14px/1.4 var(--font-sans);
     }
+    .field__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+    .link {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      padding: 2px var(--space-1);
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: none;
+      color: var(--color-brand-primary);
+      font: 600 12px/1.4 var(--font-sans);
+      cursor: pointer;
+    }
+    .link--remove {
+      color: var(--color-text-secondary);
+    }
+    .link--remove:hover {
+      color: var(--color-error);
+    }
+    .link:focus-visible {
+      outline: 2px solid var(--color-brand-primary);
+    }
+    .removed {
+      padding: var(--space-2) var(--space-3);
+      border: 1px dashed var(--color-border);
+      border-radius: var(--radius-md);
+      color: var(--color-text-secondary);
+      font: 400 12px/1.5 var(--font-sans);
+      text-decoration: line-through;
+    }
     textarea {
       width: 100%;
       min-height: 40px;
@@ -145,6 +209,25 @@ export class EditTextPanel {
   /** "Slide 4 · Steps layout" */
   readonly where = input('');
   readonly edited = output<{ path: string; value: string }>();
+
+  protected removed(field: TextField): boolean {
+    return this.draft()[field.path] === '' && removable(field.path);
+  }
+
+  /** Any text but the title and a quiz question, while another text stays on the page (row 286). */
+  protected canRemove(field: TextField): boolean {
+    if (!removable(field.path)) return false;
+    const left = this.fields().filter((f) => !isHead(f.path) && !this.removed(f));
+    return left.length > 1;
+  }
+
+  protected remove(field: TextField): void {
+    this.edited.emit({ path: field.path, value: '' });
+  }
+
+  protected keep(field: TextField): void {
+    this.edited.emit({ path: field.path, value: field.value });
+  }
 
   protected valueOf(field: TextField): string {
     return this.draft()[field.path] ?? field.value;
