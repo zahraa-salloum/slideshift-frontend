@@ -128,6 +128,7 @@ const TOO_TALL = {
               type="button"
               class="version"
               [class.version--on]="version.on_page"
+              [class.version--blocked]="blocked(figure, version.key)"
               [attr.aria-pressed]="version.on_page"
               [disabled]="busy() || blocked(figure, version.key)"
               [title]="
@@ -393,6 +394,21 @@ const TOO_TALL = {
     }
     .version--on .thumb {
       border: 2px solid var(--color-brand-primary);
+    }
+    /* A version that can not be chosen (a diagram too tall for a fixed slide) looks greyed out,
+       not like the others (row 302). */
+    .version--blocked {
+      color: var(--color-disabled-text);
+      cursor: not-allowed;
+    }
+    .version--blocked .thumb {
+      border-style: dashed;
+      background: var(--color-hover);
+      color: var(--color-disabled-text);
+    }
+    .version--blocked .thumb img {
+      opacity: 0.4;
+      filter: grayscale(1);
     }
     .look {
       display: flex;

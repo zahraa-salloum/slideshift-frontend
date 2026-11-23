@@ -54,3 +54,28 @@ describe('FigureCards size and place', () => {
     expect(fixture.nativeElement.querySelector('.look')).toBeNull();
   });
 });
+
+describe('FigureCards versions', () => {
+  // Row 302: a diagram too tall for a fixed slide could not be chosen, but looked like the others.
+  it('greys out a version that can not be chosen', () => {
+    const fixture = TestBed.createComponent(FigureCards);
+    fixture.componentRef.setInput('figures', [
+      {
+        ...PICTURE,
+        kind: 'flow',
+        too_tall: true,
+        versions: [
+          { key: 'original', label: 'Original', on_page: true },
+          { key: 'diagram', label: 'Diagram', on_page: false },
+        ],
+      },
+    ]);
+    fixture.detectChanges();
+    const versions = [...fixture.nativeElement.querySelectorAll('.version')] as HTMLButtonElement[];
+    const diagram = versions.find((b) => b.textContent!.includes('Diagram'))!;
+    const original = versions.find((b) => b.textContent!.includes('Original'))!;
+    expect(diagram.disabled).toBe(true);
+    expect(diagram.classList.contains('version--blocked')).toBe(true);
+    expect(original.classList.contains('version--blocked')).toBe(false);
+  });
+});

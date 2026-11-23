@@ -295,6 +295,16 @@ button.row--on:hover {
   background: var(--color-surface);
 }
 
+.nopage {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  padding: var(--space-6);
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
 .result--lesson {
   margin: 0 auto;
   border-color: var(--color-border);

@@ -389,12 +389,22 @@
                   {{ state()?.creative ? 'Creative slide ' + item.number : 'Template slide' }} ·
                   {{ editing() ? 'editing text' : kindLabel(item.kind) + ' layout · 1280 × 720' }}
                 </h3>
-                <div class="result">
-                  <ss-page-frame
-                    [src]="currentPage()"
-                    [label]="'Slide ' + item.number + ', new version'"
-                  />
-                </div>
+                @if (item.kind) {
+                  <div class="result">
+                    <ss-page-frame
+                      [src]="currentPage()"
+                      [label]="'Slide ' + item.number + ', new version'"
+                    />
+                  </div>
+                } @else {
+                  <!-- No reply could be used, so there is no page to show (row 301). -->
+                  <div class="result nopage">
+                    <p>
+                      No page was made for this slide: the model's replies could not be used. Checks
+                      says why. Ask for a change below, or delete the slide.
+                    </p>
+                  </div>
+                }
               </section>
             </div>
           } @else {
