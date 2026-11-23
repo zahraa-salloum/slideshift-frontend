@@ -178,4 +178,15 @@ describe('EditorInspector', () => {
     const buttons = Array.from(el.querySelectorAll('button.approve')).map((b) => b.textContent!.trim());
     expect(buttons).toEqual(['Open Figures']);
   });
+
+  it('says what the title screen is made from, not "Made from ." (row 311)', () => {
+    const fixture = TestBed.createComponent(EditorInspector);
+    fixture.componentRef.setInput('item', { ...ITEM, kind: 'title', source_slides: [], state: 'pass' });
+    fixture.componentRef.setInput('lesson', true);
+    fixture.componentRef.setInput('checks', []);
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ');
+    expect(text).not.toContain('Made from .');
+    expect(text).toContain("The lecture's title and subtitle");
+  });
 });

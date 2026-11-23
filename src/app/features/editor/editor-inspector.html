@@ -53,6 +53,9 @@
             <p class="chosen__kind">{{ kindLabel(item.kind) }}{{ lesson() ? '' : ' layout' }}</p>
             @if (item.reason) {
               <p class="chosen__reason">{{ item.reason }}</p>
+            } @else if (lesson() && !item.source_slides.length) {
+              <!-- The title screen comes from no one slide (row 311): it said "Made from ." -->
+              <p class="chosen__reason">The lecture's title and subtitle, made from the whole deck.</p>
             } @else if (lesson()) {
               <p class="chosen__reason">Made from {{ slidesText(item.source_slides) }}.</p>
             } @else if (creative()) {
