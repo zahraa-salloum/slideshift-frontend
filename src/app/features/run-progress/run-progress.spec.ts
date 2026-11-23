@@ -1,5 +1,5 @@
 import { Run } from '../../core/models/wizard.model';
-import { lessonPhases, runPercent, timeLeft } from './run-progress';
+import { figurePhase, lessonPhases, runPercent, timeLeft } from './run-progress';
 
 const run = (done: number, total: number, startedMinutesAgo: number | null): Run => ({
   id: 'r',
@@ -82,5 +82,28 @@ describe('lessonPhases', () => {
       expect.objectContaining({ title: 'Plan the lecture', detail: 'Planning' }),
     );
     expect(steps[2].title).toBe('Check the page');
+  });
+});
+
+describe('figurePhase', () => {
+  // Row 313: the figures were read first, but it showed under "Plan the lecture".
+  it('shows reading the figures as its own step before planning', () => {
+    const reading: Run = { ...run(0, 1, 2), figures: { done: 4, total: 40 } };
+    const steps = lessonPhases(reading);
+    expect(steps.map((s) => s.title)).toEqual([
+      'Read the deck',
+      'Read the figures',
+      'Plan the lecture',
+      'Check the page',
+    ]);
+    expect(steps[1].state).toBe('working');
+    expect(steps[1].detail).toContain('4 of 40 read');
+    expect(steps[2].state).toBe('waiting');
+  });
+
+  it('is done once every figure is read, and absent when none are read', () => {
+    const read = lessonPhases({ ...run(0, 1, 2), figures: { done: 40, total: 40 } });
+    expect(read[1].state).toBe('done');
+    expect(figurePhase(run(0, 1, 2))).toEqual([]);
   });
 });

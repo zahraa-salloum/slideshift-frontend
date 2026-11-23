@@ -60,6 +60,25 @@ const STATE_WORD: Record<SlideState, string> = {
  * then the parts are joined into one page that is checked as a whole. It once showed the steps
  * of slides, with nothing moving until all of them finished together (row 211).
  */
+/**
+ * The figures read and rebuilt before anything is planned (row 313): this ran under "Plan the
+ * lecture", so it looked as if the figures were never read first. None when figures are not read.
+ */
+export function figurePhase(r: Run | null): Phase[] {
+  const figures = r?.figures;
+  if (!figures || !figures.total) return [];
+  const read = figures.done >= figures.total || r?.status === 'done';
+  return [
+    {
+      title: 'Read the figures',
+      detail: read
+        ? `${figures.total} ${figures.total === 1 ? 'figure' : 'figures'} read, the ones that can be redrawn rebuilt`
+        : `${figures.done} of ${figures.total} read · diagrams, charts and code are redrawn`,
+      state: read ? 'done' : 'working',
+    },
+  ];
+}
+
 export function lessonPhases(r: Run | null, pictures: Phase[] = []): Phase[] {
   const slides = r?.slides.length ?? 0;
   const lesson = r?.lesson;
@@ -68,6 +87,7 @@ export function lessonPhases(r: Run | null, pictures: Phase[] = []): Phase[] {
   const joining = lesson?.stage === 'join' || lesson?.stage === 'done';
   const parts = lesson?.parts ?? 1;
   const doing = lesson?.stage === 'repair' ? 'repairing what failed' : 'planning';
+  const reading = !!r?.figures && r.figures.done < r.figures.total && !lesson;
   const planDetail = queued
     ? 'Waiting for a free worker'
     : !lesson
@@ -79,10 +99,11 @@ export function lessonPhases(r: Run | null, pictures: Phase[] = []): Phase[] {
           : `Part ${lesson.part} of ${parts}: ${doing} · ${lesson.done} of ${parts} done`;
   return [
     { title: 'Read the deck', detail: `${slides} slides`, state: 'done' },
+    ...figurePhase(r),
     {
       title: parts > 1 ? 'Plan the lecture, part by part' : 'Plan the lecture',
-      detail: planDetail,
-      state: done || joining ? 'done' : queued ? 'waiting' : 'working',
+      detail: reading ? 'After the figures' : planDetail,
+      state: done || joining ? 'done' : queued || reading ? 'waiting' : 'working',
     },
     {
       title: parts > 1 ? 'Join the parts and check the page' : 'Check the page',
@@ -235,6 +256,7 @@ export class RunProgress {
     }
     return [
       { title: 'Read the deck', detail: `${slides} slides`, state: 'done' },
+      ...figurePhase(r),
       {
         title: this.project()?.mode === 'lesson' ? 'Plan the lecture' : 'Plan the slides',
         detail: r?.status === 'queued' ? 'Waiting for a free worker' : (r?.message ?? ''),

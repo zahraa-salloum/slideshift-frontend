@@ -168,6 +168,8 @@ export interface Run {
   creative?: CreativeProgress | null;
   /** A lecture, planned part by part. */
   lesson?: LessonProgress | null;
+  /** Figures read and rebuilt before any slide or lecture part (row 313). */
+  figures?: { done: number; total: number } | null;
 }
 
 /** A lecture's parts: how many, how many are done, the one in hand, and what is happening to it. */
