@@ -1,5 +1,5 @@
 import { Run } from '../../core/models/wizard.model';
-import { figurePhase, lessonPhases, runPercent, timeLeft } from './run-progress';
+import { figurePhase, lessonPhases, planSlidesPhase, runPercent, timeLeft } from './run-progress';
 
 const run = (done: number, total: number, startedMinutesAgo: number | null): Run => ({
   id: 'r',
@@ -105,5 +105,36 @@ describe('figurePhase', () => {
     const read = lessonPhases({ ...run(0, 1, 2), figures: { done: 40, total: 40 } });
     expect(read[1].state).toBe('done');
     expect(figurePhase(run(0, 1, 2))).toEqual([]);
+  });
+});
+
+describe('planSlidesPhase', () => {
+  // Row 317: in slides mode "Plan the slides" also showed "Reading figure 18 of 187".
+  const slides = Array(3).fill({}) as Run['slides'];
+  it('waits while the figures are read', () => {
+    const reading: Run = {
+      ...run(0, 1, 2),
+      slides,
+      message: 'Reading figure 18 of 187 (s21f1)',
+      figures: { done: 17, total: 187 },
+    };
+    expect(planSlidesPhase(reading)).toEqual({
+      title: 'Plan the slides',
+      detail: 'After the figures',
+      state: 'waiting',
+    });
+  });
+  it('works with its own message once the figures are read', () => {
+    const planning: Run = {
+      ...run(0, 1, 2),
+      slides,
+      message: 'Planning the slides',
+      figures: { done: 187, total: 187 },
+    };
+    expect(planSlidesPhase(planning)).toEqual({
+      title: 'Plan the slides',
+      detail: 'Planning the slides',
+      state: 'working',
+    });
   });
 });
