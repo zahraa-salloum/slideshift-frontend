@@ -207,7 +207,7 @@ export class WizardStore {
     }));
     this.lessonAi.update((ai) => ({
       ...ai,
-      structure: d.keep_slide_structure ? 'keep' : 'free',
+      structure: 'free', // the AI always regroups the slides (row 347)
       page_style: 'slides',
       figure_mode: d.lesson_figure_mode ?? d.figure_mode,
       pictures: d.lesson_pictures ?? DEFAULT_PICTURES,
@@ -224,6 +224,7 @@ export class WizardStore {
       pictures: d.creative?.pictures || DEFAULT_CREATIVE.pictures,
       footer: d.slides_footer ?? 'number',
       layouts: d.creative_layouts?.length ? d.creative_layouts : ai.layouts,
+      own_pictures: 'drop', // a course saved with them kept leaves them out now (row 348)
     }));
     this.useTemplate();
     this.save();

@@ -219,7 +219,8 @@ describe('WizardStore', () => {
     );
     expect(store.lessonAi()).toEqual(
       expect.objectContaining({
-        structure: 'keep',
+        // A course saved with the slides kept as they are regroups now: that choice is gone (row 347).
+        structure: 'free',
         components: ['text', 'quiz'],
         ai_explanations: true,
         figure_mode: 'rebuild',

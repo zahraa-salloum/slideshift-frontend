@@ -89,7 +89,7 @@ export class ReviewStep {
     } else {
       const l = this.store.lessonAi();
       ai =
-        `${l.structure === 'free' ? 'AI may regroup slides' : 'original slides kept'} · ` +
+        `AI may regroup slides · ` +
         `${chosenOf(l.components.length, 'components')} · ${figures}`;
     }
     const deck = this.store.deck();
@@ -174,7 +174,6 @@ export function creativeSummary(c: CreativeSettings, slides: number): string {
       : `up to ${c.pictures} AI ${c.pictures === 1 ? 'picture' : 'pictures'}, ${THEME_LABEL[c.theme]}${words}` +
         (c.approval ? ' · you approve each picture' : '') +
         (c.remove_background ? ' · backgrounds removed' : '');
-  const own =
-    c.own_pictures === 'keep' ? 'your pictures kept with their text' : 'your pictures left out';
+  const own = 'your pictures left out';
   return `${text} · ${count} · ${pictures} · ${own}`;
 }

@@ -92,7 +92,7 @@ export class CourseDetail {
       }`,
       lesson: `${templateName(d.lesson_template, this.lessonTemplates())} template`,
       lessonNote: [
-        d.keep_slide_structure ? 'keep slides' : 'regroup slides',
+        'regroup slides',
         (d.lesson_figure_mode ?? d.figure_mode) === 'keep'
           ? 'figures as pictures'
           : 'figures redrawn',
