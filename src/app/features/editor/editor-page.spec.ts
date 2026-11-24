@@ -7,6 +7,7 @@ import {
   downloadName,
   figuresOf,
   screensText,
+  shownRow,
   slidesText,
   thankYouRow,
   titleRow,
@@ -20,6 +21,15 @@ const check = (status: Check['status']): Check => ({
 });
 
 describe('editor helpers', () => {
+  it('shows a proposed change on the slide it is for (row 334)', () => {
+    const rows = ['7', '8', '9'].map((key) => ({ key, number: Number(key) }) as EditorItem);
+    expect(shownRow(rows, '8', '9')?.key).toBe('9');
+    expect(shownRow(rows, '8', null)?.key).toBe('8');
+    expect(shownRow(rows, '8', 's4')?.key).toBe('8'); // a target that is no row
+    expect(shownRow(rows, null)?.key).toBe('7');
+    expect(shownRow([], '8', '9')).toBeNull();
+  });
+
   it('names the source slides', () => {
     expect(slidesText([])).toBe('');
     expect(slidesText([6])).toBe('slide 6');

@@ -151,6 +151,25 @@ export function thankYouRow(number: number): EditorItem {
 }
 
 /** The title screen a lecture as slides opens on, as a row of the list. */
+/**
+ * The row on screen. A proposed change shows on the slide or section it is for: shown on another
+ * slide, it was named after that one, "Proposed change to slide 8" for a change to slide 9, and the
+ * lecturer accepted it thinking of slide 8 (run 9db95dd785f7, row 334). Otherwise the chosen row, or
+ * the first one: a lecture opens on its title screen, screen 1 (row 240).
+ */
+export function shownRow(
+  rows: EditorItem[],
+  selected: string | null,
+  target?: string | null,
+): EditorItem | null {
+  return (
+    (target ? rows.find((i) => i.key === target) : undefined) ??
+    rows.find((i) => i.key === selected) ??
+    rows.at(0) ??
+    null
+  );
+}
+
 export function titleRow(state: EditorItem['state'] = 'pass', texts: TextField[] = []): EditorItem {
   return {
     texts,
@@ -298,11 +317,7 @@ export class EditorPage {
     return [...rows, thankYouRow((last?.screens?.at(-1) ?? last?.number ?? 0) + 1)];
   });
   protected readonly current = computed<EditorItem | null>(() => {
-    const rows = this.rows();
-    return (
-      // The first row: a lecture opens on its title screen, screen 1 (row 240).
-      rows.find((i) => i.key === this.selectedKey()) ?? rows.at(0) ?? null
-    );
+    return shownRow(this.rows(), this.selectedKey(), this.state()?.patch?.target);
   });
   /** The title screen or the Thank you slide is shown: made by code, so only viewed. */
   protected readonly onTitle = computed(() =>
@@ -572,6 +587,8 @@ export class EditorPage {
   protected accept(): void {
     const s = this.state();
     if (!s) return;
+    // The changed slide stays on screen once the proposal closes (row 334).
+    if (s.patch?.target) this.selectedKey.set(s.patch.target);
     this.run('Applying the change', this.api.acceptChange(s.project_id)).subscribe((next) => {
       if (next) this.notice.set({ text: 'Change accepted. You can undo it.', undo: true });
     });
