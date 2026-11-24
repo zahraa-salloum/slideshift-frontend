@@ -4,10 +4,11 @@ import {
   computed,
   effect,
   inject,
+  Injector,
   signal,
   untracked,
 } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 
 import { TemplatesApi } from '../../core/data/templates.api';
@@ -17,6 +18,7 @@ import { Button } from '../../shared/ui/button/button';
 import { ExampleFrame } from '../../shared/ui/example-frame/example-frame';
 import { Icon } from '../../shared/ui/icon/icon';
 import { LoadMore } from '../../shared/ui/load-more/load-more';
+import { peekSpot, rememberSpot, restoreSpot } from '../../shared/utils/list-spot';
 
 interface Card {
   template: Template;
@@ -69,7 +71,12 @@ export function defaultLine(codes: string[]): string {
 })
 export class TemplatesPage {
   private readonly api = inject(TemplatesApi);
+  private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
   private readonly data = inject(ActivatedRoute).snapshot.data['kind'];
+  /** Where this list was when a preview was opened from it: put back once its cards are drawn. */
+  private readonly listName: string = this.data ?? 'slides';
+  private readonly spot = peekSpot(this.listName);
   /** The favourites page lists both kinds, the heart's templates only (row 230). */
   protected readonly favorites = this.data === 'favorites';
   protected readonly kind: TemplateKind = this.data === 'lesson' ? 'lesson' : 'slides';
@@ -78,7 +85,7 @@ export class TemplatesPage {
   /** The templates shown: undefined while loading, null when they could not be loaded. */
   private readonly list = signal<Template[] | null | undefined>(undefined);
   protected readonly failed = computed(() => this.list() === null);
-  private readonly shown = signal(PAGE);
+  private readonly shown = signal(this.spot?.shown ?? PAGE);
   /** The example pages of each template, fetched once its card is shown. */
   private readonly examples = signal<Record<string, ExamplePage[] | null>>({});
   private readonly asked = new Set<string>();
@@ -103,7 +110,10 @@ export class TemplatesPage {
   constructor() {
     (this.favorites ? this.api.favorites() : this.api.list(this.kind, true))
       .pipe(catchError(() => of(null)))
-      .subscribe((list) => this.list.set(list));
+      .subscribe((list) => {
+        this.list.set(list);
+        if (list) restoreSpot(this.listName, this.injector);
+      });
     effect(() => {
       const cards = this.cards() ?? [];
       untracked(() => {
@@ -136,6 +146,15 @@ export class TemplatesPage {
       );
     update(on);
     this.api.setFavorite(template.kind, template.id, on).subscribe({ error: () => update(!on) });
+  }
+
+  protected key(template: Template): string {
+    return keyOf(template);
+  }
+
+  /** Before a preview opens: where the list is, to come back to it (row 323). */
+  protected remember(template: Template, event: Event): void {
+    rememberSpot(this.listName, this.router.url, keyOf(template), event, this.shown());
   }
 
   protected previewPath(template: Template): string[] {

@@ -10,7 +10,7 @@
 } @else if (cards(); as cards) {
   <ul class="grid" role="list">
     @for (card of cards; track card.template.id) {
-      <li class="card" [class.card--loading]="!card.main">
+      <li class="card" [class.card--loading]="!card.main" [attr.data-spot]="key(card.template)">
         <div class="thumbs" aria-hidden="true">
           @if (card.main) {
             @if (card.template.kind === 'slides') {
@@ -33,7 +33,12 @@
           <h2 class="name">{{ card.template.name }}</h2>
           <p class="description">{{ card.template.description }}</p>
           <p class="used">{{ defaultLine(card.template.default_in) }}</p>
-          <a ssButton size="sm" [routerLink]="previewPath(card.template)">
+          <a
+            ssButton
+            size="sm"
+            [routerLink]="previewPath(card.template)"
+            (click)="remember(card.template, $event)"
+          >
             <ss-icon name="eye" [size]="16" /> Preview
           </a>
           <button

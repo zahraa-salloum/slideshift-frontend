@@ -8,7 +8,7 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { AdminApi } from '../../core/data/admin.api';
 import { ApiError } from '../../core/http/api-error';
@@ -19,6 +19,7 @@ import { Icon } from '../../shared/ui/icon/icon';
 import { StatCard } from '../../shared/ui/stat-card/stat-card';
 import { ToneTag } from '../../shared/ui/tone-tag/tone-tag';
 import { formatMoney } from '../../shared/utils/format';
+import { spotUrl } from '../../shared/utils/list-spot';
 import { duration, tokens } from './admin-format';
 
 const MODE = { slides: 'Slides', lesson: 'Interactive lecture' } as const;
@@ -37,6 +38,12 @@ export class AdminRunDetail {
 
   /** From the route (withComponentInputBinding). */
   readonly id = input.required<string>();
+
+  private readonly router = inject(Router);
+  /** Back to the runs list with the filters and page this run was opened from (row 325). */
+  protected readonly back = computed(() =>
+    this.router.parseUrl(spotUrl('admin-runs', this.id(), '/admin/runs')),
+  );
 
   protected readonly run = signal<RunDetail | null>(null);
   protected readonly error = signal<string | null>(null);

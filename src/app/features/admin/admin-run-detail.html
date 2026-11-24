@@ -1,7 +1,7 @@
 <nav class="crumbs" aria-label="Breadcrumb">
   <a routerLink="/admin/costs">Admin</a>
   <span aria-hidden="true">/</span>
-  <a routerLink="/admin/runs">Runs</a>
+  <a [routerLink]="back()">Runs</a>
   <span aria-hidden="true">/</span>
   <span aria-current="page" class="mono">{{ run()?.short_id ?? id() }}</span>
 </nav>

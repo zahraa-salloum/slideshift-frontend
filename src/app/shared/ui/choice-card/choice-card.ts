@@ -31,7 +31,14 @@ let nextId = 0;
     </label>
   `,
   styles: `
+    /* Cards side by side are as tall as the tallest: "Leave them out" was shorter than the card
+       beside it, whose text took two lines (row 327). */
+    :host {
+      display: block;
+    }
     .card {
+      box-sizing: border-box;
+      height: 100%;
       display: flex;
       gap: var(--space-3);
       align-items: flex-start;

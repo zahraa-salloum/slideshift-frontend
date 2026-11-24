@@ -69,11 +69,12 @@
             </thead>
             <tbody>
               @for (run of d.items; track run.id) {
-                <tr>
+                <tr [attr.data-spot]="run.id">
                   <td>
                     <a
                       class="mono"
                       [routerLink]="['/admin/runs', run.id]"
+                      (click)="remember(run.id, $event)"
                       [attr.aria-label]="'Run ' + run.short_id + ', ' + run.project_title"
                       >{{ run.short_id }}</a
                     >
