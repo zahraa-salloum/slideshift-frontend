@@ -635,6 +635,16 @@ export class EditorPage {
     });
   }
 
+  protected cutFigure(figureId: string, box: number[]): void {
+    const s = this.state();
+    if (!s) return;
+    this.run('Cutting from the slide', this.api.cutFigure(s.project_id, figureId, box)).subscribe(
+      (next) => {
+        if (next) this.notice.set({ text: 'Figure cut from the slide and checked again.', undo: true });
+      },
+    );
+  }
+
   protected figureBackground(figureId: string, change: { version: string; remove: boolean }): void {
     const s = this.state();
     if (!s) return;

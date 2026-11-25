@@ -7,7 +7,6 @@ import {
   THEME_LABEL,
   THEME_TEXT_CHARS,
 } from '../../../core/models/course.model';
-import { ChoiceCard } from '../choice-card/choice-card';
 import { Icon } from '../icon/icon';
 
 let nextId = 0;
@@ -20,7 +19,7 @@ let nextId = 0;
 @Component({
   selector: 'ss-creative-options',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChoiceCard, Icon],
+  imports: [Icon],
   template: `
     <fieldset class="group">
       <legend>AI pictures</legend>

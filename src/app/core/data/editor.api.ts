@@ -113,6 +113,11 @@ export class EditorApi {
     return this.http.post<EditorState>(this.figure(projectId, figureId, '/numbers'), { values });
   }
 
+  /** Cut the figure again from its original slide: box is [left, top, right, bottom] of the slide. */
+  cutFigure(projectId: string, figureId: string, box: number[]): Observable<EditorState> {
+    return this.http.post<EditorState>(this.figure(projectId, figureId, '/cut'), { box });
+  }
+
   /** Keep a part of one picture of a figure. [0, 0, 1, 1] takes the crop back. */
   cropFigure(
     projectId: string,

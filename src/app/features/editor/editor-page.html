@@ -207,6 +207,7 @@
         [figure]="figure"
         [number]="openFigureNumber()"
         [urlFor]="figureUrlFor()"
+        [slideUrl]="figure.can_cut ? originalUrl(figure.slide) : ''"
         [drafter]="pictureDrafter()"
         [busy]="false"
         [working]="busy()"
@@ -217,6 +218,7 @@
         (saveNumbers)="saveNumbers($event)"
         (generate)="generatePicture($event)"
         (crop)="cropFigure(figure.id, $event)"
+        (cut)="cutFigure(figure.id, $event)"
         (background)="figureBackground(figure.id, $event)"
       />
     } @else {

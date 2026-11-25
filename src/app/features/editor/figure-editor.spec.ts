@@ -91,4 +91,47 @@ describe('FigureEditor errors', () => {
     expect(text).not.toContain('Figure 0');
     expect(text).not.toContain('original picture as a reference');
   });
+
+  it('cuts the figure again from the original slide, and a cut is not called AI (row 350)', async () => {
+    // A bad cut could only be made smaller: the crop box sat inside the cut picture.
+    const { TestBed } = await import('@angular/core/testing');
+    const { provideHttpClient } = await import('@angular/common/http');
+    const { FigureEditor } = await import('./figure-editor');
+    TestBed.configureTestingModule({ providers: [provideHttpClient()] });
+    const fixture = TestBed.createComponent(FigureEditor);
+    const figure = {
+      id: 's3f1',
+      slide: 3,
+      kind: 'picture',
+      status: 'picture',
+      versions: [
+        { key: 'original', label: 'Original', on_page: false },
+        { key: 'image:s3f1_0123abcd.png', label: 'Cut', on_page: true, cut: true },
+      ],
+      can_new_picture: true,
+      can_cut: true,
+      chart: null,
+    };
+    fixture.componentRef.setInput('figure', figure);
+    fixture.componentRef.setInput('urlFor', () => () => 'figure.png');
+    fixture.componentRef.setInput('slideUrl', 'slide-3.png');
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).not.toContain('AI generated image');
+    const cutButton = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Cut from the slide'),
+    );
+    expect(cutButton).toBeTruthy();
+    const boxes: number[][] = [];
+    fixture.componentInstance.cut.subscribe((box) => boxes.push(box));
+    cutButton!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('ss-crop-box img')?.getAttribute('src')).toBe('slide-3.png');
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Save cut'))!.click();
+    expect(boxes).toEqual([[0.1, 0.1, 0.9, 0.9]]);
+    // Without the slide picture, or for a figure with no slide, nothing is offered.
+    fixture.componentRef.setInput('figure', { ...figure, can_cut: false });
+    fixture.detectChanges();
+    expect(el.textContent).not.toContain('Cut from the slide');
+  });
 });
