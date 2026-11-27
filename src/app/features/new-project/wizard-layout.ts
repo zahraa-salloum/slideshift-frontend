@@ -39,7 +39,12 @@ export class WizardLayout {
   private readonly workspace = inject(WorkspaceStore);
   private readonly courses = inject(CoursesApi);
 
-  protected readonly steps = STEPS;
+  /** A video is made of chapters, so its third step is named for them. */
+  protected readonly steps = computed(() =>
+    STEPS.map((s) =>
+      s.id === 'slides' && this.store.mode() === 'video' ? { ...s, label: 'Chapters' } : s,
+    ),
+  );
   protected readonly starting = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -72,7 +77,9 @@ export class WizardLayout {
   );
   protected readonly startLabel = computed(() => {
     if (this.store.againOf()) return 'Generate again';
-    return this.store.mode() === 'lesson' ? 'Start building the lecture' : 'Start building slides';
+    const mode = this.store.mode();
+    if (mode === 'video') return 'Start making the videos';
+    return mode === 'lesson' ? 'Start building the lecture' : 'Start building slides';
   });
 
   constructor() {
@@ -94,7 +101,7 @@ export class WizardLayout {
     }
     const mode = query.get('mode');
     if (
-      (mode === 'slides' || mode === 'lesson' || mode === 'creative') &&
+      (mode === 'slides' || mode === 'lesson' || mode === 'creative' || mode === 'video') &&
       this.store.modeAllowed(mode)
     )
       this.store.mode.set(mode);

@@ -9,7 +9,7 @@
 
 <nav class="stepper" aria-label="Steps">
   <ol role="list">
-    @for (step of steps; track step.id; let i = $index) {
+    @for (step of steps(); track step.id; let i = $index) {
       <li
         [class]="'step step--' + stepState(i)"
         [attr.aria-current]="stepState(i) === 'current' ? 'step' : null"
@@ -43,7 +43,7 @@
     } @else {
       <span></span>
     }
-    <p class="footer__count" aria-live="polite">Step {{ index() + 1 }} of {{ steps.length }}</p>
+    <p class="footer__count" aria-live="polite">Step {{ index() + 1 }} of {{ steps().length }}</p>
     @if (current() === 'review') {
       <button
         ssButton

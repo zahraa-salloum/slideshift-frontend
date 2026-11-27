@@ -198,7 +198,7 @@ export interface EditorState {
   thank_you?: boolean;
 }
 
-export type DownloadKind = 'pdf' | 'pptx' | 'html' | 'slide_pdf';
+export type DownloadKind = 'pdf' | 'pptx' | 'pptx_template' | 'html' | 'slide_pdf';
 
 /** Layout and component names as people read them. */
 export const KIND_LABEL: Record<string, string> = {

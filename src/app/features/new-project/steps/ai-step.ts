@@ -5,15 +5,17 @@ import {
   RECOMMENDED_CREATIVE_AI,
   RECOMMENDED_LESSON_AI,
   RECOMMENDED_SLIDES_AI,
+  RECOMMENDED_VIDEO_AI,
   WizardStore,
 } from '../wizard.store';
 import { AiChoices } from './ai-choices';
+import { VideoOptions } from './video-options';
 
 /** Step 5: how far the AI may go. Every change is still approved in the editor. */
 @Component({
   selector: 'ss-ai-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, AiChoices],
+  imports: [Button, AiChoices, VideoOptions],
   templateUrl: './ai-step.html',
   styleUrls: ['./step.css'],
 })
@@ -32,12 +34,16 @@ export class AiStep {
       this.store.slidesAi();
       this.store.lessonAi();
       this.store.creativeAi();
+      this.store.videoAi();
       this.store.save();
     });
   }
 
   protected recommended(): void {
-    if (this.store.mode() === 'creative') {
+    if (this.store.mode() === 'video') {
+      // The chapters were chosen in step 3, so they stay.
+      this.store.videoAi.update((ai) => ({ ...RECOMMENDED_VIDEO_AI, chapters: ai.chapters }));
+    } else if (this.store.mode() === 'creative') {
       // The footer is part of the look, not an AI setting, so it stays as chosen.
       this.store.creativeAi.update((ai) => ({ ...RECOMMENDED_CREATIVE_AI, footer: ai.footer }));
     } else if (this.store.mode() === 'slides') this.store.slidesAi.set(RECOMMENDED_SLIDES_AI);

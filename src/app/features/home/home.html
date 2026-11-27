@@ -50,6 +50,17 @@
       >
     </div>
   </article>
+  <article class="mode">
+    <span class="mode__icon" aria-hidden="true"><ss-icon name="video" [size]="24" /></span>
+    <div>
+      <h2 class="text-h2">Make a video</h2>
+      <p class="mode__text">
+        A narrated, animated video for each chapter of your book, with questions that pause it.
+      </p>
+      <p class="mode__tags">Video mode · interactive page and MP4 · checked against your book</p>
+      <a ssButton routerLink="/projects/new" [queryParams]="{ mode: 'video' }">Start a video</a>
+    </div>
+  </article>
 </section>
 
 <section aria-labelledby="continue-title" class="block">

@@ -11,6 +11,7 @@ import {
   LookSettings,
   ProjectCreate,
   SlidesAiSettings,
+  VideoAiSettings,
 } from '../../core/models/wizard.model';
 
 export type StepId = 'mode' | 'upload' | 'slides' | 'look' | 'ai' | 'review';
@@ -70,7 +71,21 @@ export const RECOMMENDED_CREATIVE_AI: CreativeAiSettings = {
   footer: 'number',
 };
 
-const MODES: ProjectMode[] = ['slides', 'lesson', 'creative'];
+/** Video: the chapters stay empty until the Chapters step shows what code found in the deck. */
+export const RECOMMENDED_VIDEO_AI: VideoAiSettings = {
+  minutes: 6,
+  explanations: true,
+  questions: true,
+  animation: 'illustrated',
+  voice: 'edge',
+  online_art: true,
+  visuals: 'balanced',
+  ai_images: true,
+  ai_image_limit: 10,
+  chapters: [],
+};
+
+const MODES: ProjectMode[] = ['slides', 'lesson', 'creative', 'video'];
 
 const BRAND_COLORS = ['#0b6e85', '#4f9eaf', '#000000', '#ffffff'];
 const STORAGE_KEY = 'ss_new_project';
@@ -86,6 +101,7 @@ interface Saved {
   slidesAi: SlidesAiSettings;
   lessonAi: LessonAiSettings;
   creativeAi: CreativeAiSettings;
+  videoAi?: VideoAiSettings;
   saveAsDefault: boolean;
   /** The failed project this wizard generates again, or null for a new project. */
   againOf: string | null;
@@ -134,6 +150,7 @@ export class WizardStore {
   readonly slidesAi = signal<SlidesAiSettings>(RECOMMENDED_SLIDES_AI);
   readonly lessonAi = signal<LessonAiSettings>(RECOMMENDED_LESSON_AI);
   readonly creativeAi = signal<CreativeAiSettings>(RECOMMENDED_CREATIVE_AI);
+  readonly videoAi = signal<VideoAiSettings>(RECOMMENDED_VIDEO_AI);
   readonly saveAsDefault = signal(false);
   /** "Generate again": the failed project that gets the new run. Null: a new project. */
   readonly againOf = signal<string | null>(null);
@@ -242,6 +259,7 @@ export class WizardStore {
     this.slidesAi.set({ ...this.slidesAi(), ...setup.slides_ai });
     this.lessonAi.set({ ...this.lessonAi(), ...setup.lesson_ai, page_style: 'slides' });
     if (setup.creative_ai) this.creativeAi.set({ ...this.creativeAi(), ...setup.creative_ai });
+    if (setup.video_ai) this.videoAi.set({ ...this.videoAi(), ...setup.video_ai });
     this.saveAsDefault.set(false);
     this.save();
   }
@@ -265,6 +283,7 @@ export class WizardStore {
     this.slidesAi.set(RECOMMENDED_SLIDES_AI);
     this.lessonAi.set(RECOMMENDED_LESSON_AI);
     this.creativeAi.set(RECOMMENDED_CREATIVE_AI);
+    this.videoAi.set(RECOMMENDED_VIDEO_AI);
     this.saveAsDefault.set(false);
     this.colorsReadable.set(null);
     this.fromTemplate.set(null);
@@ -272,6 +291,8 @@ export class WizardStore {
 
   setDeck(deck: Deck | null): void {
     this.deck.set(deck);
+    // Chapters belong to one deck: a new deck finds its own in the Chapters step.
+    this.videoAi.update((ai) => ({ ...ai, chapters: [] }));
     this.selected.set(new Set(deck?.slides.map((s) => s.number) ?? []));
     if (deck && this.look().color_source === 'slides' && deck.suggested_colors.length === 4) {
       this.look.update((look) => ({ ...look, colors: deck.suggested_colors }));
@@ -309,6 +330,7 @@ export class WizardStore {
       slides_ai: this.slidesAi(),
       lesson_ai: this.lessonAi(),
       creative_ai: this.creativeAi(),
+      video_ai: this.videoAi(),
       save_as_course_default: this.saveAsDefault(),
     };
   }
@@ -330,6 +352,7 @@ export class WizardStore {
       slidesAi: this.slidesAi(),
       lessonAi: this.lessonAi(),
       creativeAi: this.creativeAi(),
+      videoAi: this.videoAi(),
       saveAsDefault: this.saveAsDefault(),
       againOf: this.againOf(),
       fromTemplate: this.fromTemplate(),
@@ -369,6 +392,7 @@ export class WizardStore {
     if (saved.lessonAi)
       this.lessonAi.set({ ...this.lessonAi(), ...saved.lessonAi, page_style: 'slides' });
     if (saved.creativeAi) this.creativeAi.set({ ...this.creativeAi(), ...saved.creativeAi });
+    if (saved.videoAi) this.videoAi.set({ ...this.videoAi(), ...saved.videoAi });
     this.saveAsDefault.set(saved.saveAsDefault === true);
     this.againOf.set(typeof saved.againOf === 'string' ? saved.againOf : null);
     const from = saved.fromTemplate;
@@ -392,7 +416,10 @@ export class WizardStore {
   modeAllowed(mode: ProjectMode): boolean {
     const from = this.fromTemplate();
     if (!from) return true;
-    return from.kind === 'lesson' ? mode === 'lesson' : mode !== 'lesson';
+    // A video is drawn in a lesson template's look, so it goes with a lesson template.
+    return from.kind === 'lesson'
+      ? mode === 'lesson' || mode === 'video'
+      : mode === 'slides' || mode === 'creative';
   }
 
   /** The template the project started from, in place of the course's. */

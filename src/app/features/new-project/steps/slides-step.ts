@@ -3,13 +3,17 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { WizardApi } from '../../../core/data/wizard.api';
 import { Alert } from '../../../shared/ui/alert/alert';
 import { WizardStore } from '../wizard.store';
+import { ChaptersStep } from './chapters-step';
 
 /** Step 3: which slides become part of the project. */
 @Component({
   selector: 'ss-slides-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Alert],
+  imports: [Alert, ChaptersStep],
   template: `
+    @if (store.mode() === 'video') {
+      <ss-chapters-step />
+    } @else {
     <div class="intro">
       <h1 class="text-h1">Choose the slides</h1>
       <p>Only the slides you choose are turned into the {{ target() }}.</p>
@@ -78,6 +82,7 @@ import { WizardStore } from '../wizard.store';
           </li>
         }
       </ul>
+    }
     }
   `,
   styleUrls: ['./step.css'],

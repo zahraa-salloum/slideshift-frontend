@@ -1,5 +1,5 @@
 import { Run } from '../../core/models/wizard.model';
-import { figurePhase, lessonPhases, runPercent, timeLeft } from './run-progress';
+import { figurePhase, lessonPhases, runPercent, timeLeft, videoPhases } from './run-progress';
 
 const run = (done: number, total: number, startedMinutesAgo: number | null): Run => ({
   id: 'r',
@@ -105,5 +105,33 @@ describe('figurePhase', () => {
     const read = lessonPhases({ ...run(0, 1, 2), figures: { done: 40, total: 40 } });
     expect(read[1].state).toBe('done');
     expect(figurePhase(run(0, 1, 2))).toEqual([]);
+  });
+});
+
+describe('video mode', () => {
+  const chapter = (number: number, state: 'waiting' | 'working' | 'pass' | 'review' | 'fail', stage = '') => ({
+    number,
+    title: `Chapter ${number}`,
+    first: number * 10 - 9,
+    last: number * 10,
+    state,
+    stage: stage as '' | 'plan' | 'script' | 'voice' | 'animation' | 'video' | 'done',
+  });
+
+  it('shows one row per chapter with the step it is on', () => {
+    const r = { ...run(1, 3, 2), video: { chapters: [chapter(1, 'review'), chapter(2, 'working', 'animation'), chapter(3, 'waiting')] } };
+    const phases = videoPhases(r);
+    expect(phases.map((p) => p.state)).toEqual(['done', 'working', 'waiting']);
+    expect(phases[0].detail).toContain('explanation waits for your approval');
+    expect(phases[1].detail).toContain('animating it');
+  });
+
+  it('counts a chapter in hand by its steps, not only finished chapters', () => {
+    const r = { ...run(0, 2, 2), video: { chapters: [chapter(1, 'pass'), chapter(2, 'working', 'voice')] } };
+    expect(runPercent(r)).toBe(70);
+  });
+
+  it('waits for the chapters before any is known', () => {
+    expect(videoPhases({ ...run(0, 1, null), status: 'queued' })[0].detail).toBe('Waiting for a free worker');
   });
 });

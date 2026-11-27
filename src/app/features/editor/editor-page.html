@@ -65,6 +65,16 @@
         ></span
       >
     </button>
+    <button type="button" class="menu__item" cdkMenuItem (cdkMenuItemTriggered)="download('pptx_template')">
+      <span class="menu__icon"><ss-icon name="monitor" [size]="20" /></span>
+      <span
+        ><span class="menu__label">AUB template (.pptx)</span
+        ><span class="menu__meta"
+          >Your slides in the AUB template, with your name and course. Editable text. Also
+          opens in Google Slides.</span
+        ></span
+      >
+    </button>
     <hr />
     <button
       type="button"

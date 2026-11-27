@@ -15,7 +15,12 @@ import { StatCard } from '../../shared/ui/stat-card/stat-card';
 import { formatMoney, formatResetDate } from '../../shared/utils/format';
 
 const USAGE_KEY = 'usage';
-const MODE_LABEL = { slides: 'Slides', lesson: 'Interactive lecture' } as const;
+const MODE_LABEL = {
+  slides: 'Slides',
+  lesson: 'Interactive lecture',
+  creative: 'Creative slides',
+  video: 'Video',
+} as const;
 
 /** Figma "Usage and plan": this month's spend, what it bought, where it went, and plans. */
 @Component({

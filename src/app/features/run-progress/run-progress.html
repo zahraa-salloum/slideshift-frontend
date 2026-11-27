@@ -67,6 +67,7 @@
       }
     </ol>
 
+    @if (project()?.mode !== 'video') {
     <div class="slides-head">
       <h2 class="slides-title">{{ project()?.mode === 'creative' ? 'New slides' : 'Slides' }}</h2>
       <span>{{ counts() }}</span>
@@ -88,6 +89,7 @@
     @if (hidden()) {
       <p class="more">+ {{ hidden() }} more slides</p>
     }
+    }
 
     <div class="actions">
       @if (!finished()) {
@@ -96,7 +98,9 @@
         </button>
       } @else {
         @if (project(); as p) {
-          <a ssButton variant="primary" [routerLink]="['/projects', p.id]">Open the project</a>
+          <a ssButton variant="primary" [routerLink]="link(p)">{{
+            p.mode === 'video' ? 'Watch the videos' : 'Open the project'
+          }}</a>
         }
         <a ssButton routerLink="/projects">My projects</a>
       }

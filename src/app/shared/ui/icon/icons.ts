@@ -13,6 +13,12 @@ export const ICONS = {
     'M8.5 12L11 14.5L15.5 9.5',
   ],
   'chevron-down': ['M6 9L12 15L18 9'],
+  /** Video mode: a screen with a play mark. */
+  video: [
+    'M3 6C3 4.89543 3.89543 4 5 4H19C20.1046 4 21 4.89543 21 6V16C21 17.1046 20.1046 18 19 18H5C3.89543 18 3 17.1046 3 16V6Z',
+    'M10 8L15 11L10 14V8Z',
+    'M8 21H16',
+  ],
   'chevron-left': ['M15 18L9 12L15 6'],
   'chevron-right': ['M9 18L15 12L9 6'],
   course: [

@@ -18,7 +18,7 @@ import { ProjectsApi } from '../../core/data/projects.api';
 import { WizardApi } from '../../core/data/wizard.api';
 import { WorkspaceStore } from '../../core/data/workspace.store';
 import { toApiError } from '../../core/http/api-error';
-import { Project } from '../../core/models/project.model';
+import { Project, projectLink } from '../../core/models/project.model';
 import { Run, SlideState } from '../../core/models/wizard.model';
 import { formatMoney } from '../../shared/utils/format';
 import { Alert } from '../../shared/ui/alert/alert';
@@ -114,6 +114,43 @@ export function lessonPhases(r: Run | null, pictures: Phase[] = []): Phase[] {
   ];
 }
 
+const VIDEO_STEP: Record<string, string> = {
+  plan: 'planning the lesson',
+  script: 'writing what the voice says',
+  voice: 'recording the voice',
+  animation: 'animating it',
+  video: 'making the MP4',
+};
+const VIDEO_STAGES = ['plan', 'script', 'voice', 'animation', 'video'];
+
+/** Video mode: one row per chapter, with the step it is on. */
+export function videoPhases(r: Run | null): Phase[] {
+  const chapters = r?.video?.chapters ?? [];
+  if (!chapters.length) {
+    return [
+      {
+        title: 'Find the chapters',
+        detail: !r || r.status === 'queued' ? 'Waiting for a free worker' : r.message || 'Reading the book',
+        state: r && r.status !== 'queued' ? 'working' : 'waiting',
+      },
+    ];
+  }
+  return chapters.map((c) => ({
+    title: `Chapter ${c.number}: ${c.title}`,
+    detail:
+      c.state === 'waiting'
+        ? `Pages ${c.first} to ${c.last}`
+        : c.state === 'working'
+          ? `Pages ${c.first} to ${c.last} · ${VIDEO_STEP[c.stage] ?? 'working'}`
+          : c.state === 'pass'
+            ? 'Video ready · every check passed'
+            : c.state === 'review'
+              ? 'Video ready · an explanation waits for your approval'
+              : 'No video · see the checks on the video page',
+    state: c.state === 'waiting' ? 'waiting' : c.state === 'working' ? 'working' : 'done',
+  }));
+}
+
 /**
  * How far the run is, in percent. 100 only once the run is done: after the last slide is checked
  * the AI pictures are still being made, and the bar stood at 100% through them (row 246).
@@ -121,6 +158,16 @@ export function lessonPhases(r: Run | null, pictures: Phase[] = []): Phase[] {
 export function runPercent(r: Run | null): number {
   if (!r || !r.total) return 0;
   if (r.status === 'done') return 100;
+  // Video: each chapter counts as its steps go by, since one chapter takes minutes.
+  const chapters = r.video?.chapters ?? [];
+  if (chapters.length) {
+    const steps = chapters.reduce((sum, c) => {
+      if (c.state !== 'waiting' && c.state !== 'working') return sum + 1;
+      if (c.state === 'working') return sum + Math.max(0, VIDEO_STAGES.indexOf(c.stage)) / VIDEO_STAGES.length;
+      return sum;
+    }, 0);
+    return Math.min(99, Math.round((steps / chapters.length) * 100));
+  }
   // A lecture is one result, so done/total stays at 0 of 1 until the end: its parts show the
   // progress instead, with joining and checking the whole page as the last step.
   const share = r.lesson ? r.lesson.done / (r.lesson.parts + 1) : r.done / r.total;
@@ -160,6 +207,7 @@ export class RunProgress {
   protected readonly run = signal<Run | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly stopping = signal(false);
+  protected readonly link = projectLink;
   protected readonly stateIcon = STATE_ICON;
   protected readonly stateWord = STATE_WORD;
   private poll?: Subscription;
@@ -167,6 +215,18 @@ export class RunProgress {
   protected readonly finished = computed(() => FINISHED.has(this.run()?.status ?? ''));
   protected readonly percent = computed(() => runPercent(this.run()));
   protected readonly heading = computed(() => {
+    if (this.project()?.mode === 'video') {
+      switch (this.run()?.status) {
+        case 'done':
+          return 'Your videos are ready to watch';
+        case 'failed':
+          return 'Making your videos failed';
+        case 'cancelled':
+          return 'The run was stopped';
+        default:
+          return 'Making your videos';
+      }
+    }
     const lesson = this.project()?.mode === 'lesson';
     const what = lesson
       ? 'lecture'
@@ -225,6 +285,7 @@ export class RunProgress {
           },
         ]
       : [];
+    if (this.project()?.mode === 'video') return videoPhases(r);
     if (this.project()?.mode === 'lesson') return lessonPhases(r, pictures);
     if (creative) {
       // Creative slides: the new slides are known only once the plan is made.

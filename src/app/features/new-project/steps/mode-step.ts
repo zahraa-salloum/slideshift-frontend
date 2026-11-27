@@ -13,7 +13,7 @@ interface ModeOption {
   points: string[];
 }
 
-/** Step 1: Slides, Interactive lecture or Creative slides. */
+/** Step 1: Slides, Interactive lecture, Creative slides or Video. */
 @Component({
   selector: 'ss-mode-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -186,6 +186,17 @@ export class ModeStep {
         'Keeps your text, not your slide order',
         'Only as many AI pictures as you allow',
         'Your template, colours and logo',
+      ],
+    },
+    {
+      value: 'video',
+      icon: 'video',
+      title: 'Video',
+      text: 'A narrated, animated video for each chapter of your book or deck.',
+      points: [
+        'Things build and move as the voice speaks',
+        'Questions pause the video until answered',
+        'Every word checked against your book',
       ],
     },
   ];

@@ -1,6 +1,11 @@
 <div class="intro">
   <h1 class="text-h1">What may the AI do?</h1>
-  @if (store.mode() === 'creative') {
+  @if (store.mode() === 'video') {
+    <p>
+      Each chapter is narrated and animated. Every word the voice says is checked against your book,
+      and you approve every explanation in the AI's own words.
+    </p>
+  } @else if (store.mode() === 'creative') {
     <p>
       New slides are written from the text of your deck. You approve every AI picture in the editor.
     </p>
@@ -14,12 +19,31 @@
 
 <div class="with-aside">
   <div>
-    <ss-ai-choices [mode]="store.mode()" />
+    @if (store.mode() === 'video') {
+      <ss-video-options />
+    } @else {
+      <ss-ai-choices [mode]="store.mode()" />
+    }
   </div>
 
   <aside class="aside" aria-labelledby="next-title">
     <h2 id="next-title">What happens next</h2>
-    @if (store.mode() === 'creative') {
+    @if (store.mode() === 'video') {
+      <ol>
+        <li>
+          For each of your {{ store.videoAi().chapters.length || 'detected' }} chapters, the model
+          plans a lesson and writes what the voice says. Code checks every word against your book.
+        </li>
+        <li>
+          The voice reads it, and the animation is drawn on the stage in your colours, timed to
+          each word. Code checks colours, text and that nothing overlaps.
+        </li>
+        <li>
+          You watch each chapter, approve any explanation in the AI's own words, and download the
+          video.
+        </li>
+      </ol>
+    } @else if (store.mode() === 'creative') {
       <ol>
         <li>
           The model reads the text of your {{ store.selectedCount() }} slides and plans new slides,

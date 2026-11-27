@@ -48,6 +48,13 @@ export const routes: Routes = [
     data: { ...appPage, kind: 'lesson' },
   },
   {
+    path: 'projects/:id/video',
+    title: 'Videos',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/video/video-page').then((m) => m.VideoPage),
+    data: appPage,
+  },
+  {
     path: 'projects/:id/progress',
     title: 'Building',
     canActivate: [authGuard],

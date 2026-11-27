@@ -1,7 +1,10 @@
 import { CourseRef } from './course.model';
 
-/** Creative slides are template slides too: new ones, written from the deck's text, with AI pictures. */
-export type ProjectMode = 'slides' | 'lesson' | 'creative';
+/**
+ * Creative slides are template slides too: new ones, written from the deck's text, with AI pictures.
+ * Video is a narrated, animated video for each chapter of a book or deck.
+ */
+export type ProjectMode = 'slides' | 'lesson' | 'creative' | 'video';
 
 /** Slides and creative slides share the slide editor, checks and downloads. */
 export function makesSlides(mode: ProjectMode | null | undefined): boolean {
@@ -53,4 +56,10 @@ export const MODE_LABEL: Record<ProjectMode, string> = {
   slides: 'Slides',
   lesson: 'Interactive lecture',
   creative: 'Creative slides',
+  video: 'Video',
 };
+
+/** Where a project opens: a video project has its own page, every other mode the editor. */
+export function projectLink(project: { id: string; mode: ProjectMode }): string[] {
+  return project.mode === 'video' ? ['/projects', project.id, 'video'] : ['/projects', project.id];
+}

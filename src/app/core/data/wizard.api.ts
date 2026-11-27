@@ -6,6 +6,7 @@ import { API_BASE_URL } from '../http/api.config';
 import {
   ColorCheck,
   Deck,
+  DetectedChapters,
   Estimate,
   Palette,
   ProjectCreate,
@@ -40,6 +41,11 @@ export class WizardApi {
   slidePictureUrl(deckId: string, slide: number, token: string): string {
     const query = new HttpParams().set('token', token).toString();
     return `${this.base}/decks/${encodeURIComponent(deckId)}/slides/${slide}/picture?${query}`;
+  }
+
+  /** Video mode: the chapters code finds in the deck (bookmarks, chapter titles or page blocks). */
+  chapters(deckId: string): Observable<DetectedChapters> {
+    return this.http.get<DetectedChapters>(`${this.base}/decks/${encodeURIComponent(deckId)}/chapters`);
   }
 
   palettes(): Observable<Palette[]> {

@@ -882,7 +882,8 @@ export class EditorPage {
       .other('Preparing the download', this.api.download(s.project_id, kind, slide))
       .subscribe((blob) => {
         if (!blob) return;
-        const extension = kind === 'slide_pdf' ? 'pdf' : kind;
+        const extension =
+          kind === 'slide_pdf' ? 'pdf' : kind === 'pptx_template' ? 'pptx' : kind;
         const name = downloadName(p.course.code, p.title, slide, extension);
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -944,6 +945,9 @@ export class EditorPage {
         this.title.setTitle(`${project.title} · SlideShift`);
         if (project.status === 'processing') {
           void this.router.navigate(['/projects', id, 'progress'], { replaceUrl: true });
+        } else if (project.mode === 'video') {
+          // A video project has no editor: its page shows the chapter videos.
+          void this.router.navigate(['/projects', id, 'video'], { replaceUrl: true });
         }
       },
       error: (e: unknown) => this.error.set(toApiError(e).message),

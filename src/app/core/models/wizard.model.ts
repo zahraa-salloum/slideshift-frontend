@@ -111,6 +111,39 @@ export interface CreativeAiSettings extends CreativeSettings {
   footer: SlidesFooter;
 }
 
+/** One chapter of a book in Video mode: a title and a page range. */
+export interface VideoChapter {
+  title: string;
+  first: number;
+  last: number;
+}
+
+export interface VideoAiSettings {
+  /** The longest video for one chapter. */
+  minutes: number;
+  /** The voice may add short explanations in its own words, labelled AI added. */
+  explanations: boolean;
+  /** Quiz questions pause the video until the student answers. */
+  questions: boolean;
+  animation: 'model' | 'code' | 'illustrated';
+  voice?: 'worker' | 'edge';
+  mp4?: boolean | null;
+  online_art?: boolean;
+  /** How many beats show a picture or diagram (illustrated only). */
+  visuals?: 'few' | 'balanced' | 'many';
+  /** An image model draws pictures for beats that have none, captioned and approved by the lecturer. */
+  ai_images?: boolean;
+  /** At most this many AI images per chapter. */
+  ai_image_limit?: number;
+  chapters: VideoChapter[];
+}
+
+/** The chapters found by code in an uploaded deck. */
+export interface DetectedChapters {
+  chapters: (VideoChapter & { number: number })[];
+  found_by: 'bookmarks' | 'titles' | 'blocks';
+}
+
 export interface ProjectCreate {
   course_id: string;
   deck_id: string;
@@ -122,6 +155,8 @@ export interface ProjectCreate {
   lesson_ai: LessonAiSettings;
   /** Missing on projects made before creative slides existed. */
   creative_ai?: CreativeAiSettings;
+  /** Missing on projects made before Video mode existed. */
+  video_ai?: VideoAiSettings;
   save_as_course_default: boolean;
 }
 
@@ -170,6 +205,19 @@ export interface Run {
   lesson?: LessonProgress | null;
   /** Figures read and rebuilt before any slide or lecture part (row 313). */
   figures?: { done: number; total: number } | null;
+  /** Video mode: each chapter and the step it is on. */
+  video?: { chapters: VideoChapterProgress[] } | null;
+}
+
+export type VideoStage = '' | 'plan' | 'script' | 'voice' | 'animation' | 'video' | 'done';
+
+export interface VideoChapterProgress {
+  number: number;
+  title: string;
+  first: number;
+  last: number;
+  state: 'waiting' | 'working' | 'pass' | 'review' | 'fail';
+  stage: VideoStage;
 }
 
 /** A lecture's parts: how many, how many are done, the one in hand, and what is happening to it. */

@@ -11,7 +11,7 @@ import { RouterLink } from '@angular/router';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 
 import { API_BASE_URL } from '../../../core/http/api.config';
-import { MODE_LABEL, Project } from '../../../core/models/project.model';
+import { MODE_LABEL, Project, projectLink } from '../../../core/models/project.model';
 import { timeAgo } from '../../utils/format';
 import { Icon } from '../icon/icon';
 import { IconButton } from '../icon-button/icon-button';
@@ -227,7 +227,7 @@ export class ProjectCard {
   protected readonly link = computed(() =>
     this.project().status === 'processing'
       ? ['/projects', this.project().id, 'progress']
-      : ['/projects', this.project().id],
+      : projectLink(this.project()),
   );
   protected readonly edited = computed(() => {
     const p = this.project();
