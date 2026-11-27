@@ -52,12 +52,18 @@
               ? '· too tall to fit on one screen, can not be used'
               : '· preview, not on the page yet'
         }}
-        @if (selected().startsWith('image:')) {
+        @if (selected().startsWith('image:') && !isCut(selected())) {
           <span class="ai"><ss-icon name="sparkle" [size]="16" /> AI generated image</span>
         }
       </h3>
       <div class="box box--brand" [class.box--cleared]="isImage(selected()) && cleared()">
-        @if (figure().slot && selected() === 'original') {
+        @if (cutting()) {
+          <ss-crop-box
+            [src]="slideUrl()"
+            [alt]="'Original slide ' + figure().slide"
+            [(box)]="cutDraft"
+          />
+        } @else if (figure().slot && selected() === 'original') {
           <p class="none">No picture: the slide shows only its text.</p>
         } @else if (selected() === 'none') {
           <p class="none">No picture: the figure is left off, and the rest stays as it is.</p>
@@ -97,9 +103,21 @@
         }
       </div>
     </section>
-    @if (isImage(selected())) {
+    @if (cutting()) {
       <div class="crop-actions">
-        @if (cropping()) {
+        <span class="hint">Draw the box around the figure on the original slide.</span>
+        <button type="button" class="link" (click)="cutting.set(false)">Cancel</button>
+        <button ssButton size="sm" type="button" [disabled]="busy()" (click)="saveCut()">
+          Save cut
+        </button>
+      </div>
+    } @else if (isImage(selected()) || canCut()) {
+      <div class="crop-actions">
+        @if (!isImage(selected())) {
+          <button ssButton variant="ghost" size="sm" type="button" [disabled]="busy()" (click)="startCut()">
+            Cut from the slide
+          </button>
+        } @else if (cropping()) {
           <span class="hint">Drag the box or its corners. Arrow keys move it.</span>
           <button type="button" class="link" (click)="cropping.set(false)">Cancel</button>
           <button ssButton size="sm" type="button" [disabled]="busy()" (click)="saveCrop()">
@@ -140,6 +158,11 @@
           >
             {{ savedCrop() ? 'Change crop' : 'Crop' }}
           </button>
+          @if (canCut()) {
+            <button ssButton variant="ghost" size="sm" type="button" [disabled]="busy()" (click)="startCut()">
+              Cut from the slide
+            </button>
+          }
         }
       </div>
     }
@@ -292,7 +315,7 @@
           class="version"
           [class.version--on]="selected() === version.key"
           [attr.aria-checked]="selected() === version.key"
-          (click)="selected.set(version.key); cropping.set(false)"
+          (click)="selected.set(version.key); cropping.set(false); cutting.set(false)"
         >
           <span class="thumb" aria-hidden="true">
             @if (thumbUrl(version.key); as src) {

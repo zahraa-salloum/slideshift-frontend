@@ -31,6 +31,8 @@ export interface FigureVersion {
   key: string;
   label: string;
   on_page: boolean;
+  /** Cut from the original slide by the lecturer, not an AI picture. */
+  cut?: boolean;
 }
 
 export interface ChartData {
@@ -48,6 +50,8 @@ export interface Figure {
   prompt?: string;
   versions: FigureVersion[];
   can_new_picture: boolean;
+  /** The figure can be cut again from its original slide. */
+  can_cut?: boolean;
   chart: ChartData | null;
   /** The rebuilt diagram is too tall for a slide or a lecture screen, so the page shows the picture. */
   too_tall?: boolean;

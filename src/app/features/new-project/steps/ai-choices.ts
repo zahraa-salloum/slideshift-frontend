@@ -103,27 +103,13 @@ export const CHANGE_LEVELS: Level[] = [
         (changed)="setSlidesPictures($event)"
       />
     } @else {
+      <!-- The AI always regroups the slides: keeping one screen per slide is no longer offered (row 347). -->
       <fieldset class="group">
         <legend>Slide structure</legend>
-        <p class="hint">How closely the lecture follows your deck.</p>
-        <div class="stack">
-          <ss-choice-card
-            [name]="name + '-structure'"
-            value="free"
-            title="Let the AI regroup the slides (recommended)"
-            description="Slides can be merged or split into screens, so the lecture flows. Every slide still appears."
-            [checked]="store.lessonAi().structure === 'free'"
-            (picked)="setStructure($event)"
-          />
-          <ss-choice-card
-            [name]="name + '-structure'"
-            value="keep"
-            title="Keep the original slides"
-            description="One screen for each slide, in the same order, with only its own content."
-            [checked]="store.lessonAi().structure === 'keep'"
-            (picked)="setStructure($event)"
-          />
-        </div>
+        <p class="hint">
+          The AI regroups your slides into screens so the lecture flows: slides can be merged or
+          split. Every slide still appears.
+        </p>
       </fieldset>
 
       <ss-lesson-options [value]="store.lessonAi()" (changed)="setLessonOptions($event)" />
@@ -180,10 +166,6 @@ export class AiChoices {
 
   protected setSlidesPictures(pictures: PictureSettings): void {
     this.store.slidesAi.update((ai) => ({ ...ai, pictures }));
-  }
-
-  protected setStructure(value: string): void {
-    this.store.lessonAi.update((ai) => ({ ...ai, structure: value as 'free' | 'keep' }));
   }
 
   protected setLessonOptions(change: Partial<LessonComponentSettings>): void {

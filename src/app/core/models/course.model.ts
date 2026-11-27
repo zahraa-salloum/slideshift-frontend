@@ -54,7 +54,7 @@ export const DEFAULT_PICTURES: PictureSettings = {
 };
 
 export type CreativeTheme = 'match' | 'photo' | 'flat' | 'watercolour' | 'line';
-export const MAX_CREATIVE_PICTURES = 20;
+export const MAX_CREATIVE_PICTURES = 100; // row 349
 export const THEME_TEXT_CHARS = 120;
 
 /**
@@ -86,7 +86,7 @@ export const DEFAULT_CREATIVE: CreativeSettings = {
   theme_text: '',
   approval: true,
   remove_background: false,
-  own_pictures: 'keep',
+  own_pictures: 'drop', // always left out (row 348)
 };
 
 /**

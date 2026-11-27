@@ -98,6 +98,8 @@ export class FigureEditor {
   readonly number = input(1);
   /** Builds the address of one version of this figure. */
   readonly urlFor = input.required<(key: string) => string>();
+  /** The picture of the original slide, to cut the figure from again. Empty: no Cut from the slide. */
+  readonly slideUrl = input('');
   readonly busy = input(false);
   /** What is being done to the figure now ("Cropping the picture"), shown over the picture. */
   readonly working = input<string | null>(null);
@@ -113,6 +115,8 @@ export class FigureEditor {
   readonly generate = output<string>();
   /** Keep a part of the selected picture. The whole picture, FULL_BOX, takes a crop back. */
   readonly crop = output<{ version: string; box: CropBox }>();
+  /** Cut the figure again from the original slide: the box is a part of the slide. */
+  readonly cut = output<CropBox>();
   /** Remove the flat background of the selected picture (true) or put it back (false). */
   readonly background = output<{ version: string; remove: boolean }>();
 
@@ -126,6 +130,9 @@ export class FigureEditor {
   /** The crop box is being drawn on the selected picture. */
   protected readonly cropping = signal(false);
   protected readonly cropDraft = signal<CropBox>(FULL_BOX);
+  /** The box is being drawn on the original slide, to cut the figure from it again. */
+  protected readonly cutting = signal(false);
+  protected readonly cutDraft = signal<CropBox>(FULL_BOX);
   protected readonly draftNote = signal<string | null>(null);
   protected readonly draftError = signal<string | null>(null);
   private seenId: string | null = null;
@@ -199,6 +206,7 @@ export class FigureEditor {
           this.selected.set(this.onPage());
         }
         this.cropping.set(false);
+        this.cutting.set(false);
         this.seenId = figure.id;
         this.seen = keys;
         this.resetNumbers();
@@ -214,6 +222,25 @@ export class FigureEditor {
   protected saveCrop(): void {
     this.crop.emit({ version: this.selected(), box: this.cropDraft() });
     this.cropping.set(false);
+  }
+
+  protected startCut(): void {
+    this.cropping.set(false);
+    this.cutDraft.set([0.1, 0.1, 0.9, 0.9]);
+    this.cutting.set(true);
+  }
+
+  protected saveCut(): void {
+    this.cut.emit(this.cutDraft());
+    this.cutting.set(false);
+  }
+
+  /** Cut from the slide is offered: the figure is from an original slide, and its picture is known. */
+  protected readonly canCut = computed(() => !!this.figure().can_cut && !!this.slideUrl());
+
+  /** A picture the lecturer cut from the slide: their own, not AI generated. */
+  protected isCut(key: string): boolean {
+    return !!this.figure().versions.find((v) => v.key === key)?.cut;
   }
 
   protected removeCrop(): void {

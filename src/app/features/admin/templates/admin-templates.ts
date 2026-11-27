@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, Injector } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 
 import { TemplatesApi } from '../../../core/data/templates.api';
@@ -9,6 +9,7 @@ import { AdminTemplate } from '../../../core/models/template.model';
 import { Alert } from '../../../shared/ui/alert/alert';
 import { Button } from '../../../shared/ui/button/button';
 import { Icon } from '../../../shared/ui/icon/icon';
+import { rememberSpot, restoreSpot } from '../../../shared/utils/list-spot';
 
 /** "Built in", "Published", "Published · changes not published", "Draft". */
 export function statusOf(t: AdminTemplate): { label: string; tone: 'ok' | 'draft' | 'info' } {
@@ -44,9 +45,9 @@ export function statusOf(t: AdminTemplate): { label: string; tone: 'ok' | 'draft
           </div>
           <ul class="rows" role="list">
             @for (t of group.items; track t.id) {
-              <li class="row">
+              <li class="row" [attr.data-spot]="t.id">
                 <div class="row__text">
-                  <a class="row__name" [routerLink]="t.id">{{ t.name }}</a>
+                  <a class="row__name" [routerLink]="t.id" (click)="remember(t.id, $event)">{{ t.name }}</a>
                   <span class="row__key">{{ t.key }}</span>
                   <p class="row__description">{{ t.description || 'No description yet.' }}</p>
                 </div>
@@ -56,7 +57,7 @@ export function statusOf(t: AdminTemplate): { label: string; tone: 'ok' | 'draft
                 <span class="row__used">
                   {{ t.default_in.length ? 'Default in ' + t.default_in.length : 'Not a default' }}
                 </span>
-                <a ssButton size="sm" [routerLink]="t.id">{{ t.built_in ? 'View' : 'Edit' }}</a>
+                <a ssButton size="sm" [routerLink]="t.id" (click)="remember(t.id, $event)">{{ t.built_in ? 'View' : 'Edit' }}</a>
               </li>
             }
           </ul>
@@ -131,6 +132,8 @@ export function statusOf(t: AdminTemplate): { label: string; tone: 'ok' | 'draft
 })
 export class AdminTemplates {
   private readonly api = inject(TemplatesApi);
+  private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
   protected readonly status = statusOf;
   private readonly list = toSignal(
     this.api.adminList().pipe(
@@ -151,4 +154,15 @@ export class AdminTemplates {
       { kind: 'lesson', title: 'Lesson templates', items: all.filter((t) => t.kind === 'lesson') },
     ];
   });
+
+  constructor() {
+    // Back from a template: it stands where it stood (row 325).
+    effect(() => {
+      if (Array.isArray(this.list())) restoreSpot('admin-templates', this.injector);
+    });
+  }
+
+  protected remember(id: string, event: Event): void {
+    rememberSpot('admin-templates', this.router.url, id, event);
+  }
 }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, Injector, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, debounceTime, map, switchMap, tap } from 'rxjs';
@@ -11,6 +11,7 @@ import { Dropdown, DropdownOption } from '../../shared/ui/dropdown/dropdown';
 import { Icon } from '../../shared/ui/icon/icon';
 import { ToneTag } from '../../shared/ui/tone-tag/tone-tag';
 import { formatMoney } from '../../shared/utils/format';
+import { rememberSpot, restoreSpot } from '../../shared/utils/list-spot';
 import { AdminContext } from './admin-context';
 import { duration, monthLabel, when } from './admin-format';
 
@@ -38,6 +39,7 @@ export class AdminRuns {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   protected readonly context = inject(AdminContext);
+  private readonly injector = inject(Injector);
 
   protected readonly mode = MODE;
   protected readonly resultOptions: DropdownOption[] = [
@@ -100,7 +102,10 @@ export class AdminRuns {
           this.loading.set(true);
           this.error.set(null);
           const remembered = this.context.recall<RunPage>(runsKey(month, filters));
-          if (remembered) this.data.set(remembered);
+          if (remembered) {
+            this.data.set(remembered);
+            restoreSpot('admin-runs', this.injector);
+          }
         }),
         switchMap(({ month, filters }) =>
           this.api.runs(month, filters).pipe(
@@ -117,7 +122,13 @@ export class AdminRuns {
       .subscribe((page) => {
         this.data.set(page);
         this.loading.set(false);
+        restoreSpot('admin-runs', this.injector);
       });
+  }
+
+  /** Opening a run: back from it comes to this row, with these filters and page (row 325). */
+  protected remember(id: string, event: Event): void {
+    rememberSpot('admin-runs', this.router.url, id, event);
   }
 
   protected search(event: Event): void {

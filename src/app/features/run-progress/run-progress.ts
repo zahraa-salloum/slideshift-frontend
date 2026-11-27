@@ -64,6 +64,28 @@ const STATE_WORD: Record<SlideState, string> = {
  * The figures read and rebuilt before anything is planned (row 313): this ran under "Plan the
  * lecture", so it looked as if the figures were never read first. None when figures are not read.
  */
+/**
+ * Plan the slides. While the figures are read it waits: it showed "Reading figure n of m"
+ * too, so the reading looked like two steps (row 317).
+ */
+export function planSlidesPhase(r: Run | null): Phase {
+  const slides = r?.slides.length ?? 0;
+  const checked = r ? r.passed + r.review + r.failed : 0;
+  const done = r?.status === 'done';
+  const reading = !!r?.figures && r.figures.done < r.figures.total && !done;
+  return {
+    title: 'Plan the slides',
+    detail:
+      !r || r.status === 'queued'
+        ? 'Waiting for a free worker'
+        : reading
+          ? 'After the figures'
+          : (r.message ?? ''),
+    state:
+      done || checked === slides ? 'done' : r && r.status !== 'queued' && !reading ? 'working' : 'waiting',
+  };
+}
+
 export function figurePhase(r: Run | null): Phase[] {
   const figures = r?.figures;
   if (!figures || !figures.total) return [];
@@ -318,11 +340,7 @@ export class RunProgress {
     return [
       { title: 'Read the deck', detail: `${slides} slides`, state: 'done' },
       ...figurePhase(r),
-      {
-        title: this.project()?.mode === 'lesson' ? 'Plan the lecture' : 'Plan the slides',
-        detail: r?.status === 'queued' ? 'Waiting for a free worker' : (r?.message ?? ''),
-        state: done || checked === slides ? 'done' : started ? 'working' : 'waiting',
-      },
+      planSlidesPhase(r),
       {
         title: 'Build and check each slide',
         detail: `${checked} of ${slides} checked · colours, lost or added text, footer, layout`,

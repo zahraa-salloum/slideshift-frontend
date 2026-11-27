@@ -7,7 +7,6 @@ import {
   THEME_LABEL,
   THEME_TEXT_CHARS,
 } from '../../../core/models/course.model';
-import { ChoiceCard } from '../choice-card/choice-card';
 import { Icon } from '../icon/icon';
 
 let nextId = 0;
@@ -20,7 +19,7 @@ let nextId = 0;
 @Component({
   selector: 'ss-creative-options',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChoiceCard, Icon],
+  imports: [Icon],
   template: `
     <fieldset class="group">
       <legend>AI pictures</legend>
@@ -126,27 +125,13 @@ let nextId = 0;
       </div>
     </fieldset>
 
+    <!-- The slides' own pictures are always left out: keeping them is no longer offered (row 348). -->
     <fieldset class="group">
       <legend>Pictures from your slides</legend>
-      <p class="hint">Photos, charts and diagrams that were on your slides.</p>
-      <div class="stack" [class.row]="wide()">
-        <ss-choice-card
-          [name]="id + '-own'"
-          value="keep"
-          title="Keep them with their text"
-          description="Each one goes on the new slide about the same idea. They do not count toward your AI pictures."
-          [checked]="value().own_pictures === 'keep'"
-          (picked)="set({ own_pictures: 'keep' })"
-        />
-        <ss-choice-card
-          [name]="id + '-own'"
-          value="drop"
-          title="Leave them out"
-          description="The new slides use only your text and AI pictures."
-          [checked]="value().own_pictures === 'drop'"
-          (picked)="set({ own_pictures: 'drop' })"
-        />
-      </div>
+      <p class="hint">
+        Only the text of your slides is kept. Their photos, charts and diagrams are left out, and
+        the new slides use your text with AI pictures.
+      </p>
     </fieldset>
   `,
   styleUrl: './creative-options.css',

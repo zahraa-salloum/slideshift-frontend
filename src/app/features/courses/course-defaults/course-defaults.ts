@@ -123,7 +123,7 @@ export function withChoices(
     slides_layouts: slides.layouts,
     figure_mode: slides.figure_mode,
     slides_pictures: slides.pictures,
-    keep_slide_structure: lesson.structure === 'keep',
+    keep_slide_structure: false, // the AI always regroups the slides (row 347)
     lesson_components: lesson.components,
     lesson_ai_explanations: lesson.ai_explanations,
     lesson_figure_mode: lesson.figure_mode,

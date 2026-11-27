@@ -11,6 +11,7 @@ import { Button } from '../../shared/ui/button/button';
 import { DropdownOption, Dropdown } from '../../shared/ui/dropdown/dropdown';
 import { ExampleFrame } from '../../shared/ui/example-frame/example-frame';
 import { Logo } from '../../shared/ui/logo/logo';
+import { latestSpot } from '../../shared/utils/list-spot';
 
 const OWN_COLOURS = 'slideshift';
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -47,6 +48,13 @@ export function defaultColourChoice(
  * template, made by the pipeline, in the colours the lecturer picks. A lecture is shown one
  * screen at a time, at phone, tablet or desktop width, and can be clicked through.
  */
+/** Close preview: the list the preview was opened from, or the kind's own list. */
+export function backTo(kind: TemplateKind, id: string): string {
+  const spot = latestSpot(`${kind}/${id}`);
+  if (spot) return spot.url.split(/[?#]/)[0];
+  return kind === 'slides' ? '/templates/slides' : '/templates/lessons';
+}
+
 @Component({
   selector: 'ss-template-preview',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,7 +72,8 @@ export class TemplatePreview {
   protected readonly id = this.route.snapshot.paramMap.get('id') ?? 'classic';
   /** Opened from the wizard or a course's settings, where the template is being chosen already. */
   protected readonly choosing = this.route.snapshot.queryParamMap.get('from') === 'choice';
-  protected readonly back = this.kind === 'slides' ? '/templates/slides' : '/templates/lessons';
+  /** The list this preview was opened from, favourites included, which puts its card back (row 323). */
+  protected readonly back = backTo(this.kind, this.id);
   protected readonly widths = Object.keys(WIDTHS) as Width[];
   protected readonly widthPx = WIDTHS;
   protected readonly heightPx = HEIGHTS;
