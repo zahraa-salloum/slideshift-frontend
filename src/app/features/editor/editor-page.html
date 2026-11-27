@@ -484,6 +484,7 @@
       [fit]="fit()"
       [noun]="noun()"
       [where]="editWhere()"
+      [canAdd]="item.kind !== 'quiz' && item.kind !== 'title'"
       (edited)="textEdited($event)"
     />
   } @else {

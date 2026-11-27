@@ -47,7 +47,7 @@ import { BadgeStatus, StatusBadge } from '../../shared/ui/status-badge/status-ba
 import { ScreenSketch } from '../../shared/ui/screen-sketch/screen-sketch';
 import { ActionQueue } from './action-queue';
 import { CompareDialog, CompareDialogData } from './compare-dialog';
-import { EditTextPanel, removable } from './edit-text-panel';
+import { ADD_TEXT, EditTextPanel, removable } from './edit-text-panel';
 import { EditorInspector } from './editor-inspector';
 import { SourceLines } from './source-lines';
 import { FigureEditor } from './figure-editor';
@@ -707,6 +707,9 @@ export class EditorPage {
       if (value.trim() ? value.trim() !== field.value : removable(field.path))
         changed[field.path] = value.trim() ? value : '';
     }
+    // Add text: the new paragraph, when it has words.
+    const added = draft[ADD_TEXT];
+    if (added?.trim()) changed[ADD_TEXT] = added;
     return changed;
   });
   protected readonly editWhere = computed(() => {
@@ -732,7 +735,15 @@ export class EditorPage {
   }
 
   protected textEdited(change: { path: string; value: string }): void {
-    this.draft.update((d) => ({ ...d, [change.path]: change.value }));
+    this.draft.update((d) => {
+      if (change.value === undefined) {
+        // Cancel on a new paragraph takes it out of the draft.
+        const rest = { ...d };
+        delete rest[change.path];
+        return rest;
+      }
+      return { ...d, [change.path]: change.value };
+    });
     this.fit.set(null); // the words changed, so check again before saving
   }
 
