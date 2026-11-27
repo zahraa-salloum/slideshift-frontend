@@ -158,7 +158,7 @@
             <span>
               Add a Thank you slide at the end
               <small
-                >Slides and creative slides end with a Thank you slide in your template, and an
+                >Slides end with a Thank you slide in your template, and an
                 interactive lecture with a Thank you screen. SlideShift writes it, never the
                 AI.</small
               >
@@ -328,18 +328,6 @@
         </fieldset>
 
         <ss-ai-choices mode="lesson" [course]="true" />
-      </section>
-
-      <!-- Creative slides -->
-      <section id="creative" class="ss-card" aria-labelledby="creative-title">
-        <div class="section-head">
-          <h2 id="creative-title" class="text-h2" tabindex="-1">Creative slides</h2>
-          <p>
-            Used when a project in this course makes creative slides. The slide template, colours,
-            font and logo come from the sections above.
-          </p>
-        </div>
-        <ss-ai-choices mode="creative" [course]="true" />
       </section>
 
       @if (saveError(); as message) {

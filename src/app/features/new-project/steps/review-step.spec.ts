@@ -21,7 +21,7 @@ describe('creativeSummary', () => {
     expect(line).toContain('the AI decides how many slides (about 30 to 47)');
     expect(line).toContain('up to 8 AI pictures, Flat illustration: "Calm campus"');
     expect(line).toContain('you approve each picture');
-    expect(line).toContain('your pictures left out'); // never kept now (row 348)
+    expect(line).toContain('your pictures left out'); // never kept now
   });
 
   it('says when there are no AI pictures and a fixed number of slides', () => {

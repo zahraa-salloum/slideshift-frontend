@@ -92,7 +92,7 @@ describe('FigureEditor errors', () => {
     expect(text).not.toContain('original picture as a reference');
   });
 
-  it('cuts the figure again from the original slide, and a cut is not called AI (row 350)', async () => {
+  it('cuts the figure again from the original slide, and a cut is not called AI (row 347)', async () => {
     // A bad cut could only be made smaller: the crop box sat inside the cut picture.
     const { TestBed } = await import('@angular/core/testing');
     const { provideHttpClient } = await import('@angular/common/http');

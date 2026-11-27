@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 
 import { CreativeSettings, PictureSettings } from '../../../core/models/course.model';
 import { ProjectMode } from '../../../core/models/project.model';
-import { ChangeLevel, FigureMode, SlideLayout } from '../../../core/models/wizard.model';
+import { FigureMode, SlideLayout } from '../../../core/models/wizard.model';
 import {
   FigureOptions,
   FigureSettings,
@@ -10,36 +10,9 @@ import {
   LessonComponentSettings,
   LessonOptions,
 } from '../../../shared/ui/ai-options/ai-options';
-import { ChoiceCard } from '../../../shared/ui/choice-card/choice-card';
 import { CreativeOptions } from '../../../shared/ui/creative-options/creative-options';
 import { PictureOptions } from '../../../shared/ui/picture-options/picture-options';
 import { WizardStore } from '../wizard.store';
-
-let nextId = 0;
-
-interface Level {
-  value: ChangeLevel;
-  label: string;
-  text: string;
-}
-
-export const CHANGE_LEVELS: Level[] = [
-  {
-    value: 'faithful',
-    label: 'Faithful',
-    text: 'Closest to your slides. The same content in a clean, consistent look.',
-  },
-  {
-    value: 'light',
-    label: 'Light (recommended)',
-    text: 'Adds step by step layouts for sequences and two columns for comparisons.',
-  },
-  {
-    value: 'rich',
-    label: 'Rich',
-    text: 'Adds quizzes and more structure. Quiz questions are new text you approve.',
-  },
-];
 
 /**
  * The choices of "What may the AI do?" for one mode, read from and written to the WizardStore
@@ -51,7 +24,6 @@ export const CHANGE_LEVELS: Level[] = [
   selector: 'ss-ai-choices',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ChoiceCard,
     PictureOptions,
     CreativeOptions,
     LayoutOptions,
@@ -73,23 +45,7 @@ export const CHANGE_LEVELS: Level[] = [
         (changed)="setCreativeLayouts($event)"
       />
     } @else if (mode() === 'slides') {
-      <fieldset class="group">
-        <legend>How much may change</legend>
-        <p class="hint">The words and numbers always come from your slides.</p>
-        <div class="stack">
-          @for (level of levels; track level.value) {
-            <ss-choice-card
-              [name]="name + '-level'"
-              [value]="level.value"
-              [title]="level.label"
-              [description]="level.text"
-              [checked]="store.slidesAi().change_level === level.value"
-              (picked)="setLevel($event)"
-            />
-          }
-        </div>
-      </fieldset>
-
+      <!-- "How much may change" is no longer offered: slides are always light changes. -->
       <ss-layout-options [value]="store.slidesAi().layouts" (changed)="setLayouts($event)" />
 
       <ss-figure-options
@@ -103,7 +59,7 @@ export const CHANGE_LEVELS: Level[] = [
         (changed)="setSlidesPictures($event)"
       />
     } @else {
-      <!-- The AI always regroups the slides: keeping one screen per slide is no longer offered (row 347). -->
+      <!-- The AI always regroups the slides: keeping one screen per slide is no longer offered. -->
       <fieldset class="group">
         <legend>Slide structure</legend>
         <p class="hint">
@@ -134,9 +90,6 @@ export class AiChoices {
   readonly course = input(false);
 
   protected readonly store = inject(WizardStore);
-  protected readonly levels = CHANGE_LEVELS;
-  /** Radio groups of the same mode shown twice on one page must not share a name. */
-  protected readonly name = `ai-${nextId++}`;
 
   protected readonly pictureNote = computed(() => {
     if (this.course()) return 'One image model call per picture · charts and diagrams are skipped';
@@ -151,10 +104,6 @@ export class AiChoices {
     const n = this.store.creativeAi().pictures;
     return `Up to ${n} ${n === 1 ? 'picture' : 'pictures'} · one image model call each · the cost is on the Review step`;
   });
-
-  protected setLevel(value: string): void {
-    this.store.slidesAi.update((ai) => ({ ...ai, change_level: value as ChangeLevel }));
-  }
 
   protected setLayouts(layouts: SlideLayout[]): void {
     this.store.slidesAi.update((ai) => ({ ...ai, layouts }));
