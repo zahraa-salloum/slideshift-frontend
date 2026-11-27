@@ -68,6 +68,10 @@ export class UploadStep {
   protected readonly maxMb = MAX_MB;
   protected readonly pending = signal<File | null>(null);
   protected readonly progress = signal<number | null>(null);
+  /** Sending the file, then the server reading it (no progress events then: a moving bar and a clock). */
+  protected readonly phase = signal<'uploading' | 'reading' | null>(null);
+  protected readonly elapsed = signal(0);
+  private timer?: ReturnType<typeof setInterval>;
   protected readonly error = signal<string | null>(null);
   protected readonly dragging = signal(false);
   private upload?: Subscription;
@@ -80,6 +84,7 @@ export class UploadStep {
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.upload?.unsubscribe();
+      this.stopClock();
       this.store.uploading.set(false);
     });
     // Fill the next steps from the course defaults once the courses are known.
@@ -139,10 +144,36 @@ export class UploadStep {
     if (this.store.consent()) this.send(file);
   }
 
+  /** "0:42" for the reading clock. */
+  protected clock(seconds: number): string {
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  }
+
+  private startReading(): void {
+    if (this.phase() === 'reading') return;
+    this.phase.set('reading');
+    this.elapsed.set(0);
+    this.timer = setInterval(() => this.elapsed.update((s) => s + 1), 1000);
+  }
+
+  private stopClock(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = undefined;
+  }
+
+  private finish(): void {
+    this.stopClock();
+    this.phase.set(null);
+    this.progress.set(null);
+    this.store.uploading.set(false);
+  }
+
   private send(file: File): void {
     this.upload?.unsubscribe();
     this.error.set(null);
     this.progress.set(0);
+    this.phase.set('uploading');
+    this.stopClock();
     // The deck from before (a saved draft, or the last upload) goes at once, so it can not be
     // used by mistake while the new one is read, and Continue waits for the new one.
     this.store.setDeck(null);
@@ -150,19 +181,18 @@ export class UploadStep {
     this.upload = this.api.uploadDeck(file, true).subscribe({
       next: (event) => {
         if (event.type === HttpEventType.UploadProgress && event.total) {
-          // Reading the deck happens after the upload, so stop at 90 until the answer comes.
-          this.progress.set(Math.round((event.loaded / event.total) * 90));
+          this.progress.set(Math.round((event.loaded / event.total) * 100));
+          // All bytes sent: the server now reads every slide, which can take minutes.
+          if (event.loaded >= event.total) this.startReading();
         } else if (event.type === HttpEventType.Response && event.body) {
           this.store.setDeck(event.body);
-          this.store.uploading.set(false);
+          this.finish();
           this.pending.set(null);
-          this.progress.set(null);
         }
       },
       error: (e: unknown) => {
         this.error.set(toApiError(e).message);
-        this.store.uploading.set(false);
-        this.progress.set(null);
+        this.finish();
       },
     });
   }

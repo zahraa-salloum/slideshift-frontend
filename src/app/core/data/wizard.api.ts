@@ -1,7 +1,17 @@
-import { HttpClient, HttpEvent, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import {
+  HttpBackend,
+  HttpClient,
+  HttpEvent,
+  HttpParams,
+  HttpXhrBackend,
+  provideHttpClient,
+  withInterceptors,
+} from '@angular/common/http';
+import { EnvironmentInjector, Injectable, createEnvironmentInjector, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+import { authInterceptor } from '../auth/auth.interceptor';
+import { apiErrorInterceptor } from '../http/api-error.interceptor';
 import { API_BASE_URL } from '../http/api.config';
 import {
   ColorCheck,
@@ -20,13 +30,32 @@ import { ProjectMode } from '../models/project.model';
 export class WizardApi {
   private readonly http = inject(HttpClient);
   private readonly base = inject(API_BASE_URL);
+  private readonly injector = inject(EnvironmentInjector);
+  private xhrClient?: HttpClient;
+
+  /**
+   * The app sends requests with fetch (withFetch), and fetch reports no upload progress, so the
+   * upload bar stayed at 0%. The upload alone goes through XHR, with the same interceptors (the
+   * login token, the error messages).
+   */
+  private xhr(): HttpClient {
+    this.xhrClient ??= createEnvironmentInjector(
+      [
+        provideHttpClient(withInterceptors([apiErrorInterceptor, authInterceptor])),
+        // Named here: otherwise the client picks up the app's fetch backend from the root again.
+        { provide: HttpBackend, useExisting: HttpXhrBackend },
+      ],
+      this.injector,
+    ).get(HttpClient);
+    return this.xhrClient;
+  }
 
   /** Sends the deck with upload progress events. The API reads it; no model is called. */
   uploadDeck(file: File, consent: boolean): Observable<HttpEvent<Deck>> {
     const body = new FormData();
     body.append('file', file, file.name);
     body.append('consent', String(consent));
-    return this.http.post<Deck>(`${this.base}/decks`, body, {
+    return this.xhr().post<Deck>(`${this.base}/decks`, body, {
       reportProgress: true,
       observe: 'events',
     });

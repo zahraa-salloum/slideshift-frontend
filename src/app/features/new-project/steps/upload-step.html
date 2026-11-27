@@ -70,18 +70,28 @@
         />
         <span class="drop__file" aria-hidden="true"><ss-icon name="upload" [size]="20" /></span>
         <span class="drop__text">
-          @if (progress() !== null) {
-            <strong>Reading {{ pending()?.name }}…</strong>
+          @if (phase() === 'uploading') {
+            <strong>Uploading {{ pending()?.name }}… {{ progress() }}%</strong>
             <span
               class="bar"
               role="progressbar"
-              aria-label="Upload"
+              aria-label="Uploading the deck"
               [attr.aria-valuenow]="progress()"
               aria-valuemin="0"
               aria-valuemax="100"
             >
               <span class="bar__fill" [style.width.%]="progress()"></span>
             </span>
+            <span class="drop__meta">Step 1 of 2: sending the file.</span>
+          } @else if (phase() === 'reading') {
+            <strong>Reading your slides… {{ clock(elapsed()) }}</strong>
+            <span class="bar bar--busy" role="progressbar" aria-label="Reading the slides" aria-valuetext="Reading">
+              <span class="bar__fill"></span>
+            </span>
+            <span class="drop__meta" aria-live="polite"
+              >Step 2 of 2: uploaded. We read every slide, its text and its pictures. A long deck can take a
+              few minutes. You can fill in the rest of this page meanwhile.</span
+            >
           } @else if (pending(); as file) {
             <strong>{{ file.name }}</strong>
             <span class="drop__meta">Tick the box below to upload it.</span>

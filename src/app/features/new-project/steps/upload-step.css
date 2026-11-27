@@ -88,8 +88,9 @@
 
 .bar {
   display: block;
-  height: 4px;
-  border-radius: 2px;
+  height: 8px;
+  margin: var(--space-2) 0 var(--space-1);
+  border-radius: 4px;
   background: var(--color-border);
   overflow: hidden;
 }
@@ -99,6 +100,30 @@
   height: 100%;
   background: var(--color-brand-primary);
   transition: width var(--motion-medium);
+}
+
+/* Reading: no percentage is known, so a part of the bar moves across it. */
+.bar--busy .bar__fill {
+  width: 35%;
+  border-radius: 4px;
+  animation: bar-slide 1.4s ease-in-out infinite;
+}
+
+@keyframes bar-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar--busy .bar__fill {
+    width: 100%;
+    animation: none;
+    opacity: 0.5;
+  }
 }
 
 .consent__hint {
