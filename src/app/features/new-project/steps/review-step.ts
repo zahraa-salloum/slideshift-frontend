@@ -23,7 +23,6 @@ const SOURCE = {
   palette: 'a ready made palette',
   custom: 'custom colours',
 };
-const LEVEL = { faithful: 'Faithful', light: 'Light changes', rich: 'Rich changes' };
 
 /** Step 6: everything at a glance, what will be sent, and the expected cost. */
 @Component({
@@ -85,7 +84,7 @@ export class ReviewStep {
     } else if (this.store.mode() === 'slides') {
       const s = this.store.slidesAi();
       const quiz = s.layouts.includes('quiz') ? '' : ' (no quiz)';
-      ai = `${LEVEL[s.change_level]} · ${chosenOf(s.layouts.length, 'layouts')}${quiz} · ${figures}`;
+      ai = `${chosenOf(s.layouts.length, 'layouts')}${quiz} · ${figures}`;
     } else {
       const l = this.store.lessonAi();
       ai =

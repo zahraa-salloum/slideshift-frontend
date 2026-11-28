@@ -13,7 +13,7 @@ interface ModeOption {
   points: string[];
 }
 
-/** Step 1: Slides, Interactive lecture, Creative slides or Video. */
+/** Step 1: Slides, Interactive lecture or Video. Creative slides are no longer offered. */
 @Component({
   selector: 'ss-mode-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,7 +58,7 @@ interface ModeOption {
         Started from the {{ from.kind === 'slides' ? 'slide' : 'lesson' }} template you chose:
         {{
           from.kind === 'slides'
-            ? 'it makes slides or creative slides.'
+            ? 'it makes slides.'
             : 'it makes an interactive lecture.'
         }}
       </p>
@@ -175,17 +175,6 @@ export class ModeStep {
         'Steps, cards, charts, tabs and quizzes',
         'Works on phones, tablets and laptops',
         'Download as one HTML file',
-      ],
-    },
-    {
-      value: 'creative',
-      icon: 'image',
-      title: 'Creative slides',
-      text: 'New slides written from the text of your deck, with AI pictures.',
-      points: [
-        'Keeps your text, not your slide order',
-        'Only as many AI pictures as you allow',
-        'Your template, colours and logo',
       ],
     },
     {

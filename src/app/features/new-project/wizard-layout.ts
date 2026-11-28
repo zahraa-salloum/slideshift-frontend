@@ -101,7 +101,7 @@ export class WizardLayout {
     }
     const mode = query.get('mode');
     if (
-      (mode === 'slides' || mode === 'lesson' || mode === 'creative' || mode === 'video') &&
+      (mode === 'slides' || mode === 'lesson' || mode === 'video') &&
       this.store.modeAllowed(mode)
     )
       this.store.mode.set(mode);

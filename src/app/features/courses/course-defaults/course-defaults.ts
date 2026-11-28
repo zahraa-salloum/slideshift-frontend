@@ -123,7 +123,7 @@ export function withChoices(
     slides_layouts: slides.layouts,
     figure_mode: slides.figure_mode,
     slides_pictures: slides.pictures,
-    keep_slide_structure: false, // the AI always regroups the slides (row 347)
+    keep_slide_structure: false, // the AI always regroups the slides
     lesson_components: lesson.components,
     lesson_ai_explanations: lesson.ai_explanations,
     lesson_figure_mode: lesson.figure_mode,
@@ -213,7 +213,6 @@ export class CourseDefaultsPage {
     { id: 'logo', label: 'Logo' },
     { id: 'slides', label: 'Slides' },
     { id: 'lecture', label: 'Interactive lecture' },
-    { id: 'creative', label: 'Creative slides' },
   ];
   private readonly templatesApi = inject(TemplatesApi);
   /** The built in templates, from the same list as the Templates pages and the wizard. */

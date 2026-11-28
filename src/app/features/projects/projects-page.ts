@@ -145,7 +145,6 @@ export class ProjectsPage {
     { value: '', label: 'All modes' },
     { value: 'slides', label: 'Slides' },
     { value: 'lesson', label: 'Interactive lecture' },
-    { value: 'creative', label: 'Creative slides' },
     { value: 'video', label: 'Video' },
   ];
   protected readonly sortOptions: DropdownOption[] = [

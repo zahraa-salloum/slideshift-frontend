@@ -8,6 +8,9 @@ export function isHead(path: string): boolean {
   return path === 'title' || path === 'heading' || path === 'subtitle';
 }
 
+/** The draft key of the lecturer's new paragraph (Add text). */
+export const ADD_TEXT = 'add';
+
 /** Whether the lecturer may remove a text: not the title and not a quiz question (row 286). */
 export function removable(path: string): boolean {
   return path !== 'title' && path !== 'heading' && !path.endsWith('question');
@@ -66,6 +69,28 @@ export function removable(path: string): boolean {
           </div>
         } @empty {
           <p class="hint">This {{ noun() }} has no text to change.</p>
+        }
+        @if (adding()) {
+          <div class="field">
+            <div class="field__head">
+              <label for="text-add">New text</label>
+              <button type="button" class="link" (click)="cancelAdd()">Cancel</button>
+            </div>
+            <textarea
+              id="text-add"
+              rows="2"
+              maxlength="600"
+              class="changed"
+              [value]="draft()[addKey] ?? ''"
+              aria-describedby="hint-add"
+              (input)="edited.emit({ path: addKey, value: $any($event.target).value })"
+            ></textarea>
+            <p class="hint" id="hint-add">Added as a paragraph.</p>
+          </div>
+        } @else if (canAdd()) {
+          <button type="button" class="link link--add" (click)="startAdd()">
+            <ss-icon name="plus" [size]="16" /> Add text
+          </button>
         }
         @if (fit(); as f) {
           @if (!f.fits) {
@@ -148,6 +173,12 @@ export function removable(path: string): boolean {
       font: 600 12px/1.4 var(--font-sans);
       cursor: pointer;
     }
+    .link--add {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
     .link--remove {
       color: var(--color-error);
     }
@@ -208,17 +239,30 @@ export class EditTextPanel {
   readonly noun = input('slide');
   /** "Slide 4 · Steps layout" */
   readonly where = input('');
+  /** Add text is offered: not on a title slide or a quiz, which have no place for it. */
+  readonly canAdd = input(true);
   readonly edited = output<{ path: string; value: string }>();
+  protected readonly addKey = ADD_TEXT;
+
+  protected adding(): boolean {
+    return this.draft()[ADD_TEXT] !== undefined;
+  }
+
+  protected startAdd(): void {
+    this.edited.emit({ path: ADD_TEXT, value: '' });
+  }
+
+  protected cancelAdd(): void {
+    this.edited.emit({ path: ADD_TEXT, value: undefined as unknown as string });
+  }
 
   protected removed(field: TextField): boolean {
     return this.draft()[field.path] === '' && removable(field.path);
   }
 
-  /** Any text but the title and a quiz question, while another text stays on the page (row 286). */
+  /** Any text but the title and a quiz question. The last one may go too. */
   protected canRemove(field: TextField): boolean {
-    if (!removable(field.path)) return false;
-    const left = this.fields().filter((f) => !isHead(f.path) && !this.removed(f));
-    return left.length > 1;
+    return removable(field.path);
   }
 
   protected remove(field: TextField): void {

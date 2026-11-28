@@ -52,7 +52,7 @@ export const GUIDES: Guide[] = [
           'Pick the course, upload a PDF or PowerPoint file of up to 80 MB and agree to have it processed.',
           'Pick the slides to convert. You do not have to convert the whole deck.',
           'Pick a slide template from the row of examples, then the four colours, the font and the footer. Preview opens the whole template in your colours.',
-          'Choose how much may change, the layouts the AI may use, and what happens to figures and pictures.',
+          'Choose the layouts the AI may use, and what happens to figures and pictures.',
           'Check the estimate and start. You can leave the page while it works.',
           'Review each slide in the editor, then download the PDF or PowerPoint.',
         ],
@@ -90,7 +90,7 @@ export const GUIDES: Guide[] = [
           'On Home, choose Start a lecture.',
           'Upload the deck and pick the slides.',
           'Pick a lesson template from the row of examples, then the colours and the font.',
-          'Choose which components the AI may use and whether it may add short explanations or quiz questions.',
+          'Choose which components the AI may use. A quiz adds new questions, which wait for your approval.',
           'Start the run and wait for it to finish.',
           'In the editor, open each screen. Use Compare to see it next to the slides it came from.',
           'Approve any text the AI wrote itself, then download the lecture as one HTML file.',
@@ -99,52 +99,7 @@ export const GUIDES: Guide[] = [
       {
         heading: 'Text the AI wrote',
         paragraphs: [
-          'Headings, card titles, explanations and quiz questions that are not on your slides are labelled on the page and listed under Needs your approval. The lecture is Ready only when you approved all of them.',
-        ],
-      },
-    ],
-  },
-  {
-    slug: 'first-creative',
-    title: 'Make creative slides',
-    summary: 'New slides written from the text of your deck, with AI pictures where they help.',
-    icon: 'image',
-    minutes: 4,
-    kind: 'start',
-    action: { label: 'Start creative slides', link: '/projects/new' },
-    sections: [
-      {
-        heading: 'What you get',
-        paragraphs: [
-          'New slides, not a copy of your old ones. SlideShift reads the text of the slides you pick and plans a new deck: the lines about one idea go on one slide, an old slide with several ideas is split, and the slide order and count may change. Each new slide gets a short title.',
-          'It uses your template, colours, font and course logo, and downloads as PDF or PowerPoint like any slides.',
-        ],
-      },
-      {
-        heading: 'Steps',
-        paragraphs: [],
-        steps: [
-          'On Home, choose Start creative slides, or Creative slides in the first step of New project.',
-          'Upload the deck and pick the slides whose text to use.',
-          'Pick the slide template, colours, font and footer.',
-          'Choose whether to add AI pictures. Every point of your slides is kept, maybe shortened or merged, and the editor lists anything left out. A creative deck has about four new slides for every five of yours, or more when the text needs them.',
-          'For AI pictures, set the most pictures allowed, a picture theme and, if you like, a few words about the look you want.',
-          'Start, then review each new slide in the editor.',
-        ],
-      },
-      {
-        heading: 'Your text',
-        paragraphs: [
-          'Keep almost all of it asks for every line of your deck. Keep the main points lets details and long examples go, for fewer, shorter slides.',
-          'Each new slide is checked against the lines it was given, so No lost text and No added text still work. Lines that ended up on no slide are listed in the Text tab of the editor: add one to a slide, or leave it out on purpose.',
-          'In the editor, in place of the original slide, you see the lines this slide was written from and where each one is now.',
-        ],
-      },
-      {
-        heading: 'AI pictures',
-        paragraphs: [
-          'The AI gives a picture to the slides that need one, at most the number you allowed and never more. A slide gets at most one, and never one that already has a figure from your deck. Charts, diagrams and text are never drawn.',
-          'Your words about the look go only to the image model, never to the model that writes the slides. With Ask me before using each AI picture on, a slide shows no picture until you approve one in the Pictures tab.',
+          'Headings, card titles and quiz questions that are not on your slides are labelled on the page and listed under Needs your approval. The lecture is Ready only when you approved all of them.',
         ],
       },
     ],
@@ -172,7 +127,7 @@ export const GUIDES: Guide[] = [
           'Open Courses and choose New course.',
           'Enter the code, the name and the term.',
           'Open the course and choose Edit defaults.',
-          'Set the colours and font, upload a logo, and choose the defaults for slides, interactive lectures and creative slides. Then choose Save defaults.',
+          'Set the colours and font, upload a logo, and choose the defaults for slides and interactive lectures. Then choose Save defaults.',
         ],
       },
       {
@@ -296,7 +251,7 @@ export const GUIDES: Guide[] = [
   {
     slug: 'what-the-ai-may-do',
     title: 'What the AI may do',
-    summary: 'Layouts, components, quizzes, AI written text and pictures.',
+    summary: 'Layouts, components, quizzes and pictures.',
     icon: 'sparkle',
     minutes: 3,
     kind: 'topic',
@@ -305,14 +260,13 @@ export const GUIDES: Guide[] = [
         heading: 'What it decides',
         paragraphs: [
           'The AI decides what each slide or screen shows: which points go together, which layout or component fits, which figure belongs where. It returns a short description, never HTML.',
-          'For creative slides it also plans the new deck: which lines of your slides go on which new slide, a short title for each, and which slides need a picture.',
           'SlideShift builds the page from fixed templates in your colours, so the AI can not change colours, positions or fonts.',
         ],
       },
       {
         heading: 'What it may add',
         paragraphs: [
-          'Only what you allowed in the wizard: short explanations and quiz questions in a lecture, and AI pictures when you turn them on. Text it adds is labelled as AI written and waits for your approval. AI pictures wait for your approval too, unless you chose otherwise.',
+          'Only what you allowed in the wizard: quiz questions in a lecture, and AI pictures when you turn them on. Text it adds is labelled as AI written and waits for your approval. AI pictures wait for your approval too, unless you chose otherwise.',
         ],
       },
     ],
@@ -340,7 +294,6 @@ export const GUIDES: Guide[] = [
         paragraphs: [
           'Your text: the texts you changed with Edit text. It is a note, not a problem.',
           'AI pictures: an AI picture waits for your approval.',
-          'Text left out, on creative slides: a line of your deck is on no new slide yet. Add it to a slide or leave it out in the Text tab.',
         ],
       },
       {
@@ -433,11 +386,6 @@ export const QUESTIONS: Question[] = [
     question: 'What happens when I reach my monthly limit?',
     answer:
       'New runs, repairs and AI changes pause until the limit resets on the 1st. You can still open your projects, edit them by hand and download them. Your admin can raise your limit.',
-  },
-  {
-    question: 'Some of my text is missing from my creative slides. Why?',
-    answer:
-      'Creative slides group your lines into new slides, and a line can end up on none, most often with Keep the main points. Every such line is listed in the Text tab of the editor, where you can add it to a slide or leave it out on purpose. Nothing is dropped without being listed.',
   },
   {
     question: 'Will the AI pictures show text or numbers from my slides?',

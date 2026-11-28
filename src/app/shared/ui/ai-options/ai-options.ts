@@ -181,7 +181,7 @@ export interface LessonComponentSettings {
   ai_explanations: boolean;
 }
 
-/** "Components the AI may use" and "AI written text" of an interactive lecture. */
+/** "Components the AI may use" of an interactive lecture. */
 @Component({
   selector: 'ss-lesson-options',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -208,23 +208,7 @@ export interface LessonComponentSettings {
         A quiz adds new questions. They are labelled "AI added" and wait for your approval.
       </p>
     </fieldset>
-    <fieldset class="group">
-      <legend>AI written text</legend>
-      <label class="check check--described">
-        <input
-          type="checkbox"
-          [checked]="value().ai_explanations"
-          (change)="changed.emit({ ai_explanations: checked($event) })"
-        />
-        <span>
-          Allow AI written explanations
-          <small
-            >Flip card definitions and short notes. Labelled "AI added" on the page and listed for
-            your approval.</small
-          >
-        </span>
-      </label>
-    </fieldset>
+    <!-- "AI written text" is no longer offered: the AI writes no explanations. -->
   `,
   styles: STYLES,
 })

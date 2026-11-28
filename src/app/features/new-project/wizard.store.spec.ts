@@ -212,17 +212,19 @@ describe('WizardStore', () => {
     });
     expect(store.slidesAi()).toEqual(
       expect.objectContaining({
-        change_level: 'rich',
+        // Saved as rich, used as light: How much may change is gone.
+        change_level: 'light',
         figure_mode: 'rebuild',
         layouts: ['title', 'quiz'],
       }),
     );
     expect(store.lessonAi()).toEqual(
       expect.objectContaining({
-        // A course saved with the slides kept as they are regroups now: that choice is gone (row 347).
+        // A course saved with the slides kept as they are regroups now: that choice is gone.
         structure: 'free',
         components: ['text', 'quiz'],
-        ai_explanations: true,
+        // Saved on, used off: AI written text is gone.
+        ai_explanations: false,
         figure_mode: 'rebuild',
         diagram_kinds: ['flow'],
         unverified: 'show_with_warning',

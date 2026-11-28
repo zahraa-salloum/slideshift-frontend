@@ -125,7 +125,7 @@ let nextId = 0;
       </div>
     </fieldset>
 
-    <!-- The slides' own pictures are always left out: keeping them is no longer offered (row 348). -->
+    <!-- The slides' own pictures are always left out: keeping them is no longer offered. -->
     <fieldset class="group">
       <legend>Pictures from your slides</legend>
       <p class="hint">
