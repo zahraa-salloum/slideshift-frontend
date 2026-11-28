@@ -113,6 +113,12 @@ export class EditorApi {
     return this.http.post<EditorState>(this.figure(projectId, figureId, '/numbers'), { values });
   }
 
+  /** A looping GIF of one picture of the figure, made by code (no model, no cost). It becomes a
+   * version called Animated, not put on the page. */
+  animateFigure(projectId: string, figureId: string, version: string): Observable<EditorState> {
+    return this.http.post<EditorState>(this.figure(projectId, figureId, '/animate'), { version });
+  }
+
   /** Cut the figure again from its original slide: box is [left, top, right, bottom] of the slide. */
   cutFigure(projectId: string, figureId: string, box: number[]): Observable<EditorState> {
     return this.http.post<EditorState>(this.figure(projectId, figureId, '/cut'), { box });

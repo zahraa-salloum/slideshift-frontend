@@ -645,6 +645,21 @@ export class EditorPage {
     );
   }
 
+  /** A looping GIF of one picture, made by code: a new version, selected for preview, not on the page. */
+  protected animateFigure(figureId: string, version: string): void {
+    const s = this.state();
+    if (!s) return;
+    this.run('Animating the figure', this.api.animateFigure(s.project_id, figureId, version)).subscribe(
+      (next) => {
+        if (next)
+          this.notice.set({
+            text: 'Animation made. Preview it, then choose Use this version to put it on the slide.',
+            undo: true,
+          });
+      },
+    );
+  }
+
   protected figureBackground(figureId: string, change: { version: string; remove: boolean }): void {
     const s = this.state();
     if (!s) return;

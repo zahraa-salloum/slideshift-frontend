@@ -33,6 +33,8 @@ export interface FigureVersion {
   on_page: boolean;
   /** Cut from the original slide by the lecturer, not an AI picture. */
   cut?: boolean;
+  /** A looping GIF made by code from one picture of the figure (Animate). */
+  animated?: boolean;
 }
 
 export interface ChartData {
@@ -52,6 +54,8 @@ export interface Figure {
   can_new_picture: boolean;
   /** The figure can be cut again from its original slide. */
   can_cut?: boolean;
+  /** Animate: a looping GIF made by code from the original or a new picture. */
+  can_animate?: boolean;
   chart: ChartData | null;
   /** The rebuilt diagram is too tall for a slide or a lecture screen, so the page shows the picture. */
   too_tall?: boolean;

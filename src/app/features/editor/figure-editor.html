@@ -52,7 +52,7 @@
               ? '· too tall to fit on one screen, can not be used'
               : '· preview, not on the page yet'
         }}
-        @if (selected().startsWith('image:') && !isCut(selected())) {
+        @if (selected().startsWith('image:') && !isCut(selected()) && !isAnimated(selected())) {
           <span class="ai"><ss-icon name="sparkle" [size]="16" /> AI generated image</span>
         }
       </h3>
@@ -111,6 +111,13 @@
           Save cut
         </button>
       </div>
+    } @else if (isAnimated(selected())) {
+      <div class="crop-actions">
+        <span class="hint"
+          >Made by code from this figure's own picture: its parts appear one by one and it loops. It
+          plays on the slide and in PowerPoint. The PDF shows the whole figure.</span
+        >
+      </div>
     } @else if (isImage(selected()) || canCut()) {
       <div class="crop-actions">
         @if (!isImage(selected())) {
@@ -161,6 +168,19 @@
           @if (canCut()) {
             <button ssButton variant="ghost" size="sm" type="button" [disabled]="busy()" (click)="startCut()">
               Cut from the slide
+            </button>
+          }
+          @if (canAnimate(selected())) {
+            <button
+              ssButton
+              variant="ghost"
+              size="sm"
+              type="button"
+              [disabled]="busy()"
+              title="Free. Made by code: the parts of this picture appear one by one, as a looping GIF. It becomes a version, it is not put on the page."
+              (click)="animate.emit(selected())"
+            >
+              <ss-icon name="video" [size]="16" /> Animate
             </button>
           }
         }
@@ -329,7 +349,9 @@
                       ? 'image'
                       : version.key === 'diagram'
                         ? 'bar-chart'
-                        : 'sparkle'
+                        : version.animated
+                          ? 'video'
+                          : 'sparkle'
                 "
                 [size]="20"
               />

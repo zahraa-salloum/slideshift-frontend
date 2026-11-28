@@ -119,6 +119,8 @@ export class FigureEditor {
   readonly cut = output<CropBox>();
   /** Remove the flat background of the selected picture (true) or put it back (false). */
   readonly background = output<{ version: string; remove: boolean }>();
+  /** Make a looping GIF of the selected picture (its version key). */
+  readonly animate = output<string>();
 
   protected readonly maxPrompt = MAX_PROMPT;
   protected readonly selected = signal('original');
@@ -237,6 +239,17 @@ export class FigureEditor {
 
   /** Cut from the slide is offered: the figure is from an original slide, and its picture is known. */
   protected readonly canCut = computed(() => !!this.figure().can_cut && !!this.slideUrl());
+
+  /** An animation of one of the pictures, made by code. */
+  protected isAnimated(key: string): boolean {
+    return !!this.figure().versions.find((v) => v.key === key)?.animated;
+  }
+
+  /** Animate is offered for a picture (the original or a new one), never for the diagram, no picture
+   * or an animation itself. */
+  protected canAnimate(key: string): boolean {
+    return !!this.figure().can_animate && this.isImage(key) && !this.isAnimated(key);
+  }
 
   /** A picture the lecturer cut from the slide: their own, not AI generated. */
   protected isCut(key: string): boolean {
