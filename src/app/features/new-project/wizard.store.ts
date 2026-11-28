@@ -7,6 +7,7 @@ import { TemplateKind } from '../../core/models/template.model';
 import {
   CreativeAiSettings,
   Deck,
+  DIAGRAM_SLIDE_LAYOUTS,
   LessonAiSettings,
   LookSettings,
   ProjectCreate,
@@ -33,7 +34,7 @@ export const STEPS: Step[] = [
 /** What worked best in the lab runs. "Use recommended settings" restores these. */
 export const RECOMMENDED_SLIDES_AI: SlidesAiSettings = {
   change_level: 'light',
-  layouts: ['title', 'bullets', 'steps', 'two_column', 'table', 'callout'],
+  layouts: ['title', 'bullets', 'steps', 'two_column', 'table', 'callout', 'cards', ...DIAGRAM_SLIDE_LAYOUTS],
   figure_mode: 'keep',
   pictures: DEFAULT_PICTURES,
   footer: 'number',
@@ -66,8 +67,7 @@ export const RECOMMENDED_LESSON_AI: LessonAiSettings = {
 
 export const RECOMMENDED_CREATIVE_AI: CreativeAiSettings = {
   ...DEFAULT_CREATIVE,
-  // A new, designed deck: cards and key point too (row 251).
-  layouts: ['title', 'bullets', 'steps', 'two_column', 'table', 'callout', 'cards', 'key_point'],
+  layouts: [...RECOMMENDED_SLIDES_AI.layouts, 'key_point'],
   footer: 'number',
 };
 
@@ -85,7 +85,7 @@ export const RECOMMENDED_VIDEO_AI: VideoAiSettings = {
   chapters: [],
 };
 
-const MODES: ProjectMode[] = ['slides', 'lesson', 'creative', 'video'];
+const MODES: ProjectMode[] = ['slides', 'pdf_slides', 'lesson', 'creative', 'video'];
 
 const BRAND_COLORS = ['#0b6e85', '#4f9eaf', '#000000', '#ffffff'];
 const STORAGE_KEY = 'ss_new_project';
@@ -170,6 +170,29 @@ export class WizardStore {
   readonly uploading = signal(false);
 
   readonly selectedCount = computed(() => this.selected().size);
+  /** PDF to slides: a full PDF page becomes several slides (backend split.py). */
+  readonly pdfPages = computed(() => this.deck()?.kind === 'pdf' && this.mode() === 'pdf_slides');
+  /** PDF to slides with a PowerPoint: refused, a PowerPoint slide stays one slide (Slides mode). */
+  readonly pptxInPdfMode = computed(
+    () => this.mode() === 'pdf_slides' && this.deck()?.kind === 'pptx',
+  );
+  /** About how many slides the chosen pages become: the page count, unless full PDF pages are split. */
+  readonly expectedSlides = computed(() =>
+    this.pdfPages()
+      ? (this.deck()?.slides ?? [])
+          .filter((s) => this.selected().has(s.number))
+          .reduce((sum, s) => sum + (s.becomes ?? 1), 0)
+      : this.selectedCount(),
+  );
+  /** "4 pages, about 10 slides" when full PDF pages are split, otherwise "4 slides". */
+  readonly countText = computed(() => {
+    const n = this.selectedCount();
+    const slides = this.expectedSlides();
+    if (this.pdfPages() && slides !== n) {
+      return `${n} ${n === 1 ? 'page' : 'pages'}, about ${slides} slides`;
+    }
+    return `${n} ${n === 1 ? 'slide' : 'slides'}`;
+  });
   readonly figureCount = computed(() =>
     (this.deck()?.slides ?? [])
       .filter((s) => this.selected().has(s.number))
@@ -420,7 +443,7 @@ export class WizardStore {
     // A video is drawn in a lesson template's look, so it goes with a lesson template.
     return from.kind === 'lesson'
       ? mode === 'lesson' || mode === 'video'
-      : mode === 'slides' || mode === 'creative';
+      : mode === 'slides' || mode === 'pdf_slides' || mode === 'creative';
   }
 
   /** The template the project started from, in place of the course's. */

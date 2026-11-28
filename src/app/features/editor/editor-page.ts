@@ -275,6 +275,7 @@ export class EditorPage {
   /** Goes up each time a figure is opened from New picture with AI: the editor then focuses its prompt. */
   protected readonly focusPrompt = signal(0);
   protected readonly promptOpen = signal(false);
+  protected readonly lookPreview = signal(false);
   /** Template mode only: hides the slide list and the review panel so the original and the
    * template slide sit side by side (Figma "Editor · Template · Side by side"). */
   protected readonly focus = signal(false);
@@ -322,6 +323,14 @@ export class EditorPage {
   /** The title screen or the Thank you slide is shown: made by code, so only viewed. */
   protected readonly onTitle = computed(() =>
     [TITLE_KEY, THANK_YOU_KEY].includes(this.current()?.key ?? ''),
+  );
+  protected readonly comparingLook = computed(
+    () =>
+      this.lookPreview() &&
+      !!this.state()?.suggested_look &&
+      !!this.current()?.kind &&
+      !this.onTitle() &&
+      !this.editing(),
   );
   protected readonly onThankYou = computed(() => this.current()?.key === THANK_YOU_KEY);
   protected readonly position = computed(() => {
@@ -420,7 +429,10 @@ export class EditorPage {
   constructor() {
     effect(() => {
       const id = this.id();
-      untracked(() => this.load(id));
+      untracked(() => {
+        this.lookPreview.set(false);
+        this.load(id);
+      });
     });
   }
 
@@ -635,6 +647,12 @@ export class EditorPage {
     });
   }
 
+  protected redrawFigure(figureId: string): void {
+    const state = this.state();
+    if (!state) return;
+    this.run('Preparing a redraw from the source page', this.api.redrawFigure(state.project_id, figureId)).subscribe();
+  }
+
   protected cutFigure(figureId: string, box: number[]): void {
     const s = this.state();
     if (!s) return;
@@ -643,6 +661,50 @@ export class EditorPage {
         if (next) this.notice.set({ text: 'Figure cut from the slide and checked again.', undo: true });
       },
     );
+  }
+
+  /** The slide whose new explanation is on the page, waiting for Keep, Try again or Discard. */
+  protected readonly explained = signal<string | null>(null);
+
+  /** Explain with an animation: the explanation is made and put on the slide at once (the backend keeps it
+   * as a version and uses it), so the lecturer sees it where it will be, then keeps it or not. */
+  protected explainSlide(): void {
+    const s = this.state();
+    const item = this.current();
+    if (!s || !item) return;
+    // The deck's slide number (7, 10, 17...), not the position in this project (1, 2, 3).
+    const number = item.source_slides?.[0] ?? (Number(item.key) || item.number);
+    const key = item.key;
+    this.notice.set(null);
+    this.run(
+      'Planning the explanation and drawing it (about 40 seconds)',
+      this.api.explainSlide(s.project_id, number),
+    ).subscribe((next) => {
+      if (next) this.explained.set(key);
+    });
+  }
+
+  /** Keep the explanation on the slide. */
+  protected keepExplanation(): void {
+    this.explained.set(null);
+    this.notice.set({ text: 'The explanation stays on the slide.', undo: false });
+  }
+
+  /** Take it off and forget it: two undos, the choice and then the version. Then, if asked, a new one. */
+  protected discardExplanation(again = false): void {
+    const s = this.state();
+    if (!s) return;
+    this.explained.set(null);
+    this.run('Taking the explanation off', this.api.undo(s.project_id))
+      .pipe(
+        filter((next): next is EditorState => !!next),
+        concatMap(() => this.run('Taking the explanation off', this.api.undo(s.project_id))),
+      )
+      .subscribe((next) => {
+        if (!next) return;
+        if (again) this.explainSlide();
+        else this.notice.set({ text: 'The explanation was discarded. The slide is as before.', undo: false });
+      });
   }
 
   /** A looping GIF of one picture, made by code: a new version, selected for preview, not on the page. */

@@ -117,6 +117,7 @@ export class FigureEditor {
   readonly crop = output<{ version: string; box: CropBox }>();
   /** Cut the figure again from the original slide: the box is a part of the slide. */
   readonly cut = output<CropBox>();
+  readonly redraw = output<void>();
   /** Remove the flat background of the selected picture (true) or put it back (false). */
   readonly background = output<{ version: string; remove: boolean }>();
   /** Make a looping GIF of the selected picture (its version key). */
@@ -202,7 +203,7 @@ export class FigureEditor {
           this.prompt = figure.prompt ?? '';
           this.draftNote.set(null);
           this.draftError.set(null);
-        } else if (added.some((k) => k.startsWith('image:'))) {
+        } else if (added.some((k) => k.startsWith('image:') || k === 'diagram')) {
           this.selected.set(added[added.length - 1]);
         } else if (!keys.includes(this.selected())) {
           this.selected.set(this.onPage());
@@ -239,6 +240,11 @@ export class FigureEditor {
 
   /** Cut from the slide is offered: the figure is from an original slide, and its picture is known. */
   protected readonly canCut = computed(() => !!this.figure().can_cut && !!this.slideUrl());
+
+  /** An explanation of the slide, planned by the AI and drawn by code (Explain with an animation). */
+  protected isExplained(key: string): boolean {
+    return !!this.figure().versions.find((v) => v.key === key)?.explained;
+  }
 
   /** An animation of one of the pictures, made by code. */
   protected isAnimated(key: string): boolean {

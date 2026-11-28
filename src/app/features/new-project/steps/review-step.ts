@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { slidesChoices } from '../../../core/models/project.model';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, debounceTime, of, switchMap } from 'rxjs';
@@ -51,7 +52,7 @@ export class ReviewStep {
   protected readonly figureMode = computed(() =>
     this.store.mode() === 'creative'
       ? 'keep'
-      : this.store.mode() === 'slides'
+      : slidesChoices(this.store.mode())
         ? this.store.slidesAi().figure_mode
         : this.store.lessonAi().figure_mode,
   );
@@ -59,7 +60,7 @@ export class ReviewStep {
   protected readonly pictures = computed(() =>
     this.store.mode() === 'creative'
       ? DEFAULT_PICTURES
-      : (this.store.mode() === 'slides' ? this.store.slidesAi() : this.store.lessonAi()).pictures,
+      : (slidesChoices(this.store.mode()) ? this.store.slidesAi() : this.store.lessonAi()).pictures,
   );
 
   protected readonly rows = computed(() => {
@@ -81,7 +82,7 @@ export class ReviewStep {
     let ai: string;
     if (this.store.mode() === 'creative') {
       ai = creativeSummary(this.store.creativeAi(), this.store.selectedCount());
-    } else if (this.store.mode() === 'slides') {
+    } else if (slidesChoices(this.store.mode())) {
       const s = this.store.slidesAi();
       const quiz = s.layouts.includes('quiz') ? '' : ' (no quiz)';
       ai = `${chosenOf(s.layouts.length, 'layouts')}${quiz} · ${figures}`;
@@ -101,7 +102,7 @@ export class ReviewStep {
       },
       {
         label: 'Deck',
-        value: `${deck?.original_name ?? ''} · ${this.store.selectedCount()} of ${deck?.slide_count ?? 0} slides`,
+        value: `${deck?.original_name ?? ''} · ${this.store.countText()} (of ${deck?.slide_count ?? 0})`,
         step: 'slides',
       },
       { label: 'Look', value: lookText, step: 'look' },
@@ -111,7 +112,7 @@ export class ReviewStep {
 
   private readonly estimateInput = computed(() => ({
     mode: this.store.mode(),
-    slide_count: Math.max(1, this.store.selectedCount()),
+    slide_count: Math.max(1, this.store.expectedSlides()),
     figure_count: this.store.figureCount(),
     figure_mode: this.figureMode(),
     picture_mode: this.pictures().mode,

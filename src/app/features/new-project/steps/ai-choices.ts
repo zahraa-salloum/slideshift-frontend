@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
 import { CreativeSettings, PictureSettings } from '../../../core/models/course.model';
-import { ProjectMode } from '../../../core/models/project.model';
+import { ProjectMode, slidesChoices } from '../../../core/models/project.model';
 import { FigureMode, SlideLayout } from '../../../core/models/wizard.model';
 import {
   FigureOptions,
@@ -44,8 +44,7 @@ import { WizardStore } from '../wizard.store';
         [value]="store.creativeAi().layouts"
         (changed)="setCreativeLayouts($event)"
       />
-    } @else if (mode() === 'slides') {
-      <!-- "How much may change" is no longer offered: slides are always light changes. -->
+    } @else if (slidesMode()) {
       <ss-layout-options [value]="store.slidesAi().layouts" (changed)="setLayouts($event)" />
 
       <ss-figure-options
@@ -86,6 +85,7 @@ import { WizardStore } from '../wizard.store';
 })
 export class AiChoices {
   readonly mode = input.required<ProjectMode>();
+  protected readonly slidesMode = computed(() => slidesChoices(this.mode()));
   /** Shown for a course's defaults: no deck, so no counts of its slides or pictures. */
   readonly course = input(false);
 

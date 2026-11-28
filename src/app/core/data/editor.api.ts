@@ -14,7 +14,7 @@ import {
 import { ProjectMode } from '../models/project.model';
 
 // The names the API serves, with the closing Thank you slide (row 237: Preview threw on it).
-const PAGE_NAME = /^(lesson|slide-\d{1,3}|screen-s\d{1,3}|patch-before|patch-after|thank-you)$/;
+const PAGE_NAME = /^(lesson|slide-\d{1,3}|look-slide-\d{1,3}|screen-s\d{1,3}|patch-before|patch-after|thank-you)$/;
 
 @Injectable({ providedIn: 'root' })
 export class EditorApi {
@@ -113,6 +113,13 @@ export class EditorApi {
     return this.http.post<EditorState>(this.figure(projectId, figureId, '/numbers'), { values });
   }
 
+  /** Explain with an animation: the run's model plans an explanation of one slide, code checks it and
+   * draws it as a looping GIF. It becomes a version of the slide's figure (or of a new picture place),
+   * not put on the page. One small model call. */
+  explainSlide(projectId: string, slide: number): Observable<EditorState> {
+    return this.http.post<EditorState>(this.url(projectId, `/slides/${slide}/explain`), {});
+  }
+
   /** A looping GIF of one picture of the figure, made by code (no model, no cost). It becomes a
    * version called Animated, not put on the page. */
   animateFigure(projectId: string, figureId: string, version: string): Observable<EditorState> {
@@ -183,6 +190,10 @@ export class EditorApi {
       prompt,
       section,
     });
+  }
+
+  redrawFigure(projectId: string, figureId: string): Observable<EditorState> {
+    return this.http.post<EditorState>(this.figure(projectId, figureId, '/redraw'), {});
   }
 
   /** Small, medium or large, or where the slide's pictures go. Rebuilt, no model call. */

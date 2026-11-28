@@ -217,7 +217,7 @@
         [figure]="figure"
         [number]="openFigureNumber()"
         [urlFor]="figureUrlFor()"
-        [slideUrl]="figure.can_cut ? originalUrl(figure.slide) : ''"
+        [slideUrl]="figure.can_cut ? originalUrl(figure.source_slide ?? figure.slide) : ''"
         [drafter]="pictureDrafter()"
         [busy]="false"
         [working]="busy()"
@@ -229,6 +229,7 @@
         (generate)="generatePicture($event)"
         (crop)="cropFigure(figure.id, $event)"
         (cut)="cutFigure(figure.id, $event)"
+        (redraw)="redrawFigure(figure.id)"
         (background)="figureBackground(figure.id, $event)"
         (animate)="animateFigure(figure.id, $event)"
       />
@@ -318,6 +319,18 @@
             (click)="focus.set(!focused())"
           ></button>
         }
+        @if (!editing() && !lesson() && current() && !onTitle()) {
+          <button
+            ssButton
+            size="sm"
+            type="button"
+            [disabled]="!!busy() || !!state()?.patch || explained() === current()?.key"
+            title="The AI plans a short animation that explains this slide (a chart, a diagram, a search run step by step, a circuit working). Code checks every word against the slide and draws it. It plays on the slide; you keep it, try again or discard it."
+            (click)="explainSlide()"
+          >
+            <ss-icon name="sparkle" [size]="16" /> <span class="btn-label">Explain with an animation</span>
+          </button>
+        }
         @if (!editing()) {
           <button
             ssButton
@@ -366,9 +379,55 @@
         }
 
         @if (current(); as item) {
+          @if (explained() === item.key && !busy()) {
+            <div class="explained" role="status">
+              <ss-icon name="sparkle" [size]="20" />
+              <p class="explained__text">
+                <strong>The AI explanation is playing on the slide.</strong>
+                Planned by the model from this slide, every word checked against it, drawn by code.
+                Keep it, try another, or discard it.
+              </p>
+              <button type="button" class="link" (click)="discardExplanation()">Discard</button>
+              <button ssButton size="sm" type="button" (click)="discardExplanation(true)">
+                Try again
+              </button>
+              <button ssButton variant="primary" size="sm" type="button" (click)="keepExplanation()">
+                Keep it
+              </button>
+            </div>
+          }
           @if (!lesson()) {
+            @if (state()?.suggested_look; as look) {
+              @if (!editing() && !onTitle() && item.kind) {
+                <aside class="suggested-look" aria-label="Suggested slide look">
+                  <div>
+                    <p class="suggested-look__title">{{ look.template_name }} with {{ look.font }}</p>
+                    <p>{{ look.reason }}</p>
+                  </div>
+                  <button
+                    ssButton
+                    size="sm"
+                    type="button"
+                    [attr.aria-pressed]="comparingLook()"
+                    (click)="lookPreview.set(!comparingLook())"
+                  >
+                    {{ comparingLook() ? 'Close look preview' : 'Preview suggested look' }}
+                  </button>
+                </aside>
+              }
+            }
             <div class="compare">
-              @if (onThankYou()) {
+              @if (comparingLook()) {
+                <section class="pane">
+                  <h3 class="pane__label">Current look</h3>
+                  <div class="result">
+                    <ss-page-frame
+                      [src]="currentPage()"
+                      [label]="'Slide ' + item.number + ', current look'"
+                    />
+                  </div>
+                </section>
+              } @else if (onThankYou()) {
                 <section class="pane">
                   <h3 class="pane__label">Original slide</h3>
                   <p class="pane__note">
@@ -399,14 +458,18 @@
               }
               <section class="pane">
                 <h3 class="pane__label pane__label--brand">
-                  {{ state()?.creative ? 'Creative slide ' + item.number : 'Template slide' }} ·
-                  {{ editing() ? 'editing text' : kindLabel(item.kind) + ' layout · 1280 × 720' }}
+                  @if (comparingLook()) {
+                    Suggested look
+                  } @else {
+                    {{ state()?.creative ? 'Creative slide ' + item.number : 'Template slide' }} ·
+                    {{ editing() ? 'editing text' : kindLabel(item.kind) + ' layout · 1280 × 720' }}
+                  }
                 </h3>
                 @if (item.kind) {
                   <div class="result">
                     <ss-page-frame
-                      [src]="currentPage()"
-                      [label]="'Slide ' + item.number + ', new version'"
+                      [src]="comparingLook() ? pageUrl('look-slide-' + item.key) : currentPage()"
+                      [label]="'Slide ' + item.number + (comparingLook() ? ', suggested look' : ', new version')"
                     />
                   </div>
                 } @else {

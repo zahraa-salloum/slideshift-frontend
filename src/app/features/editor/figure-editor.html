@@ -7,7 +7,7 @@
       <!-- An AI picture place has no figure of its own (row 262). -->
       AI picture · slide {{ figure().slide }}
     } @else {
-      Figure {{ number() }} · {{ kind() }} · from slide {{ figure().slide }}
+      Figure {{ number() }} · {{ kind() }} · from page {{ figure().source_slide ?? figure().slide }}
     }
   </h2>
   <div class="bar__actions">
@@ -28,6 +28,18 @@
 </div>
 
 <div class="scroll">
+  @if (figure().can_redraw || figure().redraw_note) {
+    <div class="crop-actions">
+      @if (figure().can_redraw) {
+        <button ssButton size="sm" type="button" [disabled]="busy() || !!working()" (click)="redraw.emit()">
+          Redraw from original
+        </button>
+      }
+      <p class="hint" role="status">
+        {{ figure().redraw_note || 'Make a comparison draft from the full source page. Uses one model call.' }}
+      </p>
+    </div>
+  }
   <div class="pair">
     <section>
       <h3 class="label">
@@ -52,7 +64,7 @@
               ? '· too tall to fit on one screen, can not be used'
               : '· preview, not on the page yet'
         }}
-        @if (selected().startsWith('image:') && !isCut(selected()) && !isAnimated(selected())) {
+        @if (selected().startsWith('image:') && !isCut(selected()) && (!isAnimated(selected()) || isExplained(selected()))) {
           <span class="ai"><ss-icon name="sparkle" [size]="16" /> AI generated image</span>
         }
       </h3>
@@ -110,6 +122,14 @@
         <button ssButton size="sm" type="button" [disabled]="busy()" (click)="saveCut()">
           Save cut
         </button>
+      </div>
+    } @else if (isExplained(selected())) {
+      <div class="crop-actions">
+        <span class="hint"
+          >Planned by the AI from this slide and drawn by code: every word on it was checked against the
+          slide. It loops on the slide and in PowerPoint; the PDF shows its last frame. Check that it says
+          what you teach before you use it.</span
+        >
       </div>
     } @else if (isAnimated(selected())) {
       <div class="crop-actions">
@@ -349,9 +369,11 @@
                       ? 'image'
                       : version.key === 'diagram'
                         ? 'bar-chart'
-                        : version.animated
-                          ? 'video'
-                          : 'sparkle'
+                        : version.explained
+                          ? 'sparkle'
+                          : version.animated
+                            ? 'video'
+                            : 'sparkle'
                 "
                 [size]="20"
               />

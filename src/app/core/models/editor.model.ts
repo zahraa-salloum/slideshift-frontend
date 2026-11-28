@@ -35,6 +35,8 @@ export interface FigureVersion {
   cut?: boolean;
   /** A looping GIF made by code from one picture of the figure (Animate). */
   animated?: boolean;
+  /** Explain with an animation: a new explanation of the slide, planned by the model, drawn by code. */
+  explained?: boolean;
 }
 
 export interface ChartData {
@@ -46,6 +48,7 @@ export interface ChartData {
 export interface Figure {
   id: string;
   slide: number;
+  source_slide?: number | null;
   kind: string;
   status: FigureStatus;
   /** The prompt a new picture of this figure starts from, empty when none was made. */
@@ -56,6 +59,8 @@ export interface Figure {
   can_cut?: boolean;
   /** Animate: a looping GIF made by code from the original or a new picture. */
   can_animate?: boolean;
+  can_redraw?: boolean;
+  redraw_note?: string;
   chart: ChartData | null;
   /** The rebuilt diagram is too tall for a slide or a lecture screen, so the page shows the picture. */
   too_tall?: boolean;
@@ -183,6 +188,14 @@ export interface PatchPreview {
   has_after: boolean;
 }
 
+export interface SlideLookSuggestion {
+  template_id: string;
+  template_name: string;
+  font: string;
+  colors: string[];
+  reason: string;
+}
+
 export interface EditorState {
   project_id: string;
   mode: ProjectMode;
@@ -202,6 +215,7 @@ export interface EditorState {
   page_token: string;
   /** Creative slides only. */
   creative?: CreativeInfo | null;
+  suggested_look?: SlideLookSuggestion | null;
   /** Slides that end with a code-drawn Thank you slide (page "thank-you"). */
   thank_you?: boolean;
 }

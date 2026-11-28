@@ -167,6 +167,17 @@ export class ModeStep {
       ],
     },
     {
+      value: 'pdf_slides',
+      icon: 'file',
+      title: 'PDF to slides',
+      text: 'Slides from a book, notes or any dense PDF: a full page becomes as many slides as it needs.',
+      points: [
+        'The AI decides what goes together, code checks every line is kept',
+        'A slide that does not fit is cut in two',
+        'PDF only. Download as PDF or PowerPoint',
+      ],
+    },
+    {
       value: 'lesson',
       icon: 'sparkle',
       title: 'Interactive lecture',

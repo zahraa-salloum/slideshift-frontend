@@ -78,7 +78,9 @@ export class UploadStep {
 
   protected readonly deckMeta = computed(() => {
     const deck = this.store.deck();
-    return deck ? `${deck.slide_count} slides · ${megabytes(deck.size_bytes)} · read` : '';
+    if (!deck) return '';
+    const unit = deck.kind === 'pdf' ? 'pages' : 'slides';
+    return `${deck.slide_count} ${unit} · ${megabytes(deck.size_bytes)} · read`;
   });
 
   constructor() {

@@ -16,7 +16,7 @@ export interface ProjectSpend {
   project_id: string | null;
   title: string;
   course_code: string;
-  mode: 'slides' | 'lesson' | 'creative' | 'video' | null;
+  mode: 'slides' | 'pdf_slides' | 'lesson' | 'creative' | 'video' | null;
   runs: number;
   cost_usd: string;
 }

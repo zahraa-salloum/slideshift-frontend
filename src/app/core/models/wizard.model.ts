@@ -13,6 +13,8 @@ import { Project } from './project.model';
 export type ChangeLevel = 'faithful' | 'light' | 'rich';
 export type FigureMode = 'keep' | 'rebuild';
 export type ColorSource = 'slides' | 'course' | 'palette' | 'custom';
+export const DIAGRAM_SLIDE_LAYOUTS = ['process', 'cycle', 'hub', 'pyramid', 'timeline', 'matrix'] as const;
+
 export type SlideLayout =
   'title'
   | 'bullets'
@@ -22,7 +24,8 @@ export type SlideLayout =
   | 'callout'
   | 'quiz'
   | 'cards'
-  | 'key_point';
+  | 'key_point'
+  | (typeof DIAGRAM_SLIDE_LAYOUTS)[number];
 export type LessonComponent =
   | 'text'
   | 'key_points'
@@ -50,6 +53,8 @@ export interface DeckSlide {
   title: string;
   has_text: boolean;
   figures: number;
+  /** About how many slides this page becomes in Slides mode: a full PDF page is split (1 when not). */
+  becomes?: number;
 }
 
 export interface Deck {
