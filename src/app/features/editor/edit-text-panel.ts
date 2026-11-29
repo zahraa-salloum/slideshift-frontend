@@ -87,7 +87,7 @@ export function removable(path: string): boolean {
             ></textarea>
             <p class="hint" id="hint-add">Added as a paragraph.</p>
           </div>
-        } @else if (canAdd()) {
+        } @else if (canAdd() && !hasAdded()) {
           <button type="button" class="link link--add" (click)="startAdd()">
             <ss-icon name="plus" [size]="16" /> Add text
           </button>
@@ -243,6 +243,12 @@ export class EditTextPanel {
   readonly canAdd = input(true);
   readonly edited = output<{ path: string; value: string }>();
   protected readonly addKey = ADD_TEXT;
+
+  /** One addition per slide or screen: Add text is hidden while the added paragraph is there, and
+   * comes back once it is removed. */
+  protected hasAdded(): boolean {
+    return this.fields().some((f) => f.added && !this.removed(f));
+  }
 
   protected adding(): boolean {
     return this.draft()[ADD_TEXT] !== undefined;

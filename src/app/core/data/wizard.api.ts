@@ -50,11 +50,13 @@ export class WizardApi {
     return this.xhrClient;
   }
 
-  /** Sends the deck with upload progress events. The API reads it; no model is called. */
-  uploadDeck(file: File, consent: boolean): Observable<HttpEvent<Deck>> {
+  /** Sends the deck with upload progress events. The API reads it; no model is called. With the
+   * mode, Slides and Interactive lecture refuse a PDF of document pages (they need slides). */
+  uploadDeck(file: File, consent: boolean, mode?: string | null): Observable<HttpEvent<Deck>> {
     const body = new FormData();
     body.append('file', file, file.name);
     body.append('consent', String(consent));
+    if (mode) body.append('mode', mode);
     return this.xhr().post<Deck>(`${this.base}/decks`, body, {
       reportProgress: true,
       observe: 'events',

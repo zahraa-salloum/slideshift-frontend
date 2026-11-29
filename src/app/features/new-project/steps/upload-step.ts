@@ -178,7 +178,7 @@ export class UploadStep {
     // used by mistake while the new one is read, and Continue waits for the new one.
     this.store.setDeck(null);
     this.store.uploading.set(true);
-    this.upload = this.api.uploadDeck(file, true).subscribe({
+    this.upload = this.api.uploadDeck(file, true, this.store.mode()).subscribe({
       next: (event) => {
         if (event.type === HttpEventType.UploadProgress && event.total) {
           this.progress.set(Math.round((event.loaded / event.total) * 100));

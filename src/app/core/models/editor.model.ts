@@ -141,6 +141,8 @@ export interface TextField {
   value: string;
   /** The text before the lecturer first changed it, or null. */
   was: string | null;
+  /** The paragraph the lecturer added with Add text: one per slide or screen. */
+  added?: boolean;
 }
 
 /** Would the page still fit with the new words? Nothing is saved. */

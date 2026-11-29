@@ -103,6 +103,9 @@
     }
     <p id="deck-hint" class="hint">
       PDF or PowerPoint (.pptx), up to {{ maxMb }} MB. Drag a file here or click to browse.
+      @if (store.mode() === 'slides' || store.mode() === 'lesson') {
+        A PDF must be slides, not document pages.
+      }
     </p>
     @if (error(); as message) {
       <ss-alert tone="error">{{ message }}</ss-alert>

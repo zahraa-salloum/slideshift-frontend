@@ -86,4 +86,17 @@ describe('EditTextPanel add text', () => {
   it('is not offered where there is no place for it', () => {
     expect(button(setup({}, false).el, 'Add text')).toBeUndefined();
   });
+
+  it('allows one addition: hidden while the added paragraph is there, back once it is removed', () => {
+    const fixture = TestBed.createComponent(EditTextPanel);
+    const added = { ...field('items.1.text', 'Line 2', 'My line'), added: true };
+    fixture.componentRef.setInput('fields', [field('title', 'Title', 'T'), field('items.0.text', 'Bullet 1', 'a'), added]);
+    fixture.componentRef.setInput('draft', {});
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(button(el, 'Add text')).toBeUndefined();
+    fixture.componentRef.setInput('draft', { 'items.1.text': '' }); // removed in this edit
+    fixture.detectChanges();
+    expect(button(el, 'Add text')).toBeTruthy();
+  });
 });
