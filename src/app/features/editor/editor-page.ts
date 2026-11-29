@@ -776,10 +776,16 @@ export class EditorPage {
       this.stopEditing();
       return;
     }
+    // What each changed field showed when it was opened: the server refuses to save over a text that
+    // another tab changed since (a new paragraph has nothing to compare).
+    const was: Record<string, string> = {};
+    for (const field of item.texts ?? []) {
+      if (field.path in fields) was[field.path] = field.value;
+    }
     const save = () =>
       this.run(
         'Saving your text',
-        this.api.saveText(s.project_id, s.mode, textKey(item.key), fields),
+        this.api.saveText(s.project_id, s.mode, textKey(item.key), fields, was),
       ).subscribe((next) => {
         if (!next) return;
         this.stopEditing();
@@ -792,7 +798,10 @@ export class EditorPage {
     }
     this.error.set(null);
     this.actions
-      .other('Checking that the text fits', this.api.checkText(s.project_id, s.mode, textKey(item.key), fields))
+      .other(
+        'Checking that the text fits',
+        this.api.checkText(s.project_id, s.mode, textKey(item.key), fields, was),
+      )
       .subscribe((result) => {
         if (!result) return;
         this.fit.set(result);

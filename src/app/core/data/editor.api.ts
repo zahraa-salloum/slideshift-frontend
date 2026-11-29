@@ -68,15 +68,19 @@ export class EditorApi {
     return this.http.post<EditorState>(this.url(projectId, '/patch'), { prompt, ...target });
   }
 
-  /** Edit text: new words for some fields of one slide or screen. Built and checked again. */
+  /**
+   * Edit text: new words for some fields of one slide or screen. Built and checked again. `was` is the
+   * text each field showed when it was opened: one changed since, in another tab, is not saved over.
+   */
   saveText(
     projectId: string,
     mode: ProjectMode,
     key: string,
     fields: Record<string, string>,
+    was: Record<string, string> = {},
   ): Observable<EditorState> {
     const target = mode !== 'lesson' ? { slide: Number(key) } : { section: key };
-    return this.http.post<EditorState>(this.url(projectId, '/text'), { fields, ...target });
+    return this.http.post<EditorState>(this.url(projectId, '/text'), { fields, was, ...target });
   }
 
   /** Would the slide still fit with the new words? Nothing is saved. */
@@ -85,9 +89,10 @@ export class EditorApi {
     mode: ProjectMode,
     key: string,
     fields: Record<string, string>,
+    was: Record<string, string> = {},
   ): Observable<TextFit> {
     const target = mode !== 'lesson' ? { slide: Number(key) } : { section: key };
-    return this.http.post<TextFit>(this.url(projectId, '/text/check'), { fields, ...target });
+    return this.http.post<TextFit>(this.url(projectId, '/text/check'), { fields, was, ...target });
   }
 
   acceptChange(projectId: string): Observable<EditorState> {
