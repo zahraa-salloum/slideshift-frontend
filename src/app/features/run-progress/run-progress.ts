@@ -28,7 +28,7 @@ import { Icon } from '../../shared/ui/icon/icon';
 import { IconName } from '../../shared/ui/icon/icons';
 import { Logo } from '../../shared/ui/logo/logo';
 
-const POLL_MS = 2000;
+const POLL_MS = 1000;
 const FINISHED = new Set(['done', 'failed', 'cancelled']);
 const SHOWN_SLIDES = 24;
 
@@ -196,12 +196,13 @@ export function runPercent(r: Run | null): number {
   return Math.min(99, Math.round(share * 100));
 }
 
-/** Estimated time left from the pace of the slides done so far. */
-export function timeLeft(run: Run, now: number = Date.now()): string | null {
-  if (!run.started_at || run.done === 0 || run.done >= run.total) return null;
-  const elapsed = now - new Date(run.started_at).getTime();
-  const minutes = Math.ceil(((elapsed / run.done) * (run.total - run.done)) / 60_000);
-  return minutes <= 1 ? 'About a minute left' : `About ${minutes} minutes left`;
+/** How long the run has been going (or took, once finished): always true, unlike an estimate. */
+export function timeTaken(run: Run, now: number = Date.now()): string | null {
+  if (!run.started_at) return null;
+  const end = run.finished_at ? new Date(run.finished_at).getTime() : now;
+  const minutes = Math.round((end - new Date(run.started_at).getTime()) / 60_000);
+  const span = minutes < 1 ? 'less than a minute' : minutes === 1 ? '1 minute' : `${minutes} minutes`;
+  return run.finished_at ? `Took ${span}` : `Running for ${span}`;
 }
 
 /**
@@ -277,8 +278,9 @@ export class RunProgress {
     const r = this.run();
     if (!r) return '';
     const parts = [];
-    const left = timeLeft(r);
-    if (left && !this.finished()) parts.push(left);
+    // The time it has really run, never an estimate: the estimate said 122 minutes for two short chapters.
+    const taken = timeTaken(r);
+    if (taken) parts.push(taken);
     parts.push(`${this.finished() ? 'cost' : 'cost so far'} ${formatMoney(r.cost_usd)}`);
     return parts.join(' · ');
   });

@@ -21,6 +21,11 @@ import {
   VideoChapterState,
   VideoCheck,
   VideoProject,
+  VideoStudio,
+  VideoClaim,
+  VideoReview,
+  VideoRevisionAction,
+  VideoExport,
 } from '../../core/models/video.model';
 import { Alert } from '../../shared/ui/alert/alert';
 import { Button } from '../../shared/ui/button/button';
@@ -43,7 +48,7 @@ const PLAYER_W = 1100;
 const PLAYER_H = 790;
 const AI_PICTURE = /^AI generated image:\s*/i;
 
-type Tab = 'review' | 'checks' | 'script';
+type Tab = 'review' | 'checks' | 'script' | 'studio';
 
 /** "1:05" from 65 seconds. */
 export function clock(seconds: number | null): string {
@@ -175,13 +180,28 @@ export function isAiPicture(t: VideoAiText): boolean {
             </div>
             <div class="stage">
               @if (c.has_player) {
-                <div class="player">
-                  <ss-page-frame
-                    [src]="fileUrl(c, 'html')"
-                    [label]="'Video of chapter ' + c.number + ': ' + c.title"
-                    [width]="playerW"
-                    [height]="playerH"
-                  />
+                @let comparison = tab() === 'studio' ? draft() : null;
+                <div [class.studio-compare]="comparison">
+                  <div>
+                    @if (comparison) { <h3 class="small">Current scene</h3> }
+                    <div class="player">
+                      <ss-page-frame
+                        [src]="studioPlayer(c)"
+                        [label]="'Video of chapter ' + c.number + ': ' + c.title"
+                        [width]="playerW"
+                        [height]="playerH"
+                      />
+                    </div>
+                  </div>
+                  @if (comparison) {
+                    <div>
+                      <h3 class="small">Proposed scene</h3>
+                      <div class="player">
+                        <ss-page-frame [src]="studioPlayer(c, comparison)" label="Proposed scene"
+                                       [width]="playerW" [height]="playerH" />
+                      </div>
+                    </div>
+                  }
                 </div>
                 <p class="hint">
                   Press Play. Questions wait for an answer. Click a part marked + to read more.
@@ -208,6 +228,10 @@ export function isAiPicture(t: VideoAiText): boolean {
               <button type="button" role="tab" class="tab" [class.tab--on]="tab() === 'script'"
                       [attr.aria-selected]="tab() === 'script'" (click)="tab.set('script')">
                 Script
+              </button>
+              <button type="button" role="tab" class="tab" [class.tab--on]="tab() === 'studio'"
+                      [attr.aria-selected]="tab() === 'studio'" (click)="openStudio(c)">
+                Studio
               </button>
             </div>
 
@@ -284,6 +308,127 @@ export function isAiPicture(t: VideoAiText): boolean {
                       </li>
                     }
                   </ul>
+                }
+                @case ('studio') {
+                  @if (studioError()) { <ss-alert tone="error">{{ studioError() }}</ss-alert> }
+                  @if (studio(); as review) {
+                    @if (c.script.length) {
+                      <label class="studio-field">
+                        Scene
+                        <select #scenes [value]="sceneNumber()" [disabled]="busy()"
+                                (change)="selectScene(c, +scenes.value)">
+                          @for (beat of c.script; track $index) {
+                            <option [value]="$index + 1">{{ $index + 1 }}. {{ beat.scene?.title || 'Narration' }}</option>
+                          }
+                        </select>
+                      </label>
+                    }
+                    @if (review.can_revise && c.script.length) {
+                      <button ssButton size="sm" variant="ghost" [disabled]="busy()"
+                              (click)="toggleSceneLock(c, !review.locked.includes(sceneNumber()))">
+                        {{ review.locked.includes(sceneNumber()) ? 'Unlock scene' : 'Lock scene' }}
+                      </button>
+                    }
+                    @if (review.can_revise && !review.locked.includes(sceneNumber()) && c.script[sceneNumber() - 1]?.scene?.claim_ids?.length) {
+                      <label class="studio-field">Narration
+                        <textarea #narration rows="4" maxlength="1200" [value]="sceneText()"
+                                  (input)="sceneText.set(narration.value)"></textarea>
+                      </label>
+                      <div class="studio-actions">
+                        <button ssButton size="sm" [disabled]="busy() || !sceneText().trim()" (click)="propose(c, 'narration', sceneText())">
+                          Preview narration
+                        </button>
+                        <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="propose(c, 'source_visual', '')">
+                          Preview source visual
+                        </button>
+                      </div>
+                      @if (hasRejectedClaim(review)) {
+                        @if (checkedNarration(review); as replacement) {
+                          <button ssButton size="sm" variant="ghost" [disabled]="busy()"
+                                  (click)="propose(c, 'narration', replacement)">Preview without rejected claims</button>
+                        } @else {
+                          <p class="note">This scene needs a surviving checked claim before you can rebuild its narration.</p>
+                        }
+                      }
+                      @if (review.can_prompt) {
+                        <label class="studio-field">Ask Gemini
+                          <textarea #prompt rows="2" maxlength="1200" [value]="scenePrompt()"
+                                    (input)="scenePrompt.set(prompt.value)" placeholder="Reorder the checked explanations in this scene"></textarea>
+                        </label>
+                        <button ssButton size="sm" variant="ghost" [disabled]="busy() || !scenePrompt().trim()"
+                                (click)="propose(c, 'prompt', scenePrompt())">Preview suggestion</button>
+                      }
+                    }
+                    @if (draft(); as revision) {
+                      <div class="studio-actions">
+                        <button ssButton size="sm" variant="primary" [disabled]="busy()" (click)="applyRevision(c, revision, false)">Accept preview</button>
+                        <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="draft.set(null)">Close preview</button>
+                      </div>
+                    }
+                    <h3 class="small studio-title">Evidence and review</h3>
+                    @if (!review.claims.length) {
+                      <p class="note">This chapter has no saved claim evidence. You can still preview it and export a draft.</p>
+                    }
+                    @for (claim of review.claims; track claim.id) {
+                      @if (claim.beats.includes(sceneNumber()) || claim.evidence !== 'SOURCE_SUPPORTED') {
+                        <details class="studio-claim">
+                          <summary>{{ evidenceLabel(claim.evidence) }} &middot; {{ reviewLabel(claim.review) }}</summary>
+                          <p>{{ claim.statement || claim.id }}</p>
+                          @if (claim.reason) { <p class="note">{{ claim.reason }}</p> }
+                          @for (item of claim.sources; track item.ref) {
+                            <p class="note"><strong>Source page {{ item.page }}</strong><br>{{ item.text }}</p>
+                          }
+                          @if (claim.beats.length) { <p class="note">Used in scenes {{ claim.beats.join(', ') }}</p> }
+                          <div class="studio-actions">
+                            @if (claim.evidence !== 'CONTRADICTED') {
+                              <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="reviewClaim(c, claim.id, 'APPROVED')">
+                                {{ claim.evidence === 'UNVERIFIED' ? 'Accept uncertainty' : 'Approve' }}
+                              </button>
+                            }
+                            <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="reviewClaim(c, claim.id, 'REJECTED')">Reject</button>
+                            <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="reviewClaim(c, claim.id, 'DEFERRED')">Review later</button>
+                          </div>
+                        </details>
+                      }
+                    }
+                    @if (review.history.length) {
+                      <h3 class="small studio-title">Versions</h3>
+                      @if (review.active !== 'original') {
+                        <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="applyRevision(c, 'original', true)">Restore original</button>
+                      }
+                      @for (version of review.history; track version.id) {
+                        <div class="studio-version">
+                          <span>Scene {{ version.beat }} &middot; {{ version.status === 'draft' ? 'Draft' : 'Accepted' }}</span>
+                          @if (version.id === review.active) { <strong>Current</strong> }
+                          @else if (version.status === 'accepted') {
+                            <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="applyRevision(c, version.id, true)">Restore</button>
+                          } @else if (version.parent === review.active) {
+                            <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="selectScene(c, version.beat); draft.set(version.id)">Preview</button>
+                          }
+                        </div>
+                      }
+                    }
+                    @if (review.exports.draft) {
+                      <h3 class="small studio-title">Export</h3>
+                      <div class="studio-actions">
+                        <a [href]="studioExport(c, 'html', 'draft')">Draft player</a>
+                        <a [href]="studioExport(c, 'json', 'draft')">Review report</a>
+                        @if (review.exports.reviewed) {
+                          <a [href]="studioExport(c, 'html', 'reviewed')">User-reviewed player</a>
+                          <a [href]="studioExport(c, 'json', 'reviewed')">User-reviewed report</a>
+                        }
+                        @if (review.exports.verified) {
+                          <a [href]="studioExport(c, 'html', 'verified')">Evidence-checked player</a>
+                          <a [href]="studioExport(c, 'json', 'verified')">Evidence-checked report</a>
+                        }
+                      </div>
+                      @if (!review.exports.verified) {
+                        <p class="note">Evidence-checked export requires source support for every scene and resolved technical checks.</p>
+                      }
+                    }
+                  } @else if (busy()) {
+                    <p aria-live="polite">Loading scene review...</p>
+                  }
                 }
                 @case ('script') {
                   <ol class="script">
@@ -624,6 +769,42 @@ export function isAiPicture(t: VideoAiText): boolean {
       padding-left: var(--space-3);
       color: var(--color-text-secondary);
     }
+    .studio-field {
+      display: grid;
+      gap: var(--space-2);
+      margin-block: var(--space-3);
+      font-weight: 600;
+    }
+    .studio-field textarea, .studio-field select {
+      width: 100%;
+      padding: var(--space-2);
+      color: var(--color-text);
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      font: inherit;
+      font-weight: 400;
+    }
+    .studio-actions, .studio-version {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      align-items: center;
+      margin-block: var(--space-2);
+    }
+    .studio-title { margin-top: var(--space-4); }
+    .studio-compare {
+      display: grid;
+      gap: var(--space-4);
+    }
+    @media (min-width: 1360px) {
+      .studio-compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .studio-claim {
+      padding: var(--space-2);
+      border-bottom: 1px solid var(--color-border);
+    }
+    .studio-claim summary { cursor: pointer; font-weight: 600; }
     .script {
       padding-left: var(--space-5, 20px);
       font: 400 14px/1.6 var(--font-sans);
@@ -656,6 +837,12 @@ export class VideoPage implements OnInit {
   protected readonly busy = signal(false);
   protected readonly selected = signal<number | null>(null);
   protected readonly tab = signal<Tab>('review');
+  protected readonly studio = signal<VideoStudio | null>(null);
+  protected readonly studioError = signal('');
+  protected readonly sceneNumber = signal(1);
+  protected readonly sceneText = signal('');
+  protected readonly scenePrompt = signal('');
+  protected readonly draft = signal<string | null>(null);
   protected readonly state = STATE;
   protected readonly clock = clock;
   protected readonly playerW = PLAYER_W;
@@ -722,7 +909,123 @@ export class VideoPage implements OnInit {
   }
 
   protected pick(number: number): void {
+    if (this.busy()) return;
+    this.studio.set(null);
+    this.draft.set(null);
     this.selected.set(number);
+    const chapter = this.current();
+    if (chapter && this.tab() === 'studio') this.openStudio(chapter);
+  }
+
+  protected openStudio(chapter: VideoChapter): void {
+    if (this.busy()) return;
+    this.tab.set('studio');
+    this.studio.set(null);
+    this.selectScene(chapter, 1);
+    this.studioError.set('');
+    this.busy.set(true);
+    this.api.studio(this.id(), chapter.number).subscribe({
+      next: (review) => { this.studio.set(review); this.busy.set(false); },
+      error: (error: unknown) => this.studioFailed(error),
+    });
+  }
+
+  protected selectScene(chapter: VideoChapter, scene: number): void {
+    this.sceneNumber.set(scene);
+    this.sceneText.set(chapter.script[scene - 1]?.say ?? '');
+    this.scenePrompt.set('');
+    this.draft.set(null);
+    this.studioError.set('');
+  }
+
+  protected studioPlayer(chapter: VideoChapter, revision?: string): string {
+    const review = this.studio();
+    return this.api.fileUrl(this.id(), chapter.number, 'html', this.video()!.page_token, false, {
+      revision: revision ?? (review?.active === 'original' ? undefined : review?.active),
+      scene: this.tab() === 'studio' && chapter.script.length ? this.sceneNumber() : undefined,
+    });
+  }
+
+  protected studioExport(chapter: VideoChapter, kind: 'html' | 'json', policy: VideoExport): string {
+    return this.api.fileUrl(this.id(), chapter.number, kind, this.video()!.page_token, true, { export: policy });
+  }
+
+  protected evidenceLabel(value: VideoClaim['evidence']): string {
+    return { SOURCE_SUPPORTED: 'Source supported', UNVERIFIED: 'Unverified', CONTRADICTED: 'Contradicted' }[value] ?? value;
+  }
+
+  protected reviewLabel(value: VideoReview): string {
+    return { PENDING: 'Pending review', APPROVED: 'Lecturer approved', REJECTED: 'Rejected', DEFERRED: 'Review later' }[value] ?? value;
+  }
+
+  protected hasRejectedClaim(review: VideoStudio): boolean {
+    return review.claims.some((c) => c.beats.includes(this.sceneNumber()) && c.review === 'REJECTED');
+  }
+
+  protected checkedNarration(review: VideoStudio): string {
+    return review.claims
+      .filter((c) => c.beats.includes(this.sceneNumber()) && c.evidence === 'SOURCE_SUPPORTED' && c.review !== 'REJECTED')
+      .map((c) => /[.!?]$/.test(c.statement) ? c.statement : c.statement + '.')
+      .join(' ');
+  }
+
+  protected propose(chapter: VideoChapter, action: VideoRevisionAction, text: string): void {
+    const review = this.studio();
+    if (!review || this.busy()) return;
+    this.studioError.set('');
+    this.busy.set(true);
+    this.api.propose(this.id(), chapter.number, this.sceneNumber(), action, text, review.active).subscribe({
+      next: (result) => { this.studio.set(result.studio); this.draft.set(result.revision); this.busy.set(false); },
+      error: (error: unknown) => this.studioFailed(error),
+    });
+  }
+
+  protected applyRevision(chapter: VideoChapter, revision: string, restore: boolean): void {
+    const review = this.studio();
+    if (!review || this.busy()) return;
+    this.studioError.set('');
+    this.busy.set(true);
+    this.api.apply(this.id(), chapter.number, revision, review.active, restore).subscribe({
+      next: (state) => {
+        this.studio.set(state);
+        this.draft.set(null);
+        this.api.get(this.id()).subscribe({
+          next: (project) => {
+            this.video.set(project);
+            const active = this.current();
+            if (active) this.selectScene(active, this.sceneNumber());
+            this.busy.set(false);
+          },
+          error: (error: unknown) => this.studioFailed(error),
+        });
+      },
+      error: (error: unknown) => this.studioFailed(error),
+    });
+  }
+
+  protected toggleSceneLock(chapter: VideoChapter, locked: boolean): void {
+    if (this.busy()) return;
+    this.studioError.set('');
+    this.busy.set(true);
+    this.api.lockScene(this.id(), chapter.number, this.sceneNumber(), locked).subscribe({
+      next: (review) => { this.studio.set(review); this.busy.set(false); },
+      error: (error: unknown) => this.studioFailed(error),
+    });
+  }
+
+  protected reviewClaim(chapter: VideoChapter, claim: string, status: VideoReview): void {
+    if (this.busy()) return;
+    this.studioError.set('');
+    this.busy.set(true);
+    this.api.reviewClaim(this.id(), chapter.number, claim, status).subscribe({
+      next: (review) => { this.studio.set(review); this.busy.set(false); },
+      error: (error: unknown) => this.studioFailed(error),
+    });
+  }
+
+  private studioFailed(error: unknown): void {
+    this.studioError.set(toApiError(error).message);
+    this.busy.set(false);
   }
 
   protected explanations(c: VideoChapter): VideoAiText[] {

@@ -1,5 +1,5 @@
 import { Run } from '../../core/models/wizard.model';
-import { figurePhase, lessonPhases, planSlidesPhase, runPercent, timeLeft, videoPhases } from './run-progress';
+import { figurePhase, lessonPhases, planSlidesPhase, runPercent, timeTaken, videoPhases } from './run-progress';
 
 const run = (done: number, total: number, startedMinutesAgo: number | null): Run => ({
   id: 'r',
@@ -30,18 +30,18 @@ describe('runPercent', () => {
   });
 });
 
-describe('timeLeft', () => {
+describe('timeTaken', () => {
   const now = Date.parse('2026-11-10T10:10:00Z');
 
-  it('estimates from the pace so far', () => {
-    expect(timeLeft(run(10, 40, 2), now)).toBe('About 6 minutes left');
-    expect(timeLeft(run(39, 40, 4), now)).toBe('About a minute left');
+  // No estimate of the time left, for slides or videos: it said 122 minutes for two short chapters.
+  it('says how long the run has gone, then how long it took', () => {
+    expect(timeTaken(run(10, 40, 5), now)).toBe('Running for 5 minutes');
+    expect(timeTaken(run(1, 40, 0.2), now)).toBe('Running for less than a minute');
+    expect(timeTaken({ ...run(40, 40, 5), finished_at: '2026-11-10T10:10:00Z' }, now)).toBe('Took 5 minutes');
   });
 
-  it('says nothing before the first slide or after the last', () => {
-    expect(timeLeft(run(0, 40, 2), now)).toBeNull();
-    expect(timeLeft(run(40, 40, 2), now)).toBeNull();
-    expect(timeLeft(run(5, 40, null), now)).toBeNull();
+  it('says nothing before the run starts', () => {
+    expect(timeTaken(run(0, 40, null), now)).toBeNull();
   });
 });
 

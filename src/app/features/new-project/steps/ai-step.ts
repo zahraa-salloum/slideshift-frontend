@@ -10,13 +10,14 @@ import {
   WizardStore,
 } from '../wizard.store';
 import { AiChoices } from './ai-choices';
+import { GenerationControls } from './generation-controls';
 import { VideoOptions } from './video-options';
 
 /** Step 5: how far the AI may go. Every change is still approved in the editor. */
 @Component({
   selector: 'ss-ai-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, AiChoices, VideoOptions],
+  imports: [Button, AiChoices, GenerationControls, VideoOptions],
   templateUrl: './ai-step.html',
   styleUrls: ['./step.css'],
 })
@@ -36,6 +37,7 @@ export class AiStep {
       this.store.lessonAi();
       this.store.creativeAi();
       this.store.videoAi();
+      this.store.generationConfig();
       this.store.save();
     });
   }

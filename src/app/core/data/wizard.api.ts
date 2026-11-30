@@ -21,6 +21,7 @@ import {
   Palette,
   ProjectCreate,
   ProjectCreated,
+  ProposedPlan,
   Run,
 } from '../models/wizard.model';
 import { ProjectMode } from '../models/project.model';
@@ -75,6 +76,14 @@ export class WizardApi {
   /** Video mode: the chapters code finds in the deck (bookmarks, chapter titles or page blocks). */
   chapters(deckId: string): Observable<DetectedChapters> {
     return this.http.get<DetectedChapters>(`${this.base}/decks/${encodeURIComponent(deckId)}/chapters`);
+  }
+
+  /** Phase 2.0: zero-LLM AI recommendation & preview plan for the selected slides. */
+  recommendPlan(deckId: string, slides: number[]): Observable<ProposedPlan> {
+    return this.http.post<ProposedPlan>(
+      `${this.base}/decks/${encodeURIComponent(deckId)}/recommend-plan`,
+      { slides },
+    );
   }
 
   palettes(): Observable<Palette[]> {

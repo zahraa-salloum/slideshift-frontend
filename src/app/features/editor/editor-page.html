@@ -60,18 +60,8 @@
       <span
         ><span class="menu__label">PowerPoint (.pptx)</span
         ><span class="menu__meta"
-          >Editable text, lists and tables. Also opens in Google Slides. Diagrams are
-          pictures.</span
-        ></span
-      >
-    </button>
-    <button type="button" class="menu__item" cdkMenuItem (cdkMenuItemTriggered)="download('pptx_template')">
-      <span class="menu__icon"><ss-icon name="monitor" [size]="20" /></span>
-      <span
-        ><span class="menu__label">AUB template (.pptx)</span
-        ><span class="menu__meta"
-          >Your slides in the AUB template, with your name and course. Editable text. Also
-          opens in Google Slides.</span
+          >Editable text, lists, tables, and SmartArt shapes in your course's template. Opens in
+          PowerPoint and Google Slides.</span
         ></span
       >
     </button>
@@ -318,18 +308,6 @@
             [attr.aria-pressed]="focused()"
             (click)="focus.set(!focused())"
           ></button>
-        }
-        @if (!editing() && !lesson() && current() && !onTitle()) {
-          <button
-            ssButton
-            size="sm"
-            type="button"
-            [disabled]="!!busy() || !!state()?.patch || explained() === current()?.key"
-            title="The AI plans a short animation that explains this slide (a chart, a diagram, a search run step by step, a circuit working). Code checks every word against the slide and draws it. It plays on the slide; you keep it, try again or discard it."
-            (click)="explainSlide()"
-          >
-            <ss-icon name="sparkle" [size]="16" /> <span class="btn-label">Explain with an animation</span>
-          </button>
         }
         @if (!editing()) {
           <button

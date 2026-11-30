@@ -205,25 +205,29 @@ export class CourseDefaultsPage {
   private readonly store = inject(WizardStore);
   protected readonly showPalettes = signal(false);
   /** The section in view, highlighted in the menu on the left. */
-  protected readonly activeSection = signal('colours');
+  protected readonly activeSection = signal('reference');
 
   protected readonly roles = ['Main', 'Second', 'Text', 'Background'];
   protected readonly sections = [
+    { id: 'reference', label: 'Match a deck' },
     { id: 'colours', label: 'Colours and font' },
     { id: 'logo', label: 'Logo' },
     { id: 'slides', label: 'Slides' },
     { id: 'lecture', label: 'Interactive lecture' },
   ];
   private readonly templatesApi = inject(TemplatesApi);
-  /** The built in templates, from the same list as the Templates pages and the wizard. */
-  protected readonly looks = toSignal(
-    this.templatesApi.list('slides').pipe(catchError(() => of<Template[]>([]))),
-    { initialValue: [] as Template[] },
-  );
+  /** The slide templates (built-in + extracted course styles), refreshed after style extraction. */
+  protected readonly looks = signal<Template[]>([]);
   protected readonly templates = toSignal(
     this.templatesApi.list('lesson').pipe(catchError(() => of<Template[]>([]))),
     { initialValue: [] as Template[] },
   );
+  /** Reference-deck style extraction state. */
+  protected readonly extractFaithful = signal(true);
+  protected readonly extractLogoQuery = signal('');
+  protected readonly extracting = signal(false);
+  protected readonly extractError = signal<string | null>(null);
+  protected readonly extractSuccess = signal<string | null>(null);
   /** The footer of every slide, written by SlideShift: the number on the right, the course on the left. */
   protected readonly footerOptions = computed<Option<SlidesFooter>[]>(() => [
     { value: 'number', label: 'Slide number', text: '3 / 17 on the right of every slide.' },
@@ -236,9 +240,19 @@ export class CourseDefaultsPage {
   /** Where SlideShift draws the logo on slides. A lecture always shows it above its title. */
   protected readonly logoOptions: Option<SlidesLogo>[] = [
     {
+      value: 'cover_top_right',
+      label: 'Cover and top right',
+      text: 'Big on the cover slide, pinned in the top-right corner of every content slide.',
+    },
+    {
       value: 'cover_footer',
       label: 'Cover and footer',
       text: 'Big on the first slide, small in the footer of every other slide.',
+    },
+    {
+      value: 'top_right',
+      label: 'Top right only',
+      text: 'Pinned in the top-right corner of content slides.',
     },
     { value: 'cover', label: 'Cover only', text: 'Big on the first slide only.' },
     { value: 'footer', label: 'Footer only', text: 'Small in the footer of every slide.' },
@@ -246,6 +260,8 @@ export class CourseDefaultsPage {
   ];
   /** The logo as shown now, as a data: address (the picture needs the sign in, so it is fetched). */
   protected readonly logoUrl = signal<string | null>(null);
+  /** The cover logo (dark covers), found by "Match a previous deck", as a data: address. */
+  protected readonly coverLogoUrl = signal<string | null>(null);
   /** What is being done to the logo now ("Uploading the logo"), shown over it. */
   protected readonly logoWork = signal<string | null>(null);
   protected readonly logoError = signal<string | null>(null);
@@ -285,7 +301,11 @@ export class CourseDefaultsPage {
 
   /** Unreadable colours would fail the colour check on every slide, so they block saving. */
   protected readonly canSave = computed(
-    () => this.dirty() && this.colorsValid() && this.check()?.readable !== false && !this.saving(),
+    () =>
+      (this.dirty() || !!this.extractSuccess()) &&
+      this.colorsValid() &&
+      this.check()?.readable !== false &&
+      !this.saving(),
   );
 
   constructor() {
@@ -309,6 +329,56 @@ export class CourseDefaultsPage {
       const version = course?.logo?.version ?? 0;
       untracked(() => this.loadLogo(course?.id ?? null, version));
     });
+  }
+
+  protected pickReferenceDeck(event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const file = field.files?.[0];
+    field.value = '';
+    const course = this.course();
+    if (!file || !course) return;
+    const lower = file.name.toLowerCase();
+    if (!lower.endsWith('.pdf') && !lower.endsWith('.pptx') && file.type !== 'application/pdf') {
+      this.extractError.set('Choose a PDF or PowerPoint (.pptx) deck to extract the style from.');
+      return;
+    }
+    this.extracting.set(true);
+    this.extractError.set(null);
+    this.extractSuccess.set(null);
+    this.coursesApi
+      .extractStyle(course.id, file, {
+        faithful: this.extractFaithful(),
+        logoQuery: this.extractLogoQuery(),
+      })
+      .subscribe({
+        next: (updated) => {
+          this.extracting.set(false);
+          this.course.set(updated);
+          this.colors.set(updated.colors.map(normalizeHex));
+          const completed = completeDefaults(updated.defaults);
+          this.defaults.set(completed);
+          this.store.applyCourse({ ...updated, defaults: completed });
+          this.loadSlideLooks();
+          this.workspace.loadCourses();
+          this.extractSuccess.set(
+            `Applied style from ${file.name}: font ${updated.defaults.font}, palette ${updated.colors[0].toUpperCase()} / ${updated.colors[1].toUpperCase()}, template "${updated.defaults.slides_look}".` +
+              (updated.defaults.style_guide
+                ? ` Writing style extracted and saved to course defaults.`
+                : ` Saved as this course's default.`),
+          );
+        },
+        error: (e: unknown) => {
+          this.extracting.set(false);
+          this.extractError.set(toApiError(e).message);
+        },
+      });
+  }
+
+  private loadSlideLooks(): void {
+    this.templatesApi
+      .list('slides')
+      .pipe(catchError(() => of<Template[]>([])))
+      .subscribe((list) => this.looks.set(list));
   }
 
   protected setLogoPlace(value: string): void {
@@ -342,6 +412,12 @@ export class CourseDefaultsPage {
     );
   }
 
+  protected deleteCoverLogo(): void {
+    const course = this.course();
+    if (!course?.logo?.has_cover) return;
+    this.logoCall('Removing the cover logo', this.coursesApi.removeCoverLogo(course.id));
+  }
+
   protected deleteLogo(): void {
     const course = this.course();
     if (!course?.logo) return;
@@ -365,6 +441,7 @@ export class CourseDefaultsPage {
   }
 
   private loadLogo(courseId: string | null, version: number): void {
+    this.loadCoverLogo(courseId, version);
     if (!courseId || !version) {
       this.showLogo(null);
       return;
@@ -381,6 +458,23 @@ export class CourseDefaultsPage {
         );
       },
       error: () => this.showLogo(null),
+    });
+  }
+
+  private loadCoverLogo(courseId: string | null, version: number): void {
+    if (!courseId || !version || !this.course()?.logo?.has_cover) {
+      this.coverLogoUrl.set(null);
+      return;
+    }
+    this.coursesApi.coverLogo(courseId).subscribe({
+      next: (blob) =>
+        dataUrl(blob).then(
+          (url) => {
+            if (this.course()?.logo?.version === version) this.coverLogoUrl.set(url);
+          },
+          () => this.coverLogoUrl.set(null),
+        ),
+      error: () => this.coverLogoUrl.set(null),
     });
   }
 
@@ -431,6 +525,11 @@ export class CourseDefaultsPage {
     const course = this.course();
     const defaults = this.defaults();
     if (!course || !defaults || !this.canSave()) return;
+    if (!this.dirty()) {
+      this.workspace.loadCourses();
+      void this.router.navigate(['/courses', course.id]);
+      return;
+    }
     this.saving.set(true);
     this.saveError.set(null);
     this.coursesApi.update(course.id, { colors: this.colors(), defaults }).subscribe({
@@ -464,6 +563,7 @@ export class CourseDefaultsPage {
   }
 
   private load(id: string): void {
+    this.loadSlideLooks();
     this.coursesApi.get(id).subscribe({
       next: (course) => {
         this.course.set(course);

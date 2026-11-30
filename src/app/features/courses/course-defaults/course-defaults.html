@@ -46,6 +46,89 @@
     </nav>
 
     <form class="sections" (submit)="$event.preventDefault(); save()">
+      <!-- Match a previous deck -->
+      <section id="reference" class="ss-card" aria-labelledby="reference-title">
+        <div class="section-head">
+          <h2 id="reference-title" class="text-h2" tabindex="-1">Match a previous deck</h2>
+          <p>
+            Upload an original lecture PDF to extract its exact colours, font (such as Calibri or
+            Arial), cover and slide logos, and template layout as this course's default.
+          </p>
+        </div>
+
+        <div class="reference">
+          <label class="logo__drop reference__drop" [class.logo__pick--off]="extracting()">
+            <input
+              type="file"
+              class="sr-only"
+              accept="application/pdf,.pdf,.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+              [disabled]="extracting()"
+              aria-describedby="reference-hint"
+              (change)="pickReferenceDeck($event)"
+            />
+            <ss-icon [name]="extracting() ? 'loader' : 'upload'" [size]="20" />
+            <span>
+              <strong>{{
+                extracting()
+                  ? 'Extracting colours, font, logos, and template…'
+                  : 'Upload a reference PDF or PowerPoint (.pptx) deck'
+              }}</strong>
+              <span id="reference-hint" class="hint"
+                >PDF or PPTX deck. Automatically saves the extracted template, font, and logos to {{ c.code }}.</span
+              >
+            </span>
+          </label>
+
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="extractFaithful()"
+              [disabled]="extracting()"
+              (change)="extractFaithful.set($any($event.target).checked)"
+            />
+            <span>
+              Keep exact wording and original figures by default (Faithful mode)
+              <small
+                >New PDF-to-slides projects in this course will match the lecturer's deck without AI
+                rewriting or extra generated illustrations.</small
+              >
+            </span>
+          </label>
+
+          <div class="reference__query">
+            <label for="logo-query">Online logo fallback (optional)</label>
+            <input
+              id="logo-query"
+              type="text"
+              class="reference__input"
+              placeholder="e.g. American University of Beirut — leave blank to use the PDF's own logo"
+              [value]="extractLogoQuery()"
+              [disabled]="extracting()"
+              (input)="extractLogoQuery.set($any($event.target).value)"
+            />
+          </div>
+
+          <div class="reference__query">
+            <label for="style-guide">Extracted writing &amp; wording style guide</label>
+            <textarea
+              id="style-guide"
+              rows="3"
+              class="reference__textarea"
+              placeholder="Automatically extracted by the AI when you upload a reference deck — describes bullet length, tone, emphasis, and phrasing habits."
+              [value]="d.style_guide ?? ''"
+              (input)="set('style_guide', $any($event.target).value)"
+            ></textarea>
+          </div>
+
+          @if (extractSuccess(); as message) {
+            <ss-alert tone="success">{{ message }}</ss-alert>
+          }
+          @if (extractError(); as message) {
+            <ss-alert tone="error">{{ message }}</ss-alert>
+          }
+        </div>
+      </section>
+
       <!-- Colours and font -->
       <section id="colours" class="ss-card" aria-labelledby="colours-title">
         <div class="section-head">
@@ -224,6 +307,24 @@
                 Delete logo
               </button>
             </div>
+            @if (logo.has_cover) {
+              <div class="logo__cover">
+                <div class="logo__box logo__box--small logo__box--dark">
+                  @if (coverLogoUrl(); as url) {
+                    <img [src]="url" [alt]="c.code + ' cover logo'" />
+                  }
+                </div>
+                <span class="hint">Cover logo, used on dark cover slides. Found when you matched a previous deck.</span>
+                <button
+                  type="button"
+                  class="link-button link-button--danger"
+                  [disabled]="!!logoWork()"
+                  (click)="deleteCoverLogo()"
+                >
+                  Remove cover logo
+                </button>
+              </div>
+            }
           } @else {
             <label class="logo__drop" [class.logo__pick--off]="!!logoWork()">
               <input

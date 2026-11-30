@@ -49,7 +49,36 @@ export class CoursesApi {
     });
   }
 
+  /** The cover logo found by "Match a previous deck" (a white seal for a dark cover, for example). */
+  coverLogo(id: string): Observable<Blob> {
+    return this.http.get(`${this.base}/${encodeURIComponent(id)}/logo/cover`, { responseType: 'blob' });
+  }
+
+  /** The cover then shows the main logo. */
+  removeCoverLogo(id: string): Observable<Course> {
+    return this.http.delete<Course>(`${this.base}/${encodeURIComponent(id)}/logo/cover`);
+  }
+
   removeLogo(id: string): Observable<Course> {
     return this.http.delete<Course>(`${this.base}/${encodeURIComponent(id)}/logo`);
+  }
+
+  /** Extract colours, font, logos, logo placement, and a slide template from a reference PDF deck. */
+  extractStyle(
+    id: string,
+    file: File,
+    options?: { faithful?: boolean; logoQuery?: string },
+  ): Observable<Course> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    const params = new URLSearchParams();
+    params.set('faithful', String(options?.faithful ?? true));
+    if (options?.logoQuery?.trim()) {
+      params.set('logo_query', options.logoQuery.trim());
+    }
+    return this.http.post<Course>(
+      `${this.base}/${encodeURIComponent(id)}/extract-style?${params.toString()}`,
+      form,
+    );
   }
 }

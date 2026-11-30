@@ -13,7 +13,7 @@ import { Project } from './project.model';
 export type ChangeLevel = 'faithful' | 'light' | 'rich';
 export type FigureMode = 'keep' | 'rebuild';
 export type ColorSource = 'slides' | 'course' | 'palette' | 'custom';
-export const DIAGRAM_SLIDE_LAYOUTS = ['process', 'cycle', 'hub', 'pyramid', 'timeline', 'matrix'] as const;
+export const DIAGRAM_SLIDE_LAYOUTS = ['process', 'cycle', 'hub', 'pyramid', 'timeline', 'matrix', 'blocks', 'hexagons'] as const;
 
 export type SlideLayout =
   'title'
@@ -131,7 +131,7 @@ export interface VideoAiSettings {
   /** Quiz questions pause the video until the student answers. */
   questions: boolean;
   animation: 'model' | 'code' | 'illustrated';
-  voice?: 'worker' | 'edge';
+  voice?: 'worker' | 'edge' | 'edge_ava' | 'edge_brian';
   mp4?: boolean | null;
   online_art?: boolean;
   /** How many beats show a picture or diagram (illustrated only). */
@@ -140,6 +140,8 @@ export interface VideoAiSettings {
   ai_images?: boolean;
   /** At most this many AI images per chapter. */
   ai_image_limit?: number;
+  /** The voice says symbols in words ("the base to emitter voltage" for v_BE). One small model call. */
+  spoken_words?: boolean;
   chapters: VideoChapter[];
 }
 
@@ -147,6 +149,122 @@ export interface VideoAiSettings {
 export interface DetectedChapters {
   chapters: (VideoChapter & { number: number })[];
   found_by: 'bookmarks' | 'titles' | 'blocks';
+}
+
+export type ControlMode = 'smart_auto' | 'ai_assisted_custom' | 'manual';
+export type PresentationMode =
+  | 'smart_auto'
+  | 'academic_lecture'
+  | 'problem_solving'
+  | 'concept_explainer'
+  | 'exam_revision'
+  | 'visual_learning'
+  | 'storytelling'
+  | 'interactive_learning';
+export type AudienceLevel = 'auto' | 'school' | 'undergraduate' | 'graduate' | 'general';
+export type DetailLevel = 'auto' | 'concise' | 'balanced' | 'comprehensive';
+export type VisualMode = 'smart_auto' | 'custom' | 'source_only' | 'none';
+export type VisualDensity = 'adaptive' | 'minimal' | 'balanced' | 'visual_rich';
+export type VisualCategory =
+  | 'scientific_diagrams'
+  | 'charts'
+  | 'anatomical_illustrations'
+  | 'mathematical_geometry'
+  | 'flowcharts'
+  | 'timelines'
+  | 'comparisons'
+  | 'concept_maps'
+  | 'educational_illustrations'
+  | 'progressive_explanations'
+  | 'structured_tables';
+
+export const ALL_VISUAL_CATEGORIES: readonly { id: VisualCategory; label: string }[] = [
+  { id: 'scientific_diagrams', label: 'Scientific Diagrams' },
+  { id: 'charts', label: 'Charts & Distributions' },
+  { id: 'anatomical_illustrations', label: 'Anatomical Illustrations' },
+  { id: 'mathematical_geometry', label: 'Mathematical Geometry' },
+  { id: 'flowcharts', label: 'Flowcharts & Processes' },
+  { id: 'timelines', label: 'Timelines' },
+  { id: 'comparisons', label: 'Comparisons' },
+  { id: 'concept_maps', label: 'Concept Maps' },
+  { id: 'educational_illustrations', label: 'Educational Illustrations' },
+  { id: 'progressive_explanations', label: 'Progressive Explanations' },
+  { id: 'structured_tables', label: 'Structured Tables' },
+];
+
+export interface GenerationConfig {
+  presentation: {
+    control_mode: ControlMode;
+    presentation_mode: PresentationMode;
+    audience_level: AudienceLevel;
+    detail_level: DetailLevel;
+    target_slide_count: number | null;
+    teaching_sequence: string[];
+  };
+  visualization: {
+    visual_mode: VisualMode;
+    allowed_categories: VisualCategory[];
+    visual_density: VisualDensity;
+  };
+  output: {
+    institutional_branding: boolean;
+    export_format: 'both' | 'pptx' | 'pdf';
+    export_profile?: 'universal' | 'native_powerpoint' | 'perfect_fidelity';
+    editable_equations: boolean;
+    editable_charts_diagrams: boolean;
+    speaker_notes: boolean;
+    knowledge_checks: boolean;
+    progressive_reveals: boolean;
+  };
+  plan_action: 'accept' | 'edit' | 'bypass';
+}
+
+export const DEFAULT_GENERATION_CONFIG: GenerationConfig = {
+  presentation: {
+    control_mode: 'smart_auto',
+    presentation_mode: 'smart_auto',
+    audience_level: 'auto',
+    detail_level: 'auto',
+    target_slide_count: null,
+    teaching_sequence: [],
+  },
+  visualization: {
+    visual_mode: 'smart_auto',
+    allowed_categories: ALL_VISUAL_CATEGORIES.map((c) => c.id),
+    visual_density: 'adaptive',
+  },
+  output: {
+    institutional_branding: false,
+    export_format: 'both',
+    export_profile: 'universal',
+    editable_equations: false,
+    editable_charts_diagrams: true,
+    speaker_notes: true,
+    knowledge_checks: false,
+    progressive_reveals: false,
+  },
+  plan_action: 'accept',
+};
+
+export interface ProposedPlan {
+  detected_subject: string;
+  subject_label: string;
+  document_archetype: string;
+  recommended_mode: PresentationMode;
+  recommended_mode_label: string;
+  suggested_audience: AudienceLevel;
+  suggested_detail: DetailLevel;
+  estimated_slide_count: number;
+  proposed_teaching_sequence: string[];
+  visualization_opportunities: {
+    slide: number;
+    title: string;
+    semantic_type: string;
+    category: VisualCategory;
+    reason: string;
+  }[];
+  recommended_visual_types: VisualCategory[];
+  preserved_source_figures_count: number;
 }
 
 export interface ProjectCreate {
@@ -162,6 +280,8 @@ export interface ProjectCreate {
   creative_ai?: CreativeAiSettings;
   /** Missing on projects made before Video mode existed. */
   video_ai?: VideoAiSettings;
+  /** Phase 2.0: centralized intelligent generation controls (defaults to Smart Auto). */
+  generation_config?: GenerationConfig;
   save_as_course_default: boolean;
 }
 

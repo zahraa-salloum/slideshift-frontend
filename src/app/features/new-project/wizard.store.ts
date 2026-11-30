@@ -7,7 +7,9 @@ import { TemplateKind } from '../../core/models/template.model';
 import {
   CreativeAiSettings,
   Deck,
+  DEFAULT_GENERATION_CONFIG,
   DIAGRAM_SLIDE_LAYOUTS,
+  GenerationConfig,
   LessonAiSettings,
   LookSettings,
   ProjectCreate,
@@ -82,6 +84,7 @@ export const RECOMMENDED_VIDEO_AI: VideoAiSettings = {
   visuals: 'balanced',
   ai_images: true,
   ai_image_limit: 10,
+  spoken_words: true,
   chapters: [],
 };
 
@@ -102,6 +105,7 @@ interface Saved {
   lessonAi: LessonAiSettings;
   creativeAi: CreativeAiSettings;
   videoAi?: VideoAiSettings;
+  generationConfig?: GenerationConfig;
   saveAsDefault: boolean;
   /** The failed project this wizard generates again, or null for a new project. */
   againOf: string | null;
@@ -151,6 +155,7 @@ export class WizardStore {
   readonly lessonAi = signal<LessonAiSettings>(RECOMMENDED_LESSON_AI);
   readonly creativeAi = signal<CreativeAiSettings>(RECOMMENDED_CREATIVE_AI);
   readonly videoAi = signal<VideoAiSettings>(RECOMMENDED_VIDEO_AI);
+  readonly generationConfig = signal<GenerationConfig>(DEFAULT_GENERATION_CONFIG);
   readonly saveAsDefault = signal(false);
   /** "Generate again": the failed project that gets the new run. Null: a new project. */
   readonly againOf = signal<string | null>(null);
@@ -355,6 +360,7 @@ export class WizardStore {
       lesson_ai: this.lessonAi(),
       creative_ai: this.creativeAi(),
       video_ai: this.videoAi(),
+      generation_config: this.generationConfig(),
       save_as_course_default: this.saveAsDefault(),
     };
   }
@@ -377,6 +383,7 @@ export class WizardStore {
       lessonAi: this.lessonAi(),
       creativeAi: this.creativeAi(),
       videoAi: this.videoAi(),
+      generationConfig: this.generationConfig(),
       saveAsDefault: this.saveAsDefault(),
       againOf: this.againOf(),
       fromTemplate: this.fromTemplate(),
@@ -417,6 +424,14 @@ export class WizardStore {
       this.lessonAi.set({ ...this.lessonAi(), ...saved.lessonAi, page_style: 'slides' });
     if (saved.creativeAi) this.creativeAi.set({ ...this.creativeAi(), ...saved.creativeAi });
     if (saved.videoAi) this.videoAi.set({ ...this.videoAi(), ...saved.videoAi });
+    if (saved.generationConfig) {
+      this.generationConfig.set({
+        presentation: { ...DEFAULT_GENERATION_CONFIG.presentation, ...saved.generationConfig.presentation },
+        visualization: { ...DEFAULT_GENERATION_CONFIG.visualization, ...saved.generationConfig.visualization },
+        output: { ...DEFAULT_GENERATION_CONFIG.output, ...saved.generationConfig.output },
+        plan_action: saved.generationConfig.plan_action ?? 'accept',
+      });
+    }
     this.saveAsDefault.set(saved.saveAsDefault === true);
     this.againOf.set(typeof saved.againOf === 'string' ? saved.againOf : null);
     const from = saved.fromTemplate;

@@ -34,6 +34,8 @@ export const LAYOUT_OPTIONS: Option<SlideLayout>[] = [
   { value: 'pyramid', label: 'Pyramid' },
   { value: 'timeline', label: 'Timeline' },
   { value: 'matrix', label: '2 × 2 matrix' },
+  { value: 'blocks', label: 'Block list (SmartArt)' },
+  { value: 'hexagons', label: 'Hexagons (SmartArt)' },
   { value: 'quiz', label: 'Quiz' },
 ];
 

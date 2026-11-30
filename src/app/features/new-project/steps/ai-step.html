@@ -22,6 +22,9 @@
     @if (store.mode() === 'video') {
       <ss-video-options />
     } @else {
+      @if (store.mode() === 'pdf_slides') {
+        <ss-generation-controls />
+      }
       <ss-ai-choices [mode]="store.mode()" />
     }
   </div>

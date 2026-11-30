@@ -34,6 +34,15 @@ export const FONT_OPTIONS: FontOption[] = [
   { name: 'Merriweather', note: 'Sturdy book serif' },
   { name: 'Nunito', note: 'Rounded and warm' },
   { name: 'IBM Plex Sans', note: 'Technical, engineering look' },
+  { name: 'Calibri', note: 'Classic Microsoft Office default' },
+  { name: 'Arial', note: 'Universal clean PowerPoint sans' },
+  { name: 'Aptos', note: 'Modern Microsoft Office default' },
+  { name: 'Times New Roman', note: 'Traditional academic serif' },
+  { name: 'Cambria', note: 'Classic academic serif for math' },
+  { name: 'Georgia', note: 'Warm, screen-friendly serif' },
+  { name: 'Verdana', note: 'Wide, high-legibility sans' },
+  { name: 'Tahoma', note: 'Compact, crisp sans' },
+  { name: 'Trebuchet MS', note: 'Humanist presentation sans' },
 ];
 
 let nextId = 0;
@@ -217,7 +226,12 @@ export class FontPicker {
   }
 
   protected family(name: CourseFont): string {
-    const serif = name === 'Source Serif 4' || name === 'Merriweather';
+    const serif =
+      name === 'Source Serif 4' ||
+      name === 'Merriweather' ||
+      name === 'Times New Roman' ||
+      name === 'Cambria' ||
+      name === 'Georgia';
     return `'${name}', ${serif ? 'serif' : 'sans-serif'}`;
   }
 

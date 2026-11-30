@@ -38,6 +38,19 @@
     </div>
   </article>
   <article class="mode">
+    <span class="mode__icon" aria-hidden="true"><ss-icon name="file" [size]="24" /></span>
+    <div>
+      <h2 class="text-h2">PDF to slides</h2>
+      <p class="mode__text">
+        Turn notes, chapters or worksheets into verified, structured teaching slides.
+      </p>
+      <p class="mode__tags">Smart Auto · native PowerPoint equations & visuals</p>
+      <a ssButton routerLink="/projects/new" [queryParams]="{ mode: 'pdf_slides' }"
+        >Start from PDF</a
+      >
+    </div>
+  </article>
+  <article class="mode">
     <span class="mode__icon" aria-hidden="true"><ss-icon name="video" [size]="24" /></span>
     <div>
       <h2 class="text-h2">Make a video</h2>

@@ -27,6 +27,8 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const ROLE_NAMES = ['Main', 'Second', 'Text', 'Background'];
 const LOGO_PLACE: Record<SlidesLogo, string> = {
   cover_footer: 'big on the first slide, small in the footer of every other slide',
+  cover_top_right: 'big on the first slide, small at the top right of every other slide',
+  top_right: 'small at the top right of every slide',
   cover: 'big on the first slide only',
   footer: 'small in the footer of every slide',
   none: 'not on the slides',

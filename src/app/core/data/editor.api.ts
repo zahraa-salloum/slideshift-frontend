@@ -113,11 +113,11 @@ export class EditorApi {
     return this.http.post<EditorState>(this.figure(projectId, figureId, '/numbers'), { values });
   }
 
-  /** Explain with an animation: the run's model plans an explanation of one slide, code checks it and
-   * draws it as a looping GIF. It becomes a version of the slide's figure (or of a new picture place),
-   * not put on the page. One small model call. */
-  explainSlide(projectId: string, slide: number): Observable<EditorState> {
-    return this.http.post<EditorState>(this.url(projectId, `/slides/${slide}/explain`), {});
+  /** Transform slide (style transform: the slide's own lines rebuilt as a diagram) or Explain with an
+   * animation (style illustrate: a drawing of the slide's concept). Both are timed builds put on the slide.
+   * One small model call. */
+  explainSlide(projectId: string, slide: number, style: 'transform' | 'illustrate' = 'transform'): Observable<EditorState> {
+    return this.http.post<EditorState>(this.url(projectId, `/slides/${slide}/explain`), {}, { params: { style } });
   }
 
   /** A looping GIF of one picture of the figure, made by code (no model, no cost). It becomes a

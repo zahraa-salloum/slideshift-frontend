@@ -665,10 +665,13 @@ export class EditorPage {
 
   /** The slide whose new explanation is on the page, waiting for Keep, Try again or Discard. */
   protected readonly explained = signal<string | null>(null);
+  /** Which one Try again repeats: Transform slide or Explain with an animation. */
+  private explainStyle: 'transform' | 'illustrate' = 'transform';
 
   /** Explain with an animation: the explanation is made and put on the slide at once (the backend keeps it
    * as a version and uses it), so the lecturer sees it where it will be, then keeps it or not. */
-  protected explainSlide(): void {
+  protected explainSlide(style: 'transform' | 'illustrate' = this.explainStyle): void {
+    this.explainStyle = style;
     const s = this.state();
     const item = this.current();
     if (!s || !item) return;
@@ -677,8 +680,10 @@ export class EditorPage {
     const key = item.key;
     this.notice.set(null);
     this.run(
-      'Planning the explanation and drawing it (about 40 seconds)',
-      this.api.explainSlide(s.project_id, number),
+      style === 'illustrate'
+        ? 'Drawing an illustration of the idea (about 40 seconds)'
+        : 'Transforming the slide (about 40 seconds)',
+      this.api.explainSlide(s.project_id, number, style),
     ).subscribe((next) => {
       if (next) this.explained.set(key);
     });
