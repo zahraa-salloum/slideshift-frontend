@@ -385,9 +385,10 @@ export function isAiPicture(t: VideoAiText): boolean {
                       }
                     }
                     @if (review.scene_options[sceneNumber() - 1]; as options) {
-                      @if (options.figures.length && !review.locked.includes(sceneNumber())) {
+                      @if ((options.figures.length || options.scattering) && !review.locked.includes(sceneNumber())) {
                         <fieldset class="visual-fields">
                           <legend>Illustration</legend>
+                          @if (visual().animation !== 'scattering') {
                           <label class="studio-field">Source figure
                             <select #figure [value]="visual().figure" (change)="editVisual('figure', figure.value)">
                               <option value="">Choose a figure</option>
@@ -396,6 +397,7 @@ export function isAiPicture(t: VideoAiText): boolean {
                               }
                             </select>
                           </label>
+                          }
                           <label class="studio-field">Scene title
                             <input #sceneTitle maxlength="80" [value]="visual().title"
                                    (input)="editVisual('title', sceneTitle.value)">
@@ -412,8 +414,11 @@ export function isAiPicture(t: VideoAiText): boolean {
                               </select>
                             </label>
                             <label class="studio-field">Reveal animation
-                              <select #motion [value]="visual().animation" (change)="editVisual('animation', $any(motion.value))">
+                              <select #motion [value]="visual().animation" (change)="setVisualAnimation($any(motion.value))">
                                 <option value="fade">Fade</option><option value="slide">Slide up</option><option value="zoom">Zoom in</option>
+                                @if (options.scattering) {
+                                  <option value="scattering">Rutherford particle paths</option>
+                                }
                               </select>
                             </label>
                             <label class="studio-field">Title color
@@ -430,7 +435,7 @@ export function isAiPicture(t: VideoAiText): boolean {
                                      (change)="editVisual('hold', +hold.value)">
                             </label>
                           </div>
-                          @if (options.equations.length) {
+                          @if (options.equations.length && visual().animation !== 'scattering') {
                             <label class="studio-field">Source equation
                               <select #eq [value]="visual().equation" (change)="editVisual('equation', eq.value)">
                                 <option value="">None</option>
@@ -438,7 +443,7 @@ export function isAiPicture(t: VideoAiText): boolean {
                               </select>
                             </label>
                           }
-                          <button ssButton size="sm" [disabled]="busy() || !visual().figure"
+                          <button ssButton size="sm" [disabled]="busy() || (!visual().figure && visual().animation !== 'scattering')"
                                   (click)="propose(c, 'visual', '', visual())">Preview illustration edit</button>
                         </fieldset>
                       }
@@ -477,7 +482,8 @@ export function isAiPicture(t: VideoAiText): boolean {
                         </label>
                         <button ssButton size="sm" variant="ghost" [disabled]="busy() || !scenePrompt().trim()"
                                 (click)="propose(c, 'prompt', scenePrompt())">Suggest narration</button>
-                        @if ((review.scene_options[sceneNumber() - 1]?.figures?.length ?? 0) > 0) {
+                        @if ((review.scene_options[sceneNumber() - 1]?.figures?.length ?? 0) > 0
+                             || review.scene_options[sceneNumber() - 1]?.scattering) {
                           <button ssButton size="sm" variant="ghost" [disabled]="busy() || !scenePrompt().trim()"
                                   (click)="propose(c, 'visual_prompt', scenePrompt())">Suggest visual edit</button>
                         }
@@ -1180,6 +1186,12 @@ export class VideoPage implements OnInit {
 
   protected editVisual<K extends keyof VisualEdit>(key: K, value: VisualEdit[K]): void {
     this.visual.update((edit) => ({...edit, [key]: value}));
+  }
+
+  protected setVisualAnimation(animation: VisualEdit['animation']): void {
+    this.visual.update((edit) => animation === 'scattering'
+      ? {...edit, animation, figure: '', equation: ''}
+      : {...edit, animation});
   }
 
   protected findingScene(message: string, chapter: VideoChapter): number | null {

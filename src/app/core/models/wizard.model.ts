@@ -192,6 +192,21 @@ export const ALL_VISUAL_CATEGORIES: readonly { id: VisualCategory; label: string
   { id: 'structured_tables', label: 'Structured Tables' },
 ];
 
+export type VerificationLevel = 'source_only' | 'smart_academic' | 'deep_scientific';
+
+export interface AcademicVerificationConfig {
+  verification_level: VerificationLevel;
+  scientific_factual_verification: boolean;
+  mathematical_equation_verification: boolean;
+  scientific_constants_units: boolean;
+  scientific_illustration_verification: boolean;
+  outdated_information_detection: boolean;
+  external_evidence_retrieval: boolean;
+  supplementary_explanations: boolean;
+  additional_examples: boolean;
+  research_enrichment: boolean;
+}
+
 export interface GenerationConfig {
   presentation: {
     control_mode: ControlMode;
@@ -216,8 +231,22 @@ export interface GenerationConfig {
     knowledge_checks: boolean;
     progressive_reveals: boolean;
   };
+  academic?: AcademicVerificationConfig;
   plan_action: 'accept' | 'edit' | 'bypass';
 }
+
+export const DEFAULT_ACADEMIC_CONFIG: AcademicVerificationConfig = {
+  verification_level: 'smart_academic',
+  scientific_factual_verification: true,
+  mathematical_equation_verification: true,
+  scientific_constants_units: true,
+  scientific_illustration_verification: true,
+  outdated_information_detection: true,
+  external_evidence_retrieval: true,
+  supplementary_explanations: false,
+  additional_examples: false,
+  research_enrichment: false,
+};
 
 export const DEFAULT_GENERATION_CONFIG: GenerationConfig = {
   presentation: {
@@ -243,6 +272,7 @@ export const DEFAULT_GENERATION_CONFIG: GenerationConfig = {
     knowledge_checks: false,
     progressive_reveals: false,
   },
+  academic: { ...DEFAULT_ACADEMIC_CONFIG },
   plan_action: 'accept',
 };
 

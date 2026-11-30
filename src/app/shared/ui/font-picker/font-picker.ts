@@ -102,11 +102,15 @@ let nextId = 0;
   styles: `
     :host {
       display: block;
+      min-width: 0;
+      max-width: 100%;
     }
     .frame {
       display: flex;
       align-items: center;
       gap: var(--space-2);
+      min-width: 0;
+      max-width: 100%;
     }
     .track {
       flex: 1;
@@ -189,6 +193,11 @@ let nextId = 0;
     .note {
       font: 400 12px/1.4 var(--font-sans);
       color: var(--color-text-secondary);
+    }
+    @media (max-width: 1200px) {
+      .track {
+        grid-auto-columns: calc((100% - 2 * var(--space-3)) / 3);
+      }
     }
     @media (max-width: 640px) {
       .track {

@@ -16,6 +16,11 @@
       [disabled]="!state()?.can_undo"
       (click)="undo()"
     ></button>
+    <button ssButton type="button" [disabled]="!state()" (click)="openAcademicReview()">
+      <ss-icon name="check-circle" [size]="20" /><span class="btn-label"
+        >Academic Review{{ academicPending() ? ' (' + academicPending() + ')' : '' }}</span
+      >
+    </button>
     <button ssButton type="button" [disabled]="!state()" (click)="preview()">
       <ss-icon name="eye" [size]="20" /><span class="btn-label">Preview</span>
     </button>
@@ -60,11 +65,24 @@
       <span
         ><span class="menu__label">PowerPoint (.pptx)</span
         ><span class="menu__meta"
-          >Editable text, lists, tables, and SmartArt shapes in your course's template. Opens in
-          PowerPoint and Google Slides.</span
+          >Editable text, lists, tables, and diagram shapes. Opens in PowerPoint and Google Slides.</span
         ></span
       >
     </button>
+    @if (nativePowerPoint()) {
+      <button
+        type="button"
+        class="menu__item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="download('pptx', 'native_powerpoint')"
+      >
+        <span class="menu__icon"><ss-icon name="monitor" [size]="20" /></span>
+        <span>
+          <span class="menu__label">PowerPoint with SmartArt (.pptx)</span>
+          <span class="menu__meta">Edit supported diagrams and equations in Microsoft PowerPoint.</span>
+        </span>
+      </button>
+    }
     <hr />
     <button
       type="button"
@@ -78,6 +96,36 @@
         ><span class="menu__meta">Slide {{ current()?.number }} as a single page.</span></span
       >
     </button>
+    <hr />
+    <button
+      type="button"
+      class="menu__item"
+      cdkMenuItem
+      (cdkMenuItemTriggered)="downloadAcademicReport()"
+    >
+      <span class="menu__icon"><ss-icon name="check-circle" [size]="20" /></span>
+      <span
+        ><span class="menu__label">Academic Verification Report (.md)</span
+        ><span class="menu__meta"
+          >Claims, equations, references, and user approval log.</span
+        ></span
+      >
+    </button>
+    @if (academicUnresolvedCrit()) {
+      <button
+        type="button"
+        class="menu__item menu__item--compact menu__warn"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="openAcademicReview()"
+      >
+        <ss-icon name="alert" [size]="16" />
+        <span
+          >{{ academicUnresolvedCrit() }} unresolved critical scientific/math
+          {{ academicUnresolvedCrit() === 1 ? 'issue' : 'issues' }} — not verified</span
+        >
+        <span class="menu__warn-action">Review</span>
+      </button>
+    }
     @if (attention()) {
       <button
         type="button"
@@ -559,3 +607,15 @@
     />
   }
 </div>
+
+@if (academicOpen() && state(); as s) {
+  <ss-academic-review-panel
+    [projectId]="s.project_id"
+    [data]="academicData()"
+    [loading]="academicLoading()"
+    [error]="academicError()"
+    (close)="academicOpen.set(false)"
+    (navigateSlide)="goToSlide($event); academicOpen.set(false)"
+    (updated)="onAcademicUpdated($event)"
+  />
+}

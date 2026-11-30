@@ -90,14 +90,14 @@ import { WizardStore } from '../wizard.store';
         </div>
         <p class="hint">Each scene uses the book's own figure first, then a diagram drawn from the slide, then a matching illustration.</p>
         <label class="toggle">
-          <input type="checkbox" [checked]="ai().ai_images ?? true"
+          <input type="checkbox" [checked]="ai().ai_images ?? false"
             (change)="set({ ai_images: checked($event) })" />
           <span>
             <strong>AI images for the other scenes</strong>
             <span class="hint">An image model draws a picture with no writing in it, captioned "AI generated image". You approve each one. A short description of the scene is sent to the image provider, and each image costs about 3 cents.</span>
           </span>
         </label>
-        @if (ai().ai_images ?? true) {
+        @if (ai().ai_images ?? false) {
           <label class="limit">
             <span>At most</span>
             <input type="number" min="0" max="20" [value]="ai().ai_image_limit ?? 10"

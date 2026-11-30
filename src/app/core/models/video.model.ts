@@ -61,13 +61,14 @@ export interface VisualEdit {
   figure: string;
   size: 'standard' | 'large' | 'wide';
   placement: 'left' | 'center' | 'right';
-  animation: 'fade' | 'slide' | 'zoom';
+  animation: 'fade' | 'slide' | 'zoom' | 'scattering';
   reveal: number;
   hold: number;
   equation: string;
   accent: 'task' | 'whole' | 'chalk';
 }
 export interface StudioSceneOptions {
+  scattering?: boolean;
   figures: { id: string; page: number; label: string }[];
   equations: string[];
 }

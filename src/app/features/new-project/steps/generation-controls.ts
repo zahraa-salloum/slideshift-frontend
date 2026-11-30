@@ -3,11 +3,14 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { WizardApi } from '../../../core/data/wizard.api';
 import {
   ALL_VISUAL_CATEGORIES,
+  AcademicVerificationConfig,
   AudienceLevel,
   ControlMode,
+  DEFAULT_ACADEMIC_CONFIG,
   DetailLevel,
   PresentationMode,
   ProposedPlan,
+  VerificationLevel,
   VisualCategory,
   VisualDensity,
   VisualMode,
@@ -263,7 +266,7 @@ const VISUAL_DENSITIES: readonly { id: VisualDensity; label: string }[] = [
               (change)="setExportProfile($any($event.target).value)"
             >
               <option value="universal">Universal PPTX (PowerPoint + Google Slides — Recommended)</option>
-              <option value="native_powerpoint">Native PowerPoint (Editable OMML Equations)</option>
+              <option value="native_powerpoint">Native PowerPoint (Editable SmartArt and Equations)</option>
               <option value="perfect_fidelity">Perfect Fidelity (High-DPI Image Slides)</option>
             </select>
           </label>
@@ -296,6 +299,90 @@ const VISUAL_DENSITIES: readonly { id: VisualDensity; label: string }[] = [
         </div>
       </section>
 
+      <!-- 4. Academic Intelligence & Scientific Verification -->
+      <section class="gc-card" aria-label="Academic Intelligence">
+        <div class="gc-head">
+          <h2 class="gc-title">4. Academic Intelligence &amp; Equation Verification</h2>
+          <span class="gc-badge">{{ acad().verification_level.replace('_', ' ') }}</span>
+        </div>
+        <p class="gc-hint">
+          Verify scientific claims, equations, physical constants, and units. Source-only mode never performs external searches.
+        </p>
+        <div class="gc-grid">
+          <button
+            type="button"
+            class="gc-opt"
+            [class.on]="acad().verification_level === 'source_only'"
+            (click)="setVerificationLevel('source_only')"
+          >
+            <strong>Source-Only Verification</strong>
+            <span>Checks source fidelity &amp; local SymPy math only. No external web/literature search. (+0s, $0.00)</span>
+          </button>
+          <button
+            type="button"
+            class="gc-opt"
+            [class.on]="acad().verification_level === 'smart_academic'"
+            (click)="setVerificationLevel('smart_academic')"
+          >
+            <strong>Smart Academic (Recommended)</strong>
+            <span>Verifies claims, equations, constants &amp; retrieves OpenAlex/Crossref references for flagged items. (~+5s, &lt;$0.01)</span>
+          </button>
+          <button
+            type="button"
+            class="gc-opt"
+            [class.on]="acad().verification_level === 'deep_scientific'"
+            (click)="setVerificationLevel('deep_scientific')"
+          >
+            <strong>Deep Scientific Verification</strong>
+            <span>Exhaustive equation, dimensional &amp; literature cross-checking with expanded references. (~+12s, ~$0.02)</span>
+          </button>
+        </div>
+
+        <details style="margin-top: 12px;">
+          <summary style="cursor: pointer; font-size: 0.85rem; font-weight: 600; color: #334155;">
+            Configure verification &amp; enrichment checks (9 controls)
+          </summary>
+          <div class="gc-checks" style="margin-top: 10px;">
+            <label class="gc-check">
+              <input type="checkbox" [checked]="acad().scientific_factual_verification" (change)="setAcad('scientific_factual_verification', $any($event.target).checked)" />
+              <span>Scientific factual verification</span>
+            </label>
+            <label class="gc-check">
+              <input type="checkbox" [checked]="acad().mathematical_equation_verification" (change)="setAcad('mathematical_equation_verification', $any($event.target).checked)" />
+              <span>Mathematical equation verification</span>
+            </label>
+            <label class="gc-check">
+              <input type="checkbox" [checked]="acad().scientific_constants_units" (change)="setAcad('scientific_constants_units', $any($event.target).checked)" />
+              <span>Scientific constants &amp; units</span>
+            </label>
+            <label class="gc-check">
+              <input type="checkbox" [checked]="acad().scientific_illustration_verification" (change)="setAcad('scientific_illustration_verification', $any($event.target).checked)" />
+              <span>Scientific illustration verification</span>
+            </label>
+            <label class="gc-check">
+              <input type="checkbox" [checked]="acad().outdated_information_detection" (change)="setAcad('outdated_information_detection', $any($event.target).checked)" />
+              <span>Outdated information detection</span>
+            </label>
+            <label class="gc-check">
+              <input type="checkbox" [checked]="acad().external_evidence_retrieval" [disabled]="acad().verification_level === 'source_only'" (change)="setAcad('external_evidence_retrieval', $any($event.target).checked)" />
+              <span>External academic evidence retrieval</span>
+            </label>
+            <label class="gc-check">
+              <input type="checkbox" [checked]="acad().supplementary_explanations" (change)="setAcad('supplementary_explanations', $any($event.target).checked)" />
+              <span>Supplementary academic explanations</span>
+            </label>
+            <label class="gc-check">
+              <input type="checkbox" [checked]="acad().additional_examples" (change)="setAcad('additional_examples', $any($event.target).checked)" />
+              <span>Additional educational examples</span>
+            </label>
+            <label class="gc-check">
+              <input type="checkbox" [checked]="acad().research_enrichment" [disabled]="acad().verification_level === 'source_only'" (change)="setAcad('research_enrichment', $any($event.target).checked)" />
+              <span>Research enrichment</span>
+            </label>
+          </div>
+        </details>
+      </section>
+
       <div class="gc-integrity">
         Mandatory Scientific Integrity, Source Preservation & Math Render Validation remain active in all modes.
       </div>
@@ -313,6 +400,10 @@ export class GenerationControls {
   protected readonly visualCategories = ALL_VISUAL_CATEGORIES;
 
   protected readonly cfg = computed(() => this.store.generationConfig());
+  protected readonly acad = computed<AcademicVerificationConfig>(() => ({
+    ...DEFAULT_ACADEMIC_CONFIG,
+    ...(this.cfg().academic ?? {}),
+  }));
   protected readonly plan = signal<ProposedPlan | null>(null);
 
   constructor() {
@@ -437,5 +528,28 @@ export class GenerationControls {
       ...c,
       output: { ...c.output, [key]: value },
     }));
+  }
+
+  protected setVerificationLevel(level: VerificationLevel): void {
+    this.store.generationConfig.update((c) => {
+      const cur = { ...DEFAULT_ACADEMIC_CONFIG, ...(c.academic ?? {}) };
+      const external = level === 'source_only' ? false : true;
+      return {
+        ...c,
+        academic: {
+          ...cur,
+          verification_level: level,
+          external_evidence_retrieval: external,
+          research_enrichment: level === 'deep_scientific' ? true : (level === 'source_only' ? false : cur.research_enrichment),
+        },
+      };
+    });
+  }
+
+  protected setAcad(key: keyof Omit<AcademicVerificationConfig, 'verification_level'>, value: boolean): void {
+    this.store.generationConfig.update((c) => {
+      const cur = { ...DEFAULT_ACADEMIC_CONFIG, ...(c.academic ?? {}) };
+      return { ...c, academic: { ...cur, [key]: value } };
+    });
   }
 }

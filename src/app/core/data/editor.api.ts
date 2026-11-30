@@ -13,6 +13,78 @@ import {
 } from '../models/editor.model';
 import { ProjectMode } from '../models/project.model';
 
+export interface AcademicReference {
+  source: string;
+  title: string;
+  authors: string;
+  year: number | null;
+  url: string;
+  doi?: string;
+  snippet: string;
+}
+
+export interface AcademicReviewItem {
+  id: string;
+  slide: number;
+  source_page: number;
+  item_type: 'claim' | 'equation' | 'constant_unit' | 'illustration' | 'outdated';
+  severity: 'critical' | 'warning' | 'info';
+  verification_status: 'source_supported' | 'externally_supported' | 'potential_error' | 'outdated' | 'unclear' | 'unverified';
+  approval_status: 'pending' | 'accepted' | 'rejected' | 'kept_original' | 'edited';
+  original_source: string;
+  current_generated: string;
+  proposed_correction: string;
+  original_html_eq?: string;
+  proposed_html_eq?: string;
+  reason: string;
+  math_verification?: { verifiable?: boolean; equivalent?: boolean | null; method?: string; reason?: string };
+  dimensional_verification?: { status?: string; detail?: string };
+  scientific_verification?: { status?: string; detail?: string };
+  references: AcademicReference[];
+  assumptions?: string[];
+  limitations?: string[];
+}
+
+export interface AcademicReviewSummary {
+  total_claims_evaluated: number;
+  source_supported_claims: number;
+  externally_supported_claims: number;
+  equations_evaluated: number;
+  scientifically_verified_equations: number;
+  potential_scientific_errors: number;
+  outdated_information: number;
+  unclear_explanations: number;
+  unverified_claims: number;
+  pending_user_decisions: number;
+  accepted_corrections: number;
+  rejected_corrections: number;
+  unresolved_critical_issues: number;
+}
+
+export interface AcademicRevisionEntry {
+  id: string;
+  version_kind: string;
+  label: string;
+  timestamp: string;
+  slide: number | null;
+  item_id: string | null;
+  action: string;
+  detail: string;
+}
+
+export interface AcademicReviewData {
+  project_id: string;
+  run_id: string;
+  config: Record<string, any>;
+  evidence_retrieval_status: string;
+  external_queries_executed: number;
+  summary: AcademicReviewSummary;
+  items: AcademicReviewItem[];
+  revisions: AcademicRevisionEntry[];
+  can_undo: boolean;
+  can_redo: boolean;
+}
+
 // The names the API serves, with the closing Thank you slide (row 237: Preview threw on it).
 const PAGE_NAME = /^(lesson|slide-\d{1,3}|look-slide-\d{1,3}|screen-s\d{1,3}|patch-before|patch-after|thank-you)$/;
 
@@ -244,9 +316,15 @@ export class EditorApi {
     return this.url(projectId, `/figures/${encodeURIComponent(figureId)}${path}`);
   }
 
-  download(projectId: string, kind: DownloadKind, slide?: number): Observable<Blob> {
+  download(
+    projectId: string,
+    kind: DownloadKind,
+    slide?: number,
+    profile?: 'native_powerpoint',
+  ): Observable<Blob> {
     let params = new HttpParams().set('kind', kind);
     if (slide) params = params.set('slide', slide);
+    if (profile) params = params.set('profile', profile);
     return this.http.get(this.url(projectId, '/download'), { params, responseType: 'blob' });
   }
 
@@ -270,6 +348,38 @@ export class EditorApi {
   screenPictureUrl(projectId: string, screen: number, token: string, version: string): string {
     const query = new HttpParams().set('token', token).set('v', version).toString();
     return `${this.base}/projects/${encodeURIComponent(projectId)}/screen-pictures/${screen}?${query}`;
+  }
+
+  academicReview(projectId: string): Observable<AcademicReviewData> {
+    return this.http.get<AcademicReviewData>(
+      `${this.base}/projects/${encodeURIComponent(projectId)}/academic-review`,
+    );
+  }
+
+  decideAcademicItem(
+    projectId: string,
+    itemId: string,
+    action: 'accept' | 'reject' | 'keep_original' | 'edit' | 'restore' | 'undo' | 'redo',
+    editedText?: string,
+  ): Observable<AcademicReviewData> {
+    return this.http.post<AcademicReviewData>(
+      `${this.base}/projects/${encodeURIComponent(projectId)}/academic-review/items/${encodeURIComponent(itemId)}/decide`,
+      { action, edited_text: editedText ?? null },
+    );
+  }
+
+  reverifyAcademicItem(projectId: string, itemId: string): Observable<AcademicReviewData> {
+    return this.http.post<AcademicReviewData>(
+      `${this.base}/projects/${encodeURIComponent(projectId)}/academic-review/items/${encodeURIComponent(itemId)}/reverify`,
+      {},
+    );
+  }
+
+  downloadAcademicReport(projectId: string): Observable<Blob> {
+    return this.http.get(
+      `${this.base}/projects/${encodeURIComponent(projectId)}/academic-review/report`,
+      { responseType: 'blob' },
+    );
   }
 
   originalUrl(projectId: string, slide: number, token: string): string {

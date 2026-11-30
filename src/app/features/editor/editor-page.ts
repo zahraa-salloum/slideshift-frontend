@@ -18,7 +18,8 @@ import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, concatMap, filter, from, last, switchMap } from 'rxjs';
 
-import { EditorApi } from '../../core/data/editor.api';
+import { AcademicReviewData, EditorApi } from '../../core/data/editor.api';
+import { AcademicReviewPanel } from './academic-review-panel';
 import { ProjectsApi } from '../../core/data/projects.api';
 import { WorkspaceStore } from '../../core/data/workspace.store';
 import { toApiError } from '../../core/http/api-error';
@@ -34,7 +35,7 @@ import {
   EditorState,
   KIND_LABEL,
 } from '../../core/models/editor.model';
-import { MODE_LABEL, Project } from '../../core/models/project.model';
+import { MODE_LABEL, Project, slidesChoices } from '../../core/models/project.model';
 import { plural } from '../../shared/utils/format';
 import { Alert } from '../../shared/ui/alert/alert';
 import { Button } from '../../shared/ui/button/button';
@@ -229,6 +230,7 @@ export function checkSummary(checks: Check[]): string {
     FigureEditor,
     ProposedChange,
     EditTextPanel,
+    AcademicReviewPanel,
   ],
   templateUrl: './editor-page.html',
   styleUrl: './editor-page.css',
@@ -283,6 +285,59 @@ export class EditorPage {
   protected readonly listHidden = signal(false);
   /** Edit text: the right hand panel shows a field for every text of the slide or screen. */
   protected readonly editing = signal(false);
+  /** Academic & Scientific Equation Verification Review Center drawer state. */
+  protected readonly academicOpen = signal(false);
+  protected readonly academicData = signal<AcademicReviewData | null>(null);
+  protected readonly academicLoading = signal(false);
+  protected readonly academicError = signal<string | null>(null);
+  protected readonly academicPending = computed(
+    () => this.academicData()?.summary.pending_user_decisions ?? 0,
+  );
+  protected readonly academicUnresolvedCrit = computed(
+    () => this.academicData()?.summary.unresolved_critical_issues ?? 0,
+  );
+
+  protected openAcademicReview(): void {
+    this.academicOpen.set(true);
+    this.loadAcademicReview();
+  }
+
+  protected loadAcademicReview(): void {
+    const pid = this.id();
+    if (!pid) return;
+    this.academicLoading.set(true);
+    this.academicError.set(null);
+    this.api.academicReview(pid).subscribe({
+      next: (res) => {
+        this.academicData.set(res);
+        this.academicLoading.set(false);
+      },
+      error: (e) => {
+        this.academicError.set(toApiError(e).message);
+        this.academicLoading.set(false);
+      },
+    });
+  }
+
+  protected onAcademicUpdated(next: AcademicReviewData): void {
+    this.academicData.set(next);
+    // Reload editor state so the live slide preview iframe refreshes immediately!
+    this.api.state(this.id()).subscribe({
+      next: (st) => this.state.set(st),
+      error: () => {},
+    });
+  }
+
+  protected downloadAcademicReport(): void {
+    this.api.downloadAcademicReport(this.id()).subscribe((blob) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `academic_verification_report_${this.id().slice(0, 8)}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
   /** New words by field path, not saved yet. */
   protected readonly draft = signal<Record<string, string>>({});
   /** The fit check of the current draft. Null until checked, and again after any change. */
@@ -298,6 +353,7 @@ export class EditorPage {
   protected readonly thankYouKey = THANK_YOU_KEY;
 
   protected readonly lesson = computed(() => this.state()?.mode === 'lesson');
+  protected readonly nativePowerPoint = computed(() => slidesChoices(this.state()?.mode));
   protected readonly focused = computed(() => this.focus() && !this.lesson());
   protected readonly noun = computed(() => (this.lesson() ? 'screen' : 'slide'));
   protected readonly items = computed(() => (this.state()?.items ?? []).filter((i) => !i.deleted));
@@ -992,14 +1048,14 @@ export class EditorPage {
     });
   }
 
-  protected download(kind: DownloadKind): void {
+  protected download(kind: DownloadKind, profile?: 'native_powerpoint'): void {
     const s = this.state();
     const p = this.project();
     if (!s || !p) return;
     const slide = kind === 'slide_pdf' ? Number(this.current()?.key) : undefined;
     this.error.set(null);
     this.actions
-      .other('Preparing the download', this.api.download(s.project_id, kind, slide))
+      .other('Preparing the download', this.api.download(s.project_id, kind, slide, profile))
       .subscribe((blob) => {
         if (!blob) return;
         const extension =
@@ -1073,7 +1129,10 @@ export class EditorPage {
       error: (e: unknown) => this.error.set(toApiError(e).message),
     });
     this.api.state(id).subscribe({
-      next: (state) => this.state.set(state),
+      next: (state) => {
+        this.state.set(state);
+        this.loadAcademicReview();
+      },
       error: (e: unknown) => {
         const err = toApiError(e);
         if (err.code === 'result_not_ready') {

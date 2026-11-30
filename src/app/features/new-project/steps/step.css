@@ -20,7 +20,13 @@
   align-items: start;
 }
 
+.with-aside > * {
+  min-width: 0;
+}
+
 .group {
+  min-width: 0;
+  max-width: 100%;
   margin-bottom: var(--space-8);
   border: 0;
   padding: 0;
