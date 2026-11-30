@@ -25,6 +25,7 @@ import {
   VideoClaim,
   VideoReview,
   VideoRevisionAction,
+  VisualEdit,
   VideoExport,
 } from '../../core/models/video.model';
 import { Alert } from '../../shared/ui/alert/alert';
@@ -48,7 +49,8 @@ const PLAYER_W = 1100;
 const PLAYER_H = 790;
 const AI_PICTURE = /^AI generated image:\s*/i;
 
-type Tab = 'review' | 'checks' | 'script' | 'studio';
+type Workspace = 'preview' | 'studio' | 'verification';
+type Tab = 'review' | 'checks' | 'script' | 'studio' | 'verification';
 
 /** "1:05" from 65 seconds. */
 export function clock(seconds: number | null): string {
@@ -109,6 +111,17 @@ export function isAiPicture(t: VideoAiText): boolean {
       </div>
     </header>
 
+    @if (current(); as c) {
+      <nav class="workspace-tabs" aria-label="Video workspace">
+        <button type="button" [class.active]="workspace() === 'preview'"
+                (click)="openWorkspace(c, 'preview')">Preview</button>
+        <button type="button" [class.active]="workspace() === 'studio'"
+                (click)="openWorkspace(c, 'studio')">Video Studio</button>
+        <button type="button" [class.active]="workspace() === 'verification'"
+                (click)="openWorkspace(c, 'verification')">Verification Center</button>
+      </nav>
+    }
+
     <ng-template #downloads>
       @if (current(); as c) {
         <div class="menu menu--wide" cdkMenu>
@@ -141,7 +154,35 @@ export function isAiPicture(t: VideoAiText): boolean {
         <div class="skeleton"></div>
       </div>
     } @else {
-      <div class="layout">
+      <div class="layout" [class.layout--studio]="workspace() === 'studio'"
+           [class.layout--verification]="workspace() === 'verification'">
+        @if (workspace() === 'studio') {
+          <nav class="list scene-rail" aria-label="Scenes">
+            @if (current(); as c) {
+              <label class="studio-field">Chapter
+                <select [value]="c.number" #chapter (change)="pick(+chapter.value)">
+                  @for (item of video()!.chapters; track item.number) {
+                    <option [value]="item.number">{{ item.title }}</option>
+                  }
+                </select>
+              </label>
+              <h2>Scenes</h2>
+              <ol>
+                @for (beat of c.script; track $index) {
+                  <li><button class="row" type="button" [class.row--on]="sceneNumber() === $index + 1"
+                              [attr.aria-current]="sceneNumber() === $index + 1 ? 'step' : null"
+                              [disabled]="busy()" (click)="selectScene(c, $index + 1)">
+                    <span class="row__number">{{ $index + 1 }}</span>
+                    <span class="row__text">
+                      <span class="row__title">{{ beat.scene?.title || 'Scene ' + ($index + 1) }}</span>
+                      @if (beat.seconds) { <span class="row__kind">{{ beat.seconds.toFixed(1) }} s</span> }
+                    </span>
+                  </button></li>
+                }
+              </ol>
+            }
+          </nav>
+        } @else {
         <nav class="list" aria-label="Chapters">
           <div class="list__head"><h2>Chapters</h2></div>
           <ol role="list">
@@ -168,6 +209,8 @@ export function isAiPicture(t: VideoAiText): boolean {
           </ol>
         </nav>
 
+        }
+        @if (workspace() !== 'verification') {
         <main class="canvas" id="video-main">
           @if (current(); as c) {
             <div class="bar">
@@ -213,9 +256,11 @@ export function isAiPicture(t: VideoAiText): boolean {
             </div>
           }
         </main>
+        }
 
         @if (current(); as c) {
-          <aside class="inspector" aria-label="Review">
+          <aside class="inspector" [attr.aria-label]="workspace() === 'studio' ? 'Scene editor' : 'Video review'">
+            @if (workspace() !== 'studio') {
             <div class="tabs" role="tablist" aria-label="Review">
               <button type="button" role="tab" class="tab" [class.tab--on]="tab() === 'review'"
                       [attr.aria-selected]="tab() === 'review'" (click)="tab.set('review')">
@@ -229,13 +274,18 @@ export function isAiPicture(t: VideoAiText): boolean {
                       [attr.aria-selected]="tab() === 'script'" (click)="tab.set('script')">
                 Script
               </button>
-              <button type="button" role="tab" class="tab" [class.tab--on]="tab() === 'studio'"
-                      [attr.aria-selected]="tab() === 'studio'" (click)="openStudio(c)">
-                Studio
-              </button>
+              @if (workspace() === 'verification') {
+                <button type="button" role="tab" class="tab" [class.tab--on]="tab() === 'verification'"
+                        [attr.aria-selected]="tab() === 'verification'" (click)="tab.set('verification')">
+                  Claims
+                </button>
+              }
             </div>
 
-            <div class="inspector__body" role="tabpanel">
+            } @else {
+              <h2 class="scene-editor-title">Scene editor</h2>
+            }
+            <div class="inspector__body" [attr.role]="workspace() === 'studio' ? null : 'tabpanel'">
               @switch (tab()) {
                 @case ('review') {
                   @if (!c.ai_texts.length) {
@@ -295,7 +345,12 @@ export function isAiPicture(t: VideoAiText): boolean {
                             </summary>
                             <ul class="findings">
                               @for (f of check.findings.slice(0, 8); track $index) {
-                                <li>{{ f }}</li>
+                                <li>
+                                  {{ f }}
+                                  @if (findingScene(f, c); as beat) {
+                                    <button ssButton size="sm" variant="ghost" (click)="openStudio(c, 'studio', beat)">Edit scene {{ beat }}</button>
+                                  }
+                                </li>
                               }
                             </ul>
                           </details>
@@ -312,16 +367,81 @@ export function isAiPicture(t: VideoAiText): boolean {
                 @case ('studio') {
                   @if (studioError()) { <ss-alert tone="error">{{ studioError() }}</ss-alert> }
                   @if (studio(); as review) {
-                    @if (c.script.length) {
-                      <label class="studio-field">
-                        Scene
-                        <select #scenes [value]="sceneNumber()" [disabled]="busy()"
-                                (change)="selectScene(c, +scenes.value)">
-                          @for (beat of c.script; track $index) {
-                            <option [value]="$index + 1">{{ $index + 1 }}. {{ beat.scene?.title || 'Narration' }}</option>
+                    @if (highlightedClaim(); as key) {
+                      @if (claimById(review, key); as issue) {
+                        <div class="scene-finding">
+                          <strong>{{ evidenceLabel(issue.evidence) }}</strong>
+                          <p>{{ issue.statement }}</p>
+                          @if (issue.reason) { <p>{{ issue.reason }}</p> }
+                          @if (issue.evidence === 'SOURCE_SUPPORTED' && !issue.beats.includes(sceneNumber())
+                               && !review.locked.includes(sceneNumber()) && issue.review !== 'REJECTED') {
+                            <button ssButton size="sm" [disabled]="busy()"
+                                    (click)="propose(c, 'restore_claim', issue.id)">Preview restored source claim</button>
                           }
-                        </select>
-                      </label>
+                          @for (item of issue.sources; track item.ref) {
+                            <p><strong>Source page {{ item.page }}</strong> {{ item.text }}</p>
+                          }
+                        </div>
+                      }
+                    }
+                    @if (review.scene_options[sceneNumber() - 1]; as options) {
+                      @if (options.figures.length && !review.locked.includes(sceneNumber())) {
+                        <fieldset class="visual-fields">
+                          <legend>Illustration</legend>
+                          <label class="studio-field">Source figure
+                            <select #figure [value]="visual().figure" (change)="editVisual('figure', figure.value)">
+                              <option value="">Choose a figure</option>
+                              @for (item of options.figures; track item.id) {
+                                <option [value]="item.id">{{ item.label }} (page {{ item.page }})</option>
+                              }
+                            </select>
+                          </label>
+                          <label class="studio-field">Scene title
+                            <input #sceneTitle maxlength="80" [value]="visual().title"
+                                   (input)="editVisual('title', sceneTitle.value)">
+                          </label>
+                          <div class="visual-grid">
+                            <label class="studio-field">Size
+                              <select #size [value]="visual().size" (change)="editVisual('size', $any(size.value))">
+                                <option value="standard">Standard</option><option value="large">Large</option><option value="wide">Wide</option>
+                              </select>
+                            </label>
+                            <label class="studio-field">Position
+                              <select #place [value]="visual().placement" (change)="editVisual('placement', $any(place.value))">
+                                <option value="left">Left</option><option value="center">Center</option><option value="right">Right</option>
+                              </select>
+                            </label>
+                            <label class="studio-field">Reveal animation
+                              <select #motion [value]="visual().animation" (change)="editVisual('animation', $any(motion.value))">
+                                <option value="fade">Fade</option><option value="slide">Slide up</option><option value="zoom">Zoom in</option>
+                              </select>
+                            </label>
+                            <label class="studio-field">Title color
+                              <select #accent [value]="visual().accent" (change)="editVisual('accent', $any(accent.value))">
+                                <option value="task">Primary</option><option value="whole">Accent</option><option value="chalk">Text</option>
+                              </select>
+                            </label>
+                            <label class="studio-field">Reveal at {{ (visual().reveal * 100).toFixed(0) }}%
+                              <input #reveal type="range" min="0" max="0.65" step="0.05" [value]="visual().reveal"
+                                     (input)="editVisual('reveal', +reveal.value)">
+                            </label>
+                            <label class="studio-field">Reading hold (seconds)
+                              <input #hold type="number" min="0" max="12" step="0.5" [value]="visual().hold"
+                                     (change)="editVisual('hold', +hold.value)">
+                            </label>
+                          </div>
+                          @if (options.equations.length) {
+                            <label class="studio-field">Source equation
+                              <select #eq [value]="visual().equation" (change)="editVisual('equation', eq.value)">
+                                <option value="">None</option>
+                                @for (item of options.equations; track item) { <option [value]="item">{{ item }}</option> }
+                              </select>
+                            </label>
+                          }
+                          <button ssButton size="sm" [disabled]="busy() || !visual().figure"
+                                  (click)="propose(c, 'visual', '', visual())">Preview illustration edit</button>
+                        </fieldset>
+                      }
                     }
                     @if (review.can_revise && c.script.length) {
                       <button ssButton size="sm" variant="ghost" [disabled]="busy()"
@@ -353,43 +473,36 @@ export function isAiPicture(t: VideoAiText): boolean {
                       @if (review.can_prompt) {
                         <label class="studio-field">Ask Gemini
                           <textarea #prompt rows="2" maxlength="1200" [value]="scenePrompt()"
-                                    (input)="scenePrompt.set(prompt.value)" placeholder="Reorder the checked explanations in this scene"></textarea>
+                                    (input)="scenePrompt.set(prompt.value)" placeholder="Use the source diagram and reveal it with a zoom"></textarea>
                         </label>
                         <button ssButton size="sm" variant="ghost" [disabled]="busy() || !scenePrompt().trim()"
-                                (click)="propose(c, 'prompt', scenePrompt())">Preview suggestion</button>
+                                (click)="propose(c, 'prompt', scenePrompt())">Suggest narration</button>
+                        @if ((review.scene_options[sceneNumber() - 1]?.figures?.length ?? 0) > 0) {
+                          <button ssButton size="sm" variant="ghost" [disabled]="busy() || !scenePrompt().trim()"
+                                  (click)="propose(c, 'visual_prompt', scenePrompt())">Suggest visual edit</button>
+                        }
                       }
                     }
                     @if (draft(); as revision) {
                       <div class="studio-actions">
                         <button ssButton size="sm" variant="primary" [disabled]="busy()" (click)="applyRevision(c, revision, false)">Accept preview</button>
-                        <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="draft.set(null)">Close preview</button>
+                        <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="rejectRevision(c, revision)">Reject proposal</button>
+                        <button ssButton size="sm" variant="ghost" [disabled]="busy()"
+                                (click)="editProposal()">Edit proposal</button>
                       </div>
                     }
-                    <h3 class="small studio-title">Evidence and review</h3>
-                    @if (!review.claims.length) {
-                      <p class="note">This chapter has no saved claim evidence. You can still preview it and export a draft.</p>
-                    }
-                    @for (claim of review.claims; track claim.id) {
-                      @if (claim.beats.includes(sceneNumber()) || claim.evidence !== 'SOURCE_SUPPORTED') {
-                        <details class="studio-claim">
-                          <summary>{{ evidenceLabel(claim.evidence) }} &middot; {{ reviewLabel(claim.review) }}</summary>
-                          <p>{{ claim.statement || claim.id }}</p>
-                          @if (claim.reason) { <p class="note">{{ claim.reason }}</p> }
-                          @for (item of claim.sources; track item.ref) {
-                            <p class="note"><strong>Source page {{ item.page }}</strong><br>{{ item.text }}</p>
-                          }
-                          @if (claim.beats.length) { <p class="note">Used in scenes {{ claim.beats.join(', ') }}</p> }
-                          <div class="studio-actions">
-                            @if (claim.evidence !== 'CONTRADICTED') {
-                              <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="reviewClaim(c, claim.id, 'APPROVED')">
-                                {{ claim.evidence === 'UNVERIFIED' ? 'Accept uncertainty' : 'Approve' }}
-                              </button>
-                            }
-                            <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="reviewClaim(c, claim.id, 'REJECTED')">Reject</button>
-                            <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="reviewClaim(c, claim.id, 'DEFERRED')">Review later</button>
-                          </div>
-                        </details>
-                      }
+                    @if (selectedRevision(); as version) {
+                      <dl class="change-list">
+                        @if (version.before.narration !== version.after.narration) {
+                          <dt>Narration</dt><dd>{{ version.before.narration }} &rarr; {{ version.after.narration }}</dd>
+                        }
+                        @if (version.after.visual; as change) {
+                          <dt>Illustration</dt><dd>{{ change.size }}, {{ change.placement }}, {{ change.animation }}</dd>
+                          @if (change.equation) { <dt>Equation</dt><dd>{{ change.equation }}</dd> }
+                        }
+                        <dt>Duration</dt><dd>{{ version.before.seconds }} s &rarr; {{ version.after.seconds }} s</dd>
+                        <dt>Stage check</dt><dd>{{ version.stage }}</dd>
+                      </dl>
                     }
                     @if (review.history.length) {
                       <h3 class="small studio-title">Versions</h3>
@@ -398,11 +511,14 @@ export function isAiPicture(t: VideoAiText): boolean {
                       }
                       @for (version of review.history; track version.id) {
                         <div class="studio-version">
-                          <span>Scene {{ version.beat }} &middot; {{ version.status === 'draft' ? 'Draft' : 'Accepted' }}</span>
+                          <span><strong>{{ version.after.title || 'Scene ' + version.beat }}</strong><br>
+                            {{ version.action === 'visual_prompt' || version.action === 'prompt' ? 'Gemini' : 'Lecturer' }}
+                            &middot; {{ version.status }} &middot; {{ version.created }}
+                            <br>{{ version.id.slice(0, 8) }}</span>
                           @if (version.id === review.active) { <strong>Current</strong> }
                           @else if (version.status === 'accepted') {
                             <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="applyRevision(c, version.id, true)">Restore</button>
-                          } @else if (version.parent === review.active) {
+                          } @else if (version.status === 'draft' && version.parent === review.active) {
                             <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="selectScene(c, version.beat); draft.set(version.id)">Preview</button>
                           }
                         </div>
@@ -429,6 +545,43 @@ export function isAiPicture(t: VideoAiText): boolean {
                   } @else if (busy()) {
                     <p aria-live="polite">Loading scene review...</p>
                   }
+                }
+                @case ('verification') {
+                  @if (studioError()) { <ss-alert tone="error">{{ studioError() }}</ss-alert> }
+                  @if (studio(); as review) {
+                    <h3 class="small studio-title">Evidence and review</h3>
+                    @if (!review.claims.length) {
+                      <p class="note">This chapter has no saved claim evidence. You can still preview it and export a draft.</p>
+                    }
+                    @for (claim of review.claims; track claim.id) {
+                        <details class="studio-claim">
+                          <summary>{{ evidenceLabel(claim.evidence) }} &middot; {{ reviewLabel(claim.review) }}</summary>
+                          <p>{{ claim.statement || claim.id }}</p>
+                          @if (claim.reason) { <p class="note">{{ claim.reason }}</p> }
+                          @for (item of claim.sources; track item.ref) {
+                            <p class="note"><strong>Source page {{ item.page }}</strong><br>{{ item.text }}</p>
+                          }
+                          @if (claim.beats.length) { <p class="note">Used in scenes {{ claim.beats.join(', ') }}</p> }
+                          <div class="studio-actions">
+                            @if ((claim.beats[0] || claim.related_beats?.[0]); as beat) {
+                              <button ssButton size="sm" variant="ghost" [disabled]="busy()"
+                                      (click)="openStudio(c, 'studio', beat, claim.id)">Open scene in Studio</button>
+                            }
+                            @if (review.can_prompt && claim.sources.length && claim.evidence !== 'SOURCE_SUPPORTED') {
+                              <button ssButton size="sm" variant="ghost" [disabled]="busy()"
+                                      (click)="recheckClaim(c, claim.id)">Recheck cited source</button>
+                            }
+                            @if (claim.evidence !== 'CONTRADICTED') {
+                              <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="reviewClaim(c, claim.id, 'APPROVED')">
+                                {{ claim.evidence === 'UNVERIFIED' ? 'Accept uncertainty' : 'Approve' }}
+                              </button>
+                            }
+                            <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="reviewClaim(c, claim.id, 'REJECTED')">Reject</button>
+                            <button ssButton size="sm" variant="ghost" [disabled]="busy()" (click)="reviewClaim(c, claim.id, 'DEFERRED')">Review later</button>
+                          </div>
+                        </details>
+                    }
+                  } @else if (busy()) { <p aria-live="polite">Loading verification...</p> }
                 }
                 @case ('script') {
                   <ol class="script">
@@ -495,14 +648,46 @@ export function isAiPicture(t: VideoAiText): boolean {
       border-radius: var(--radius-lg);
       background: var(--color-skeleton);
     }
+    .workspace-tabs {
+      display: flex;
+      gap: var(--space-6);
+      padding: 0 var(--space-6);
+      border-bottom: 1px solid var(--color-border);
+      flex-shrink: 0;
+    }
+    .workspace-tabs button {
+      padding: 12px 0;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: none;
+      color: var(--color-text-secondary);
+      font: inherit;
+      cursor: pointer;
+    }
+    .workspace-tabs button.active { color: var(--color-brand-primary); border-color: currentColor; font-weight: 600; }
     .layout {
       display: grid;
       grid-template-columns: var(--sidebar-width) minmax(0, 1fr) 360px;
       flex: 1;
       min-height: 0;
     }
+    .layout--studio { grid-template-columns: 205px minmax(0, 1fr) minmax(355px, 28vw); }
+    .layout--verification { grid-template-columns: var(--sidebar-width) minmax(0, 1fr); }
+    .layout--verification .inspector__body { max-width: 1100px; width: 100%; }
+    .scene-rail h2, .scene-editor-title { font: 600 14px/1.4 var(--font-sans); margin: var(--space-4); }
+    .visual-fields, .scene-finding {
+      margin: 0 0 var(--space-4);
+      padding: var(--space-3);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+    }
+    .visual-fields legend { padding: 0 .35rem; font-weight: 600; }
+    .visual-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-3); }
+    .scene-finding p { margin-block: var(--space-2); }
+    .change-list { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2); margin-block: var(--space-4); }
+    .change-list dt { font-weight: 600; }
     @media (max-width: 1100px) {
-      .layout {
+      .layout, .layout--studio, .layout--verification {
         grid-template-columns: minmax(0, 1fr);
         overflow-y: auto;
       }
@@ -775,7 +960,7 @@ export function isAiPicture(t: VideoAiText): boolean {
       margin-block: var(--space-3);
       font-weight: 600;
     }
-    .studio-field textarea, .studio-field select {
+    .studio-field textarea, .studio-field select, .studio-field input:not([type=range]) {
       width: 100%;
       padding: var(--space-2);
       color: var(--color-text);
@@ -837,6 +1022,10 @@ export class VideoPage implements OnInit {
   protected readonly busy = signal(false);
   protected readonly selected = signal<number | null>(null);
   protected readonly tab = signal<Tab>('review');
+  protected readonly workspace = signal<Workspace>('preview');
+  protected readonly highlightedClaim = signal('');
+  protected readonly visual = signal<VisualEdit>(this.defaultVisual());
+  protected readonly selectedRevision = computed(() => this.studio()?.history.find((v) => v.id === this.draft()));
   protected readonly studio = signal<VideoStudio | null>(null);
   protected readonly studioError = signal('');
   protected readonly sceneNumber = signal(1);
@@ -914,14 +1103,26 @@ export class VideoPage implements OnInit {
     this.draft.set(null);
     this.selected.set(number);
     const chapter = this.current();
-    if (chapter && this.tab() === 'studio') this.openStudio(chapter);
+    if (chapter && this.workspace() !== 'preview') this.openStudio(chapter, this.workspace());
   }
 
-  protected openStudio(chapter: VideoChapter): void {
+  protected openWorkspace(chapter: VideoChapter, workspace: Workspace): void {
     if (this.busy()) return;
-    this.tab.set('studio');
+    if (workspace === 'preview') {
+      this.workspace.set(workspace);
+      this.tab.set('script');
+      return;
+    }
+    this.openStudio(chapter, workspace);
+  }
+
+  protected openStudio(chapter: VideoChapter, workspace: Workspace, beat = 1, claim = ''): void {
+    if (this.busy()) return;
+    this.workspace.set(workspace);
+    this.tab.set(workspace === 'studio' ? 'studio' : 'verification');
     this.studio.set(null);
-    this.selectScene(chapter, 1);
+    this.selectScene(chapter, beat);
+    this.highlightedClaim.set(claim);
     this.studioError.set('');
     this.busy.set(true);
     this.api.studio(this.id(), chapter.number).subscribe({
@@ -932,6 +1133,9 @@ export class VideoPage implements OnInit {
 
   protected selectScene(chapter: VideoChapter, scene: number): void {
     this.sceneNumber.set(scene);
+    this.highlightedClaim.set('');
+    const beat = chapter.script[scene - 1];
+    this.visual.set(beat?.visual_edit ?? {...this.defaultVisual(), title: beat?.scene?.title ?? ''});
     this.sceneText.set(chapter.script[scene - 1]?.say ?? '');
     this.scenePrompt.set('');
     this.draft.set(null);
@@ -969,12 +1173,57 @@ export class VideoPage implements OnInit {
       .join(' ');
   }
 
-  protected propose(chapter: VideoChapter, action: VideoRevisionAction, text: string): void {
+  private defaultVisual(): VisualEdit {
+    return {title: '', figure: '', size: 'large', placement: 'center', animation: 'fade',
+            reveal: 0, hold: 0, equation: '', accent: 'task'};
+  }
+
+  protected editVisual<K extends keyof VisualEdit>(key: K, value: VisualEdit[K]): void {
+    this.visual.update((edit) => ({...edit, [key]: value}));
+  }
+
+  protected findingScene(message: string, chapter: VideoChapter): number | null {
+    const match = /^\s*(?:Beat|Scene)\s+(\d+)\b/i.exec(message);
+    const beat = match ? Number(match[1]) : 0;
+    return beat >= 1 && beat <= chapter.script.length ? beat : null;
+  }
+
+  protected claimById(review: VideoStudio, id: string): VideoClaim | undefined {
+    return review.claims.find((claim) => claim.id === id);
+  }
+
+  protected editProposal(): void {
+    const version = this.selectedRevision();
+    if (version?.after.visual) this.visual.set(version.after.visual);
+    if (version?.after.narration) this.sceneText.set(version.after.narration);
+    this.draft.set(null);
+  }
+
+  protected rejectRevision(chapter: VideoChapter, revision: string): void {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.api.reject(this.id(), chapter.number, revision).subscribe({
+      next: (state) => { this.studio.set(state); this.draft.set(null); this.busy.set(false); },
+      error: (error: unknown) => this.studioFailed(error),
+    });
+  }
+
+  protected recheckClaim(chapter: VideoChapter, claim: string): void {
+    if (this.busy()) return;
+    this.studioError.set('');
+    this.busy.set(true);
+    this.api.recheck(this.id(), chapter.number, claim).subscribe({
+      next: (state) => { this.studio.set(state); this.busy.set(false); },
+      error: (error: unknown) => this.studioFailed(error),
+    });
+  }
+
+  protected propose(chapter: VideoChapter, action: VideoRevisionAction, text: string, visual?: VisualEdit): void {
     const review = this.studio();
     if (!review || this.busy()) return;
     this.studioError.set('');
     this.busy.set(true);
-    this.api.propose(this.id(), chapter.number, this.sceneNumber(), action, text, review.active).subscribe({
+    this.api.propose(this.id(), chapter.number, this.sceneNumber(), action, text, review.active, visual).subscribe({
       next: (result) => { this.studio.set(result.studio); this.draft.set(result.revision); this.busy.set(false); },
       error: (error: unknown) => this.studioFailed(error),
     });
