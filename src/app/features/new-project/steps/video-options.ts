@@ -136,7 +136,7 @@ import { WizardStore } from '../wizard.store';
           </button>
         }
       </div>
-      <p class="hint">Ava and Brian are the most natural voices. The narration text is sent to Microsoft to make the sound.</p>
+      <p class="hint">Ava and Emma are natural voices. The narration text is sent to Microsoft to make the sound.</p>
       <label class="toggle">
         <input type="checkbox" [checked]="ai().spoken_words ?? true"
           (change)="set({ spoken_words: checked($event) })" />
@@ -233,8 +233,7 @@ export class VideoOptions {
    * (Razan, 29 November 2026); "worker" (no choice made) is Ava. */
   protected readonly voices = computed(() => [
     { value: 'edge_ava' as const, label: 'Ava' },
-    { value: 'edge_brian' as const, label: 'Brian' },
-    { value: 'edge' as const, label: 'Andrew' },
+    { value: 'edge_emma' as const, label: 'Emma' },
   ]);
   protected readonly voiceNow = computed(() => {
     const voice = this.ai().voice ?? 'worker';

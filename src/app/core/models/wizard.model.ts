@@ -131,7 +131,7 @@ export interface VideoAiSettings {
   /** Quiz questions pause the video until the student answers. */
   questions: boolean;
   animation: 'model' | 'code' | 'illustrated';
-  voice?: 'worker' | 'edge' | 'edge_ava' | 'edge_brian';
+  voice?: 'worker' | 'edge' | 'edge_ava' | 'edge_emma' | 'edge_brian';
   mp4?: boolean | null;
   online_art?: boolean;
   /** How many beats show a picture or diagram (illustrated only). */

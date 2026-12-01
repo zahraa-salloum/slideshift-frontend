@@ -79,7 +79,7 @@ export const RECOMMENDED_VIDEO_AI: VideoAiSettings = {
   explanations: true,
   questions: true,
   animation: 'illustrated',
-  voice: 'edge',
+  voice: 'edge_ava',
   online_art: true,
   visuals: 'balanced',
   ai_images: false,
