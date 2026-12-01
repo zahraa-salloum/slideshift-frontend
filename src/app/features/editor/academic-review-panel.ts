@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
 import { AcademicReviewData, AcademicReviewItem, EditorApi } from '../../core/data/editor.api';
+import { toApiError } from '../../core/http/api-error';
 
 @Component({
   selector: 'ss-academic-review-panel',
@@ -89,6 +90,9 @@ import { AcademicReviewData, AcademicReviewItem, EditorApi } from '../../core/da
         </nav>
 
         <div class="ar-body">
+          @if (actionError(); as message) {
+            <p class="ar-banner warn" role="alert">{{ message }}</p>
+          }
           @if (loading()) {
             <p style="color:#475569; font-size:0.88rem;">Loading persisted academic verification records…</p>
           } @else if (error()) {
@@ -217,7 +221,9 @@ import { AcademicReviewData, AcademicReviewItem, EditorApi } from '../../core/da
                     @if (item.approval_status === 'accepted' || item.approval_status === 'edited') {
                       <button type="button" class="ar-btn" [disabled]="busy()" (click)="decide(item.id, 'restore')">Restore original</button>
                     }
-                    <button type="button" class="ar-btn" [disabled]="busy()" (click)="reverify(item.id)">Request further verification</button>
+                    @if (canSearch()) {
+                      <button type="button" class="ar-btn" [disabled]="busy()" (click)="reverify(item.id)">Search for more references</button>
+                    }
                   </div>
 
                   <details>
@@ -280,6 +286,12 @@ export class AcademicReviewPanel {
 
   protected readonly tab = signal<'review' | 'revisions'>('review');
   protected readonly busy = signal(false);
+  protected readonly actionError = signal<string | null>(null);
+  protected readonly canSearch = computed(() => {
+    const config = this.data()?.config;
+    return config?.['verification_level'] !== 'source_only' &&
+      config?.['external_evidence_retrieval'] === true;
+  });
   protected readonly slideFilter = signal<string>('all');
   protected readonly severityFilter = signal<string>('all');
   protected readonly typeFilter = signal<string>('all');
@@ -335,24 +347,32 @@ export class AcademicReviewPanel {
     action: 'accept' | 'reject' | 'keep_original' | 'edit' | 'restore' | 'undo' | 'redo',
     editedText?: string,
   ): void {
+    this.actionError.set(null);
     this.busy.set(true);
     this.api.decideAcademicItem(this.projectId(), itemId, action, editedText).subscribe({
       next: (res) => {
         this.busy.set(false);
         this.updated.emit(res);
       },
-      error: () => this.busy.set(false),
+      error: (error) => {
+        this.busy.set(false);
+        this.actionError.set(toApiError(error).message);
+      },
     });
   }
 
   protected reverify(itemId: string): void {
+    this.actionError.set(null);
     this.busy.set(true);
     this.api.reverifyAcademicItem(this.projectId(), itemId).subscribe({
       next: (res) => {
         this.busy.set(false);
         this.updated.emit(res);
       },
-      error: () => this.busy.set(false),
+      error: (error) => {
+        this.busy.set(false);
+        this.actionError.set(toApiError(error).message);
+      },
     });
   }
 

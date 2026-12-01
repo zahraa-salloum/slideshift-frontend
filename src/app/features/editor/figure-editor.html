@@ -190,19 +190,6 @@
               Cut from the slide
             </button>
           }
-          @if (canAnimate(selected())) {
-            <button
-              ssButton
-              variant="ghost"
-              size="sm"
-              type="button"
-              [disabled]="busy()"
-              title="Free. Made by code: the parts of this picture appear one by one, as a looping GIF. It becomes a version, it is not put on the page."
-              (click)="animate.emit(selected())"
-            >
-              <ss-icon name="video" [size]="16" /> Animate
-            </button>
-          }
         }
       </div>
     }

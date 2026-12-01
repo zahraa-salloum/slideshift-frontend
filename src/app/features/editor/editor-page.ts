@@ -319,11 +319,16 @@ export class EditorPage {
     });
   }
 
+  private readonly academicPageVersion = signal(0);
+
   protected onAcademicUpdated(next: AcademicReviewData): void {
+    const revised = this.academicData()?.revisions.length !== next.revisions.length;
     this.academicData.set(next);
-    // Reload editor state so the live slide preview iframe refreshes immediately!
     this.api.state(this.id()).subscribe({
-      next: (st) => this.state.set(st),
+      next: (st) => {
+        this.state.set(st);
+        if (revised) this.academicPageVersion.update((version) => version + 1);
+      },
       error: () => {},
     });
   }
@@ -496,7 +501,7 @@ export class EditorPage {
 
   protected pageUrl(name: string): string {
     const s = this.state();
-    return s ? this.api.pageUrl(s.project_id, name, s.page_token, this.version()) : '';
+    return s ? this.api.pageUrl(s.project_id, name, s.page_token, this.version() + this.academicPageVersion()) : '';
   }
 
   protected currentPage(): string {
@@ -766,21 +771,6 @@ export class EditorPage {
         if (again) this.explainSlide();
         else this.notice.set({ text: 'The explanation was discarded. The slide is as before.', undo: false });
       });
-  }
-
-  /** A looping GIF of one picture, made by code: a new version, selected for preview, not on the page. */
-  protected animateFigure(figureId: string, version: string): void {
-    const s = this.state();
-    if (!s) return;
-    this.run('Animating the figure', this.api.animateFigure(s.project_id, figureId, version)).subscribe(
-      (next) => {
-        if (next)
-          this.notice.set({
-            text: 'Animation made. Preview it, then choose Use this version to put it on the slide.',
-            undo: true,
-          });
-      },
-    );
   }
 
   protected figureBackground(figureId: string, change: { version: string; remove: boolean }): void {

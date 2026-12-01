@@ -49,7 +49,6 @@ section {
 }
 .starts {
   display: grid;
-  /* four guides: one row on a wide screen, two by two on a narrower one */
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: var(--space-4);
 }

@@ -61,11 +61,15 @@ import { WizardStore } from '../wizard.store';
 
       <ss-lesson-options [value]="store.lessonAi()" (changed)="setLessonOptions($event)" />
 
-      <ss-figure-options
-        [lesson]="true"
-        [value]="store.lessonAi()"
-        (changed)="setLessonFigureOptions($event)"
-      />
+      @if (mode() === 'lesson') {
+        <p class="hint">Worked steps reveal source lines and equations. Original figures stay with their topic.</p>
+      } @else {
+        <ss-figure-options
+          [lesson]="true"
+          [value]="store.lessonAi()"
+          (changed)="setLessonFigureOptions($event)"
+        />
+      }
     }
   `,
 })

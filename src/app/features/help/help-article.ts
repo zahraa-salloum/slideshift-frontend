@@ -43,7 +43,13 @@ import { GUIDES, findGuide } from './help-content';
           </section>
         }
         @if (g.action; as action) {
-          <a ssButton variant="primary" [routerLink]="action.link">{{ action.label }}</a>
+          <a
+            ssButton
+            variant="primary"
+            [routerLink]="action.link"
+            [queryParams]="action.mode ? { mode: action.mode } : null"
+            >{{ action.label }}</a
+          >
         }
       </article>
 

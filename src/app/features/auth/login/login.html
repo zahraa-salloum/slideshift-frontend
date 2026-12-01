@@ -1,5 +1,8 @@
 <h1 class="title text-h1">Log in</h1>
-<p class="subtitle">Welcome back. Continue where you stopped.</p>
+<ul class="login-formats" aria-label="Create with SlideShift" role="list">
+  <li><strong>PDF to Slides</strong> Turn dense notes into editable teaching slides.</li>
+  <li><strong>Video</strong> Make narrated videos from your lecture material.</li>
+</ul>
 
 <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
   @if (error()) {

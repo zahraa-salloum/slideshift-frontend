@@ -57,8 +57,6 @@ export interface Figure {
   can_new_picture: boolean;
   /** The figure can be cut again from its original slide. */
   can_cut?: boolean;
-  /** Animate: a looping GIF made by code from the original or a new picture. */
-  can_animate?: boolean;
   can_redraw?: boolean;
   redraw_note?: string;
   chart: ChartData | null;

@@ -48,9 +48,9 @@ export class ReviewStep {
   protected readonly course = computed(
     () => this.workspace.courses()?.find((c) => c.id === this.store.courseId()) ?? null,
   );
-  /** Creative slides keep the deck's figures as pictures and replace none of them. */
+  /** The figure settings that will be used for the selected mode. */
   protected readonly figureMode = computed(() =>
-    this.store.mode() === 'creative'
+    this.store.mode() === 'creative' || this.store.mode() === 'lesson'
       ? 'keep'
       : slidesChoices(this.store.mode())
         ? this.store.slidesAi().figure_mode
@@ -58,7 +58,7 @@ export class ReviewStep {
   );
 
   protected readonly pictures = computed(() =>
-    this.store.mode() === 'creative'
+    this.store.mode() === 'creative' || this.store.mode() === 'lesson'
       ? DEFAULT_PICTURES
       : (slidesChoices(this.store.mode()) ? this.store.slidesAi() : this.store.lessonAi()).pictures,
   );
