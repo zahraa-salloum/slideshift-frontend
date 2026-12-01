@@ -85,6 +85,7 @@ export const RECOMMENDED_VIDEO_AI: VideoAiSettings = {
   ai_images: false,
   ai_image_limit: 10,
   spoken_words: true,
+  evidence: true,
   chapters: [],
 };
 

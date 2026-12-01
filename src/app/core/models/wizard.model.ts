@@ -142,6 +142,7 @@ export interface VideoAiSettings {
   ai_image_limit?: number;
   /** The voice says symbols in words ("the base to emitter voltage" for v_BE). One small model call. */
   spoken_words?: boolean;
+  evidence?: boolean;
   chapters: VideoChapter[];
 }
 

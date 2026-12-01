@@ -145,6 +145,14 @@ import { WizardStore } from '../wizard.store';
           <span class="hint">The voice says v_BE as "the base to emitter voltage", as the book defines it. Captions keep the book's symbols. One small extra AI call per chapter.</span>
         </span>
       </label>
+      <label class="toggle">
+        <input type="checkbox" [checked]="ai().evidence ?? true"
+          (change)="set({ evidence: checked($event) })" />
+        <span>
+          <strong>Check facts in published papers</strong>
+          <span class="hint">Each fact is searched in OpenAlex, Crossref and Europe PMC with a short query made from the claim only, never your document. A claim a paper contradicts is shown to you, not deleted. One small extra AI call per chapter.</span>
+        </span>
+      </label>
     </section>
 
     <section class="group">
