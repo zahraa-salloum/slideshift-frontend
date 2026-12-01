@@ -111,16 +111,8 @@ export function isAiPicture(t: VideoAiText): boolean {
       </div>
     </header>
 
-    @if (current(); as c) {
-      <nav class="workspace-tabs" aria-label="Video workspace">
-        <button type="button" [class.active]="workspace() === 'preview'"
-                (click)="openWorkspace(c, 'preview')">Preview</button>
-        <button type="button" [class.active]="workspace() === 'studio'"
-                (click)="openWorkspace(c, 'studio')">Video Studio</button>
-        <button type="button" [class.active]="workspace() === 'verification'"
-                (click)="openWorkspace(c, 'verification')">Verification Center</button>
-      </nav>
-    }
+    <!-- One view: the video. The scene studio and the verification center were removed (1 December 2026): they
+         confused lecturers and were not ready to rely on. -->
 
     <ng-template #downloads>
       @if (current(); as c) {
@@ -261,26 +253,7 @@ export function isAiPicture(t: VideoAiText): boolean {
         @if (current(); as c) {
           <aside class="inspector" [attr.aria-label]="workspace() === 'studio' ? 'Scene editor' : 'Video review'">
             @if (workspace() !== 'studio') {
-            <div class="tabs" role="tablist" aria-label="Review">
-              <button type="button" role="tab" class="tab" [class.tab--on]="tab() === 'review'"
-                      [attr.aria-selected]="tab() === 'review'" (click)="tab.set('review')">
-                To approve{{ toApprove(c) ? ' (' + toApprove(c) + ')' : '' }}
-              </button>
-              <button type="button" role="tab" class="tab" [class.tab--on]="tab() === 'checks'"
-                      [attr.aria-selected]="tab() === 'checks'" (click)="tab.set('checks')">
-                Checks{{ problems(c) ? ' (' + problems(c) + ')' : '' }}
-              </button>
-              <button type="button" role="tab" class="tab" [class.tab--on]="tab() === 'script'"
-                      [attr.aria-selected]="tab() === 'script'" (click)="tab.set('script')">
-                Script
-              </button>
-              @if (workspace() === 'verification') {
-                <button type="button" role="tab" class="tab" [class.tab--on]="tab() === 'verification'"
-                        [attr.aria-selected]="tab() === 'verification'" (click)="tab.set('verification')">
-                  Claims
-                </button>
-              }
-            </div>
+            <h2 class="scene-editor-title">To approve{{ toApprove(c) ? ' (' + toApprove(c) + ')' : '' }}</h2>
 
             } @else {
               <h2 class="scene-editor-title">Scene editor</h2>
@@ -1085,7 +1058,6 @@ export class VideoPage implements OnInit {
       next: (video) => {
         this.video.set(video);
         const first = video.chapters[0];
-        if (first && !first.ai_texts.some((t) => !t.approved)) this.tab.set('checks');
       },
       error: (e: unknown) => {
         const err = toApiError(e);
@@ -1116,7 +1088,7 @@ export class VideoPage implements OnInit {
     if (this.busy()) return;
     if (workspace === 'preview') {
       this.workspace.set(workspace);
-      this.tab.set('script');
+      this.tab.set('review');
       return;
     }
     this.openStudio(chapter, workspace);
