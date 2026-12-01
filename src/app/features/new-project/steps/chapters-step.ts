@@ -30,6 +30,21 @@ const FOUND_BY: Record<DetectedChapters['found_by'], string> = {
     } @else if (!chapters().length) {
       <p class="hint" aria-live="polite">Finding the chapters…</p>
     } @else {
+      @if (splitCount()) {
+        <ss-alert tone="info">
+          {{ splitCount() }} long chapter{{ splitCount() === 1 ? ' was' : 's were' }} split into parts, so every video
+          stays under {{ maxMinutes() }} minutes and each step can be explained with a drawing.
+        </ss-alert>
+      }
+      @if (kept().length > maxVideos()) {
+        <ss-alert tone="error">
+          This document needs {{ kept().length }} videos and one project makes at most {{ maxVideos() }}. Leave some
+          chapters out, or upload a shorter part of the document.
+        </ss-alert>
+      }
+      @if (joinError()) {
+        <ss-alert tone="error">{{ joinError() }}</ss-alert>
+      }
       <div class="bar">
         <p class="count" aria-live="polite">
           {{ kept().length }} of {{ chapters().length }} chapters, found {{ foundBy() }}
@@ -53,7 +68,8 @@ const FOUND_BY: Record<DetectedChapters['found_by'], string> = {
               [attr.aria-label]="'Title of chapter ' + (i + 1)"
               (change)="rename(i, $event)"
             />
-            <span class="pages">pages {{ chapter.first }} to {{ chapter.last }}</span>
+            <span class="pages">pages {{ chapter.first }} to {{ chapter.last }}
+              @if (chapter.minutes) { · about {{ chapter.minutes }} min }</span>
             @if (i > 0) {
               <button type="button" class="link" (click)="join(i)">Join with the one above</button>
             }
@@ -135,9 +151,16 @@ export class ChaptersStep {
   protected readonly store = inject(WizardStore);
   private readonly api = inject(WizardApi);
 
-  protected readonly chapters = signal<(VideoChapter & { on: boolean })[]>([]);
+  protected readonly chapters = signal<(VideoChapter & { on: boolean; minutes?: number; split?: boolean })[]>([]);
   protected readonly foundBy = signal('');
   protected readonly error = signal('');
+  protected readonly joinError = signal('');
+  protected readonly maxMinutes = signal(10);
+  protected readonly maxVideos = signal(30);
+  protected readonly splitCount = computed(() => {
+    const titles = new Set(this.chapters().filter((c) => c.split).map((c) => c.title.replace(/ \(part \d+ of \d+\)$/, '')));
+    return titles.size;
+  });
   protected readonly kept = computed(() => this.chapters().filter((c) => c.on));
 
   constructor() {
@@ -157,8 +180,12 @@ export class ChaptersStep {
     this.api.chapters(deck.id).subscribe({
       next: (found) => {
         this.foundBy.set(FOUND_BY[found.found_by]);
+        this.maxMinutes.set(found.max_minutes ?? 10);
+        this.maxVideos.set(found.max_videos ?? 30);
         this.chapters.set(
-          found.chapters.map((c) => ({ title: c.title, first: c.first, last: c.last, on: true })),
+          found.chapters.map((c) => ({
+            title: c.title, first: c.first, last: c.last, on: true, minutes: c.minutes, split: c.split,
+          })),
         );
         this.commit();
       },
@@ -180,9 +207,22 @@ export class ChaptersStep {
 
   /** A chapter too short for a video of its own joins the chapter before it. */
   protected join(index: number): void {
+    const list = this.chapters();
+    const minutes = (list[index - 1].minutes ?? 0) + (list[index].minutes ?? 0);
+    if (minutes > this.maxMinutes()) {
+      this.joinError.set(
+        `Joining these makes a video of about ${Math.round(minutes)} minutes. A video teaches at most ` +
+          `${this.maxMinutes()} minutes well, so they stay apart.`,
+      );
+      return;
+    }
+    this.joinError.set('');
     this.chapters.update((list) => {
       const next = [...list];
-      next[index - 1] = { ...next[index - 1], last: next[index].last, on: next[index - 1].on || next[index].on };
+      next[index - 1] = {
+        ...next[index - 1], last: next[index].last, on: next[index - 1].on || next[index].on,
+        minutes: Math.round(((next[index - 1].minutes ?? 0) + (next[index].minutes ?? 0)) * 10) / 10,
+      };
       next.splice(index, 1);
       return next;
     });

@@ -148,8 +148,12 @@ export interface VideoAiSettings {
 
 /** The chapters found by code in an uploaded deck. */
 export interface DetectedChapters {
-  chapters: (VideoChapter & { number: number })[];
+  /** minutes: estimated from the chapter's words; split: a longer chapter cut into parts. */
+  chapters: (VideoChapter & { number: number; minutes?: number; split?: boolean })[];
   found_by: 'bookmarks' | 'titles' | 'blocks';
+  /** The longest video and the most videos one project makes. */
+  max_minutes?: number;
+  max_videos?: number;
 }
 
 export type ControlMode = 'smart_auto' | 'ai_assisted_custom' | 'manual';
