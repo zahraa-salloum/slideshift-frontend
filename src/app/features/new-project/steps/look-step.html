@@ -26,21 +26,6 @@
       <fieldset class="group">
         <legend>Lesson template</legend>
         <p class="hint">How the page looks. Students can use every template on a phone.</p>
-        @if (suggestedLessonLook(); as suggestion) {
-          <p class="hint"><strong>{{ suggestion.label }}</strong>. {{ suggestion.reason }}</p>
-          <button
-            ssButton
-            size="sm"
-            type="button"
-            [disabled]="
-              store.look().lesson_template === suggestion.template &&
-              store.look().font === suggestion.font
-            "
-            (click)="applySuggestedLessonLook(suggestion.template, suggestion.font)"
-          >
-            Use suggested look
-          </button>
-        }
         <ss-template-carousel
           kind="lesson"
           label="Lesson template"

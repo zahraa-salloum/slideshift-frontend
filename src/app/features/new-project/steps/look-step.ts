@@ -16,7 +16,6 @@ import { WorkspaceStore } from '../../../core/data/workspace.store';
 import { CourseFont, SlidesFooter, SlidesLogo } from '../../../core/models/course.model';
 import { Template } from '../../../core/models/template.model';
 import { ColorCheck, ColorSource } from '../../../core/models/wizard.model';
-import { Button } from '../../../shared/ui/button/button';
 import { ChoiceCard } from '../../../shared/ui/choice-card/choice-card';
 import { ExampleFrame } from '../../../shared/ui/example-frame/example-frame';
 import { TemplateCarousel } from '../../../shared/ui/template-carousel/template-carousel';
@@ -39,7 +38,7 @@ const LOGO_PLACE: Record<SlidesLogo, string> = {
 @Component({
   selector: 'ss-look-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, FontPicker, RouterLink, ChoiceCard, ExampleFrame, Icon, TemplateCarousel],
+  imports: [FontPicker, RouterLink, ChoiceCard, ExampleFrame, Icon, TemplateCarousel],
   templateUrl: './look-step.html',
   styleUrls: ['./step.css', './look-step.css'],
 })
@@ -133,30 +132,6 @@ export class LookStep {
 
   protected setLook(value: string): void {
     this.store.look.update((look) => ({ ...look, slides_look: value }));
-  }
-
-  protected readonly suggestedLessonLook = computed(() => {
-    if (this.store.mode() !== 'lesson' || !this.store.selectedCount()) return null;
-    const selected = this.store.selected();
-    const technical = this.store.deck()?.slides.some(
-      (slide) =>
-        selected.has(slide.number) &&
-        (slide.figures > 0 || /\b(equations?|derivations?|circuits?|worked examples?)\b/i.test(slide.title)),
-    );
-    const template = technical ? 'classic' : 'studio';
-    const font: CourseFont = technical ? 'Inter' : 'Source Sans 3';
-    return {
-      template,
-      font,
-      label: technical ? 'Classic with Inter' : 'Studio with Source Sans 3',
-      reason: technical
-        ? 'A simple layout for diagrams and worked examples.'
-        : 'Clear headings for a lecture organised around concepts.',
-    };
-  });
-
-  protected applySuggestedLessonLook(template: string, font: CourseFont): void {
-    this.store.look.update((look) => ({ ...look, lesson_template: template, font }));
   }
 
   protected setTemplate(value: string): void {
