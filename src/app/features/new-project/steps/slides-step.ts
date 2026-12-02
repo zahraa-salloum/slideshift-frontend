@@ -20,6 +20,12 @@ import { ChaptersStep } from './chapters-step';
     </div>
 
     @if (store.deck(); as deck) {
+      @if (store.pptxInPdfMode()) {
+        <ss-alert tone="error" class="warnings">
+          PDF to slides needs a PDF. A PowerPoint slide stays one slide: go back and choose Slides,
+          or upload a PDF.
+        </ss-alert>
+      }
       @if (deck.warnings.length) {
         <ss-alert tone="warning" class="warnings">
           <strong
@@ -36,7 +42,11 @@ import { ChaptersStep } from './chapters-step';
 
       <div class="bar">
         <p class="count" aria-live="polite">
-          {{ store.selectedCount() }} of {{ deck.slide_count }} slides selected
+          {{ store.selectedCount() }} of {{ deck.slide_count }}
+          {{ deck.kind === 'pdf' ? 'pages' : 'slides' }} selected
+          @if (store.expectedSlides() !== store.selectedCount()) {
+            · about {{ store.expectedSlides() }} slides: full pages are split
+          }
         </p>
         <div class="actions">
           <button type="button" class="link" (click)="store.selectAll(true)">Select all</button>

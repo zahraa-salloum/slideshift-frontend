@@ -18,7 +18,8 @@ import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, concatMap, filter, from, last, switchMap } from 'rxjs';
 
-import { EditorApi } from '../../core/data/editor.api';
+import { AcademicReviewData, EditorApi } from '../../core/data/editor.api';
+import { AcademicReviewPanel } from './academic-review-panel';
 import { ProjectsApi } from '../../core/data/projects.api';
 import { WorkspaceStore } from '../../core/data/workspace.store';
 import { toApiError } from '../../core/http/api-error';
@@ -34,7 +35,7 @@ import {
   EditorState,
   KIND_LABEL,
 } from '../../core/models/editor.model';
-import { MODE_LABEL, Project } from '../../core/models/project.model';
+import { MODE_LABEL, Project, slidesChoices } from '../../core/models/project.model';
 import { plural } from '../../shared/utils/format';
 import { Alert } from '../../shared/ui/alert/alert';
 import { Button } from '../../shared/ui/button/button';
@@ -229,6 +230,7 @@ export function checkSummary(checks: Check[]): string {
     FigureEditor,
     ProposedChange,
     EditTextPanel,
+    AcademicReviewPanel,
   ],
   templateUrl: './editor-page.html',
   styleUrl: './editor-page.css',
@@ -275,6 +277,7 @@ export class EditorPage {
   /** Goes up each time a figure is opened from New picture with AI: the editor then focuses its prompt. */
   protected readonly focusPrompt = signal(0);
   protected readonly promptOpen = signal(false);
+  protected readonly lookPreview = signal(false);
   /** Template mode only: hides the slide list and the review panel so the original and the
    * template slide sit side by side (Figma "Editor · Template · Side by side"). */
   protected readonly focus = signal(false);
@@ -282,6 +285,64 @@ export class EditorPage {
   protected readonly listHidden = signal(false);
   /** Edit text: the right hand panel shows a field for every text of the slide or screen. */
   protected readonly editing = signal(false);
+  /** Academic & Scientific Equation Verification Review Center drawer state. */
+  protected readonly academicOpen = signal(false);
+  protected readonly academicData = signal<AcademicReviewData | null>(null);
+  protected readonly academicLoading = signal(false);
+  protected readonly academicError = signal<string | null>(null);
+  protected readonly academicPending = computed(
+    () => this.academicData()?.summary.pending_user_decisions ?? 0,
+  );
+  protected readonly academicUnresolvedCrit = computed(
+    () => this.academicData()?.summary.unresolved_critical_issues ?? 0,
+  );
+
+  protected openAcademicReview(): void {
+    this.academicOpen.set(true);
+    this.loadAcademicReview();
+  }
+
+  protected loadAcademicReview(): void {
+    const pid = this.id();
+    if (!pid) return;
+    this.academicLoading.set(true);
+    this.academicError.set(null);
+    this.api.academicReview(pid).subscribe({
+      next: (res) => {
+        this.academicData.set(res);
+        this.academicLoading.set(false);
+      },
+      error: (e) => {
+        this.academicError.set(toApiError(e).message);
+        this.academicLoading.set(false);
+      },
+    });
+  }
+
+  private readonly academicPageVersion = signal(0);
+
+  protected onAcademicUpdated(next: AcademicReviewData): void {
+    const revised = this.academicData()?.revisions.length !== next.revisions.length;
+    this.academicData.set(next);
+    this.api.state(this.id()).subscribe({
+      next: (st) => {
+        this.state.set(st);
+        if (revised) this.academicPageVersion.update((version) => version + 1);
+      },
+      error: () => {},
+    });
+  }
+
+  protected downloadAcademicReport(): void {
+    this.api.downloadAcademicReport(this.id()).subscribe((blob) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `academic_verification_report_${this.id().slice(0, 8)}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
   /** New words by field path, not saved yet. */
   protected readonly draft = signal<Record<string, string>>({});
   /** The fit check of the current draft. Null until checked, and again after any change. */
@@ -297,6 +358,7 @@ export class EditorPage {
   protected readonly thankYouKey = THANK_YOU_KEY;
 
   protected readonly lesson = computed(() => this.state()?.mode === 'lesson');
+  protected readonly nativePowerPoint = computed(() => slidesChoices(this.state()?.mode));
   protected readonly focused = computed(() => this.focus() && !this.lesson());
   protected readonly noun = computed(() => (this.lesson() ? 'screen' : 'slide'));
   protected readonly items = computed(() => (this.state()?.items ?? []).filter((i) => !i.deleted));
@@ -322,6 +384,14 @@ export class EditorPage {
   /** The title screen or the Thank you slide is shown: made by code, so only viewed. */
   protected readonly onTitle = computed(() =>
     [TITLE_KEY, THANK_YOU_KEY].includes(this.current()?.key ?? ''),
+  );
+  protected readonly comparingLook = computed(
+    () =>
+      this.lookPreview() &&
+      !!this.state()?.suggested_look &&
+      !!this.current()?.kind &&
+      !this.onTitle() &&
+      !this.editing(),
   );
   protected readonly onThankYou = computed(() => this.current()?.key === THANK_YOU_KEY);
   protected readonly position = computed(() => {
@@ -420,7 +490,10 @@ export class EditorPage {
   constructor() {
     effect(() => {
       const id = this.id();
-      untracked(() => this.load(id));
+      untracked(() => {
+        this.lookPreview.set(false);
+        this.load(id);
+      });
     });
   }
 
@@ -428,7 +501,7 @@ export class EditorPage {
 
   protected pageUrl(name: string): string {
     const s = this.state();
-    return s ? this.api.pageUrl(s.project_id, name, s.page_token, this.version()) : '';
+    return s ? this.api.pageUrl(s.project_id, name, s.page_token, this.version() + this.academicPageVersion()) : '';
   }
 
   protected currentPage(): string {
@@ -635,6 +708,12 @@ export class EditorPage {
     });
   }
 
+  protected redrawFigure(figureId: string): void {
+    const state = this.state();
+    if (!state) return;
+    this.run('Preparing a redraw from the source page', this.api.redrawFigure(state.project_id, figureId)).subscribe();
+  }
+
   protected cutFigure(figureId: string, box: number[]): void {
     const s = this.state();
     if (!s) return;
@@ -645,19 +724,53 @@ export class EditorPage {
     );
   }
 
-  /** A looping GIF of one picture, made by code: a new version, selected for preview, not on the page. */
-  protected animateFigure(figureId: string, version: string): void {
+  /** The slide whose new explanation is on the page, waiting for Keep, Try again or Discard. */
+  protected readonly explained = signal<string | null>(null);
+  /** Which one Try again repeats: Transform slide or Explain with an animation. */
+  private explainStyle: 'transform' | 'illustrate' = 'transform';
+
+  /** Explain with an animation: the explanation is made and put on the slide at once (the backend keeps it
+   * as a version and uses it), so the lecturer sees it where it will be, then keeps it or not. */
+  protected explainSlide(style: 'transform' | 'illustrate' = this.explainStyle): void {
+    this.explainStyle = style;
+    const s = this.state();
+    const item = this.current();
+    if (!s || !item) return;
+    // The deck's slide number (7, 10, 17...), not the position in this project (1, 2, 3).
+    const number = item.source_slides?.[0] ?? (Number(item.key) || item.number);
+    const key = item.key;
+    this.notice.set(null);
+    this.run(
+      style === 'illustrate'
+        ? 'Drawing an illustration of the idea (about 40 seconds)'
+        : 'Transforming the slide (about 40 seconds)',
+      this.api.explainSlide(s.project_id, number, style),
+    ).subscribe((next) => {
+      if (next) this.explained.set(key);
+    });
+  }
+
+  /** Keep the explanation on the slide. */
+  protected keepExplanation(): void {
+    this.explained.set(null);
+    this.notice.set({ text: 'The explanation stays on the slide.', undo: false });
+  }
+
+  /** Take it off and forget it: two undos, the choice and then the version. Then, if asked, a new one. */
+  protected discardExplanation(again = false): void {
     const s = this.state();
     if (!s) return;
-    this.run('Animating the figure', this.api.animateFigure(s.project_id, figureId, version)).subscribe(
-      (next) => {
-        if (next)
-          this.notice.set({
-            text: 'Animation made. Preview it, then choose Use this version to put it on the slide.',
-            undo: true,
-          });
-      },
-    );
+    this.explained.set(null);
+    this.run('Taking the explanation off', this.api.undo(s.project_id))
+      .pipe(
+        filter((next): next is EditorState => !!next),
+        concatMap(() => this.run('Taking the explanation off', this.api.undo(s.project_id))),
+      )
+      .subscribe((next) => {
+        if (!next) return;
+        if (again) this.explainSlide();
+        else this.notice.set({ text: 'The explanation was discarded. The slide is as before.', undo: false });
+      });
   }
 
   protected figureBackground(figureId: string, change: { version: string; remove: boolean }): void {
@@ -934,14 +1047,14 @@ export class EditorPage {
     });
   }
 
-  protected download(kind: DownloadKind): void {
+  protected download(kind: DownloadKind, profile?: 'native_powerpoint'): void {
     const s = this.state();
     const p = this.project();
     if (!s || !p) return;
     const slide = kind === 'slide_pdf' ? Number(this.current()?.key) : undefined;
     this.error.set(null);
     this.actions
-      .other('Preparing the download', this.api.download(s.project_id, kind, slide))
+      .other('Preparing the download', this.api.download(s.project_id, kind, slide, profile))
       .subscribe((blob) => {
         if (!blob) return;
         const extension =
@@ -1015,7 +1128,10 @@ export class EditorPage {
       error: (e: unknown) => this.error.set(toApiError(e).message),
     });
     this.api.state(id).subscribe({
-      next: (state) => this.state.set(state),
+      next: (state) => {
+        this.state.set(state);
+        this.loadAcademicReview();
+      },
       error: (e: unknown) => {
         const err = toApiError(e);
         if (err.code === 'result_not_ready') {

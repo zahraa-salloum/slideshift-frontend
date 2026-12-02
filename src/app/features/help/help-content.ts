@@ -1,3 +1,4 @@
+import type { ProjectMode } from '../../core/models/project.model';
 import { IconName } from '../../shared/ui/icon/icons';
 
 /**
@@ -20,7 +21,7 @@ export interface Guide {
   kind: 'start' | 'topic';
   sections: GuideSection[];
   /** Where in the app the guide leads, if anywhere. */
-  action?: { label: string; link: string };
+  action?: { label: string; link: string; mode?: ProjectMode };
 }
 
 export interface Question {
@@ -100,6 +101,54 @@ export const GUIDES: Guide[] = [
         heading: 'Text the AI wrote',
         paragraphs: [
           'Headings, card titles and quiz questions that are not on your slides are labelled on the page and listed under Needs your approval. The lecture is Ready only when you approved all of them.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'pdf-to-slides',
+    title: 'Turn a PDF into teaching slides',
+    summary: 'Split dense notes into focused slides and review the result before exporting.',
+    icon: 'file',
+    minutes: 2,
+    kind: 'start',
+    action: { label: 'Start from PDF', link: '/projects/new', mode: 'pdf_slides' },
+    sections: [
+      {
+        heading: 'Create your slides',
+        paragraphs: [],
+        steps: [
+          'Choose PDF to Slides and upload your notes, chapter or worksheet as a PDF.',
+          'Select the pages to turn into teaching slides and choose a template.',
+          'Choose Smart Auto Visuals for new illustrations where they help explain the material. Choose Source Only Verification to keep verification based on your upload.',
+          'Review the explanation, equations and figures in the editor. Download the presentation as PDF or PowerPoint.',
+        ],
+      },
+      {
+        heading: 'What to check',
+        paragraphs: [
+          'Compare the result with the source, especially where a dense page was split across several slides. Check the teaching order and any items flagged for review.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'first-video',
+    title: 'Make a narrated video',
+    summary: 'Turn selected chapters into a video with narration and illustrations.',
+    icon: 'video',
+    minutes: 2,
+    kind: 'start',
+    action: { label: 'Start a video', link: '/projects/new', mode: 'video' },
+    sections: [
+      {
+        heading: 'Create your video',
+        paragraphs: [],
+        steps: [
+          'Choose Video and upload your source material.',
+          'Select the chapters to cover and choose the video style and voice.',
+          'Open Video Studio to preview the chapters. Check the narration, timing and diagrams before sharing.',
+          'Download the interactive page or the MP4 when it is available for the project.',
         ],
       },
     ],

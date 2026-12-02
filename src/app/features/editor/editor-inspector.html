@@ -324,28 +324,10 @@
               } @else {
                 <p class="check__summary">
                   Pictures, charts and diagrams from a slide show up here, with options to rebuild
-                  them or make a new picture.
+                  them.
                 </p>
               }
             </div>
-          }
-          @if (canAddPicture()) {
-            <!-- Any slide or screen with room gets a new AI picture (row 248). -->
-            <button
-              ssButton
-              variant="secondary"
-              size="sm"
-              type="button"
-              style="margin-top: 16px"
-              [disabled]="locked()"
-              (click)="addPicture.emit()"
-            >
-              <ss-icon name="sparkle" [size]="16" /> Add an AI picture
-            </button>
-            <p class="check__summary">
-              Checked for room first. On a crowded {{ noun() }} you are told before anything is
-              made.
-            </p>
           }
         }
       }

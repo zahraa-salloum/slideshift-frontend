@@ -35,7 +35,7 @@ import { ProjectActions } from './project-actions.service';
 
 const PAGE_SIZE = 12;
 const STATUSES: ProjectStatus[] = ['needs_review', 'processing', 'ready', 'failed'];
-const MODES: ProjectMode[] = ['slides', 'lesson', 'creative', 'video'];
+const MODES: ProjectMode[] = ['slides', 'pdf_slides', 'lesson', 'creative', 'video'];
 const SORTS: ProjectSort[] = ['last_edited', 'created', 'title'];
 
 interface Filters {
@@ -144,6 +144,7 @@ export class ProjectsPage {
   protected readonly modeOptions: DropdownOption[] = [
     { value: '', label: 'All modes' },
     { value: 'slides', label: 'Slides' },
+    { value: 'pdf_slides', label: 'PDF to slides' },
     { value: 'lesson', label: 'Interactive lecture' },
     { value: 'video', label: 'Video' },
   ];

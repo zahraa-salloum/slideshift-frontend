@@ -66,7 +66,7 @@ export class WizardLayout {
     const step = this.current();
     if (step === 'mode') return true;
     if (step === 'upload') return this.store.firstIncomplete() !== 'upload';
-    if (step === 'slides') return this.store.selectedCount() > 0;
+    if (step === 'slides') return this.store.selectedCount() > 0 && !this.store.pptxInPdfMode();
     return true;
   });
   /** Colours that are hard to read are the lecturer's choice: the warning stays, the button says so. */
@@ -101,7 +101,7 @@ export class WizardLayout {
     }
     const mode = query.get('mode');
     if (
-      (mode === 'slides' || mode === 'lesson' || mode === 'video') &&
+      (mode === 'slides' || mode === 'pdf_slides' || mode === 'lesson' || mode === 'video') &&
       this.store.modeAllowed(mode)
     )
       this.store.mode.set(mode);

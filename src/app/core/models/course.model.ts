@@ -16,11 +16,20 @@ export type CourseFont =
   | 'Lexend'
   | 'Merriweather'
   | 'Nunito'
-  | 'IBM Plex Sans';
+  | 'IBM Plex Sans'
+  | 'Calibri'
+  | 'Arial'
+  | 'Aptos'
+  | 'Times New Roman'
+  | 'Cambria'
+  | 'Georgia'
+  | 'Verdana'
+  | 'Tahoma'
+  | 'Trebuchet MS';
 /** Footer of a template slide: the number on the right, and with "course" the course and chapter on the left. */
 export type SlidesFooter = 'number' | 'course';
 /** Where SlideShift draws the course logo on slides. A lecture shows it above its title. */
-export type SlidesLogo = 'cover_footer' | 'cover' | 'footer' | 'none';
+export type SlidesLogo = 'cover_footer' | 'cover_top_right' | 'top_right' | 'cover' | 'footer' | 'none';
 
 /** The course logo as stored. The picture itself is GET /courses/{id}/logo. */
 export interface CourseLogo {
@@ -29,6 +38,8 @@ export interface CourseLogo {
   background_removed: boolean;
   /** Goes up with every change, so the page asks for the new picture. */
   version: number;
+  /** A second logo for dark covers, found by "Match a previous deck". GET /courses/{id}/logo/cover. */
+  has_cover?: boolean;
 }
 
 export type PictureKind = 'photo' | 'drawing';
@@ -132,6 +143,8 @@ export interface CourseDefaults {
   /** Missing on courses saved before creative slides existed. */
   creative?: CreativeSettings;
   font: CourseFont;
+  /** Concise LLM-extracted writing and formatting guide from a lecturer's reference deck. */
+  style_guide?: string;
   /**
    * The rest of what each wizard asks, so every choice of the three modes has a course default.
    * The API always sends them; optional for courses read before they existed.

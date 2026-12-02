@@ -17,6 +17,7 @@ import { formatMoney, formatResetDate } from '../../shared/utils/format';
 const USAGE_KEY = 'usage';
 const MODE_LABEL = {
   slides: 'Slides',
+  pdf_slides: 'PDF to slides',
   lesson: 'Interactive lecture',
   creative: 'Creative slides',
   video: 'Video',

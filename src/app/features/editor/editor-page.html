@@ -16,6 +16,11 @@
       [disabled]="!state()?.can_undo"
       (click)="undo()"
     ></button>
+    <button ssButton type="button" [disabled]="!state()" (click)="openAcademicReview()">
+      <ss-icon name="check-circle" [size]="20" /><span class="btn-label"
+        >Academic Review{{ academicPending() ? ' (' + academicPending() + ')' : '' }}</span
+      >
+    </button>
     <button ssButton type="button" [disabled]="!state()" (click)="preview()">
       <ss-icon name="eye" [size]="20" /><span class="btn-label">Preview</span>
     </button>
@@ -60,21 +65,24 @@
       <span
         ><span class="menu__label">PowerPoint (.pptx)</span
         ><span class="menu__meta"
-          >Editable text, lists and tables. Also opens in Google Slides. Diagrams are
-          pictures.</span
+          >Editable text, lists, tables, and diagram shapes. Opens in PowerPoint and Google Slides.</span
         ></span
       >
     </button>
-    <button type="button" class="menu__item" cdkMenuItem (cdkMenuItemTriggered)="download('pptx_template')">
-      <span class="menu__icon"><ss-icon name="monitor" [size]="20" /></span>
-      <span
-        ><span class="menu__label">AUB template (.pptx)</span
-        ><span class="menu__meta"
-          >Your slides in the AUB template, with your name and course. Editable text. Also
-          opens in Google Slides.</span
-        ></span
+    @if (nativePowerPoint()) {
+      <button
+        type="button"
+        class="menu__item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="download('pptx', 'native_powerpoint')"
       >
-    </button>
+        <span class="menu__icon"><ss-icon name="monitor" [size]="20" /></span>
+        <span>
+          <span class="menu__label">PowerPoint with SmartArt (.pptx)</span>
+          <span class="menu__meta">Edit supported diagrams and equations in Microsoft PowerPoint.</span>
+        </span>
+      </button>
+    }
     <hr />
     <button
       type="button"
@@ -88,6 +96,36 @@
         ><span class="menu__meta">Slide {{ current()?.number }} as a single page.</span></span
       >
     </button>
+    <hr />
+    <button
+      type="button"
+      class="menu__item"
+      cdkMenuItem
+      (cdkMenuItemTriggered)="downloadAcademicReport()"
+    >
+      <span class="menu__icon"><ss-icon name="check-circle" [size]="20" /></span>
+      <span
+        ><span class="menu__label">Academic Verification Report (.md)</span
+        ><span class="menu__meta"
+          >Claims, equations, references, and user approval log.</span
+        ></span
+      >
+    </button>
+    @if (academicUnresolvedCrit()) {
+      <button
+        type="button"
+        class="menu__item menu__item--compact menu__warn"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="openAcademicReview()"
+      >
+        <ss-icon name="alert" [size]="16" />
+        <span
+          >{{ academicUnresolvedCrit() }} unresolved critical scientific/math
+          {{ academicUnresolvedCrit() === 1 ? 'issue' : 'issues' }} — not verified</span
+        >
+        <span class="menu__warn-action">Review</span>
+      </button>
+    }
     @if (attention()) {
       <button
         type="button"
@@ -217,7 +255,7 @@
         [figure]="figure"
         [number]="openFigureNumber()"
         [urlFor]="figureUrlFor()"
-        [slideUrl]="figure.can_cut ? originalUrl(figure.slide) : ''"
+        [slideUrl]="figure.can_cut ? originalUrl(figure.source_slide ?? figure.slide) : ''"
         [drafter]="pictureDrafter()"
         [busy]="false"
         [working]="busy()"
@@ -229,8 +267,8 @@
         (generate)="generatePicture($event)"
         (crop)="cropFigure(figure.id, $event)"
         (cut)="cutFigure(figure.id, $event)"
+        (redraw)="redrawFigure(figure.id)"
         (background)="figureBackground(figure.id, $event)"
-        (animate)="animateFigure(figure.id, $event)"
       />
     } @else {
       <div class="bar editor-bar">
@@ -366,9 +404,55 @@
         }
 
         @if (current(); as item) {
+          @if (explained() === item.key && !busy()) {
+            <div class="explained" role="status">
+              <ss-icon name="sparkle" [size]="20" />
+              <p class="explained__text">
+                <strong>The AI explanation is playing on the slide.</strong>
+                Planned by the model from this slide, every word checked against it, drawn by code.
+                Keep it, try another, or discard it.
+              </p>
+              <button type="button" class="link" (click)="discardExplanation()">Discard</button>
+              <button ssButton size="sm" type="button" (click)="discardExplanation(true)">
+                Try again
+              </button>
+              <button ssButton variant="primary" size="sm" type="button" (click)="keepExplanation()">
+                Keep it
+              </button>
+            </div>
+          }
           @if (!lesson()) {
+            @if (state()?.suggested_look; as look) {
+              @if (!editing() && !onTitle() && item.kind) {
+                <aside class="suggested-look" aria-label="Suggested slide look">
+                  <div>
+                    <p class="suggested-look__title">{{ look.template_name }} with {{ look.font }}</p>
+                    <p>{{ look.reason }}</p>
+                  </div>
+                  <button
+                    ssButton
+                    size="sm"
+                    type="button"
+                    [attr.aria-pressed]="comparingLook()"
+                    (click)="lookPreview.set(!comparingLook())"
+                  >
+                    {{ comparingLook() ? 'Close look preview' : 'Preview suggested look' }}
+                  </button>
+                </aside>
+              }
+            }
             <div class="compare">
-              @if (onThankYou()) {
+              @if (comparingLook()) {
+                <section class="pane">
+                  <h3 class="pane__label">Current look</h3>
+                  <div class="result">
+                    <ss-page-frame
+                      [src]="currentPage()"
+                      [label]="'Slide ' + item.number + ', current look'"
+                    />
+                  </div>
+                </section>
+              } @else if (onThankYou()) {
                 <section class="pane">
                   <h3 class="pane__label">Original slide</h3>
                   <p class="pane__note">
@@ -388,25 +472,33 @@
               } @else {
                 <section class="pane">
                   <h3 class="pane__label">Original slide</h3>
-                  <img
-                    class="original"
-                    [src]="originalUrl(item.source_slides[0])"
-                    [alt]="'Original slide ' + item.source_slides[0] + ': ' + item.title"
-                    width="1280"
-                    height="720"
-                  />
+                  @if (item.source_slides.length) {
+                    <img
+                      class="original"
+                      [src]="originalUrl(item.source_slides[0])"
+                      [alt]="'Original slide ' + item.source_slides[0] + ': ' + item.title"
+                      width="1280"
+                      height="720"
+                    />
+                  } @else {
+                    <p class="pane__note">Opening slide for this presentation.</p>
+                  }
                 </section>
               }
               <section class="pane">
                 <h3 class="pane__label pane__label--brand">
-                  {{ state()?.creative ? 'Creative slide ' + item.number : 'Template slide' }} ·
-                  {{ editing() ? 'editing text' : kindLabel(item.kind) + ' layout · 1280 × 720' }}
+                  @if (comparingLook()) {
+                    Suggested look
+                  } @else {
+                    {{ state()?.creative ? 'Creative slide ' + item.number : 'Template slide' }} ·
+                    {{ editing() ? 'editing text' : kindLabel(item.kind) + ' layout · 1280 × 720' }}
+                  }
                 </h3>
                 @if (item.kind) {
                   <div class="result">
                     <ss-page-frame
-                      [src]="currentPage()"
-                      [label]="'Slide ' + item.number + ', new version'"
+                      [src]="comparingLook() ? pageUrl('look-slide-' + item.key) : currentPage()"
+                      [label]="'Slide ' + item.number + (comparingLook() ? ', suggested look' : ', new version')"
                     />
                   </div>
                 } @else {
@@ -518,3 +610,15 @@
     />
   }
 </div>
+
+@if (academicOpen() && state(); as s) {
+  <ss-academic-review-panel
+    [projectId]="s.project_id"
+    [data]="academicData()"
+    [loading]="academicLoading()"
+    [error]="academicError()"
+    (close)="academicOpen.set(false)"
+    (navigateSlide)="goToSlide($event); academicOpen.set(false)"
+    (updated)="onAcademicUpdated($event)"
+  />
+}

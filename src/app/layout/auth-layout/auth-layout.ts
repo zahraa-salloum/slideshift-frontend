@@ -16,6 +16,8 @@ export class AuthLayout {
   protected readonly benefits = [
     'Clean slides as PDF or PowerPoint',
     'Interactive lectures that work on phones',
+    'PDF to Slides for dense notes and worksheets',
+    'Narrated videos from your lecture material',
     'You approve every change before it is shared',
   ];
 }

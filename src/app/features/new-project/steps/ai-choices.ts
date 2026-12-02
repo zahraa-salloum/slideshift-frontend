@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
 import { CreativeSettings, PictureSettings } from '../../../core/models/course.model';
-import { ProjectMode } from '../../../core/models/project.model';
+import { ProjectMode, slidesChoices } from '../../../core/models/project.model';
 import { FigureMode, SlideLayout } from '../../../core/models/wizard.model';
 import {
   FigureOptions,
@@ -11,7 +11,6 @@ import {
   LessonOptions,
 } from '../../../shared/ui/ai-options/ai-options';
 import { CreativeOptions } from '../../../shared/ui/creative-options/creative-options';
-import { PictureOptions } from '../../../shared/ui/picture-options/picture-options';
 import { WizardStore } from '../wizard.store';
 
 /**
@@ -24,7 +23,6 @@ import { WizardStore } from '../wizard.store';
   selector: 'ss-ai-choices',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    PictureOptions,
     CreativeOptions,
     LayoutOptions,
     LessonOptions,
@@ -44,19 +42,12 @@ import { WizardStore } from '../wizard.store';
         [value]="store.creativeAi().layouts"
         (changed)="setCreativeLayouts($event)"
       />
-    } @else if (mode() === 'slides') {
-      <!-- "How much may change" is no longer offered: slides are always light changes. -->
+    } @else if (slidesMode()) {
       <ss-layout-options [value]="store.slidesAi().layouts" (changed)="setLayouts($event)" />
 
       <ss-figure-options
         [value]="store.slidesAi()"
         (changed)="setSlidesFigures($event.figure_mode!)"
-      />
-
-      <ss-picture-options
-        [value]="store.slidesAi().pictures"
-        [note]="pictureNote()"
-        (changed)="setSlidesPictures($event)"
       />
     } @else {
       <!-- The AI always regroups the slides: keeping one screen per slide is no longer offered. -->
@@ -70,22 +61,21 @@ import { WizardStore } from '../wizard.store';
 
       <ss-lesson-options [value]="store.lessonAi()" (changed)="setLessonOptions($event)" />
 
-      <ss-figure-options
-        [lesson]="true"
-        [value]="store.lessonAi()"
-        (changed)="setLessonFigureOptions($event)"
-      />
-
-      <ss-picture-options
-        [value]="store.lessonAi().pictures"
-        [note]="pictureNote()"
-        (changed)="setLessonPictures($event)"
-      />
+      @if (mode() === 'lesson') {
+        <p class="hint">Worked steps reveal source lines and equations. Original figures stay with their topic.</p>
+      } @else {
+        <ss-figure-options
+          [lesson]="true"
+          [value]="store.lessonAi()"
+          (changed)="setLessonFigureOptions($event)"
+        />
+      }
     }
   `,
 })
 export class AiChoices {
   readonly mode = input.required<ProjectMode>();
+  protected readonly slidesMode = computed(() => slidesChoices(this.mode()));
   /** Shown for a course's defaults: no deck, so no counts of its slides or pictures. */
   readonly course = input(false);
 

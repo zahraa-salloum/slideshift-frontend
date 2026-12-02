@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 
 import { VideoAiSettings } from '../../../core/models/wizard.model';
 import { ChoiceCard } from '../../../shared/ui/choice-card/choice-card';
@@ -90,14 +90,14 @@ import { WizardStore } from '../wizard.store';
         </div>
         <p class="hint">Each scene uses the book's own figure first, then a diagram drawn from the slide, then a matching illustration.</p>
         <label class="toggle">
-          <input type="checkbox" [checked]="ai().ai_images ?? true"
+          <input type="checkbox" [checked]="ai().ai_images ?? false"
             (change)="set({ ai_images: checked($event) })" />
           <span>
             <strong>AI images for the other scenes</strong>
             <span class="hint">An image model draws a picture with no writing in it, captioned "AI generated image". You approve each one. A short description of the scene is sent to the image provider, and each image costs about 3 cents.</span>
           </span>
         </label>
-        @if (ai().ai_images ?? true) {
+        @if (ai().ai_images ?? false) {
           <label class="limit">
             <span>At most</span>
             <input type="number" min="0" max="20" [value]="ai().ai_image_limit ?? 10"
@@ -120,22 +120,40 @@ import { WizardStore } from '../wizard.store';
       </label>
     </section>
 
-    @if (ai().animation === 'illustrated') {
-      <p class="hint group">Illustrated explainer uses Andrew Neural. Narration text is sent to Microsoft to generate the voice.</p>
-    } @else {
     <section class="group" aria-labelledby="video-voice">
       <h2 id="video-voice" class="text-h3">Narration voice</h2>
+      <div class="segmented" role="radiogroup" aria-labelledby="video-voice">
+        @for (choice of voices(); track choice.value) {
+          <button
+            type="button"
+            role="radio"
+            class="segment"
+            [class.segment--on]="voiceNow() === choice.value"
+            [attr.aria-checked]="voiceNow() === choice.value"
+            (click)="set({ voice: choice.value })"
+          >
+            {{ choice.label }}
+          </button>
+        }
+      </div>
+      <p class="hint">Ava and Emma are natural voices. The narration text is sent to Microsoft to make the sound.</p>
       <label class="toggle">
-        <input type="checkbox" [checked]="ai().voice === 'edge'"
-          (change)="set({ voice: checked($event) ? 'edge' : 'worker' })" />
+        <input type="checkbox" [checked]="ai().spoken_words ?? true"
+          (change)="set({ spoken_words: checked($event) })" />
         <span>
-          <strong>Andrew Neural</strong>
-          <span class="hint">Selecting this sends the narration text to Microsoft to generate the voice.</span>
+          <strong>Say symbols in words</strong>
+          <span class="hint">The voice says v_BE as "the base to emitter voltage", as the book defines it. Captions keep the book's symbols. One small extra AI call per chapter.</span>
+        </span>
+      </label>
+      <label class="toggle">
+        <input type="checkbox" [checked]="ai().evidence ?? true"
+          (change)="set({ evidence: checked($event) })" />
+        <span>
+          <strong>Check facts in published papers</strong>
+          <span class="hint">Each fact is searched in OpenAlex, Crossref and Europe PMC with a short query made from the claim only, never your document. A claim a paper contradicts is shown to you, not deleted. One small extra AI call per chapter.</span>
         </span>
       </label>
     </section>
-
-    }
 
     <section class="group">
       <h2 class="text-h3">While students watch</h2>
@@ -211,6 +229,17 @@ export class VideoOptions {
     { value: 'many', label: 'Almost all' },
   ];
 
+  /** The narration voices: natural ones only. The offline Windows voice sounded like a robot and was removed
+   * (Razan, 29 November 2026); "worker" (no choice made) is Ava. */
+  protected readonly voices = computed(() => [
+    { value: 'edge_ava' as const, label: 'Ava' },
+    { value: 'edge_emma' as const, label: 'Emma' },
+  ]);
+  protected readonly voiceNow = computed(() => {
+    const voice = this.ai().voice ?? 'worker';
+    return voice === 'worker' ? 'edge_ava' : voice;
+  });
+
   /** The AI image limit typed by the lecturer, kept between 0 and 20. */
   protected limit(event: Event): number {
     const value = Math.round(Number((event.target as HTMLInputElement).value));
@@ -219,7 +248,7 @@ export class VideoOptions {
 
   protected set(change: Partial<VideoAiSettings>): void {
     this.store.videoAi.update((ai) => ({ ...ai, ...change,
-      ...(change.animation === 'illustrated' ? { voice: 'edge' as const } : {}),
+      ...((ai.voice ?? 'worker') === 'worker' && !change.voice ? { voice: 'edge_ava' as const } : {}),
     }));
   }
 

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { slidesChoices } from '../../../core/models/project.model';
 
 import { Button } from '../../../shared/ui/button/button';
 import {
@@ -9,13 +10,14 @@ import {
   WizardStore,
 } from '../wizard.store';
 import { AiChoices } from './ai-choices';
+import { GenerationControls } from './generation-controls';
 import { VideoOptions } from './video-options';
 
 /** Step 5: how far the AI may go. Every change is still approved in the editor. */
 @Component({
   selector: 'ss-ai-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, AiChoices, VideoOptions],
+  imports: [Button, AiChoices, GenerationControls, VideoOptions],
   templateUrl: './ai-step.html',
   styleUrls: ['./step.css'],
 })
@@ -25,7 +27,7 @@ export class AiStep {
   /** AI pictures are on for the mode being made. */
   protected readonly replacing = computed(
     () =>
-      (this.store.mode() === 'slides' ? this.store.slidesAi() : this.store.lessonAi()).pictures
+      (slidesChoices(this.store.mode()) ? this.store.slidesAi() : this.store.lessonAi()).pictures
         .mode === 'replace',
   );
 
@@ -35,6 +37,7 @@ export class AiStep {
       this.store.lessonAi();
       this.store.creativeAi();
       this.store.videoAi();
+      this.store.generationConfig();
       this.store.save();
     });
   }
@@ -46,7 +49,7 @@ export class AiStep {
     } else if (this.store.mode() === 'creative') {
       // The footer is part of the look, not an AI setting, so it stays as chosen.
       this.store.creativeAi.update((ai) => ({ ...RECOMMENDED_CREATIVE_AI, footer: ai.footer }));
-    } else if (this.store.mode() === 'slides') this.store.slidesAi.set(RECOMMENDED_SLIDES_AI);
+    } else if (slidesChoices(this.store.mode())) this.store.slidesAi.set(RECOMMENDED_SLIDES_AI);
     // The page style is how students read the lecture, not an AI setting, so it stays as chosen.
     else this.store.lessonAi.set({ ...RECOMMENDED_LESSON_AI });
   }

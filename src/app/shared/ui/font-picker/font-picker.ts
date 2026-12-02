@@ -34,6 +34,15 @@ export const FONT_OPTIONS: FontOption[] = [
   { name: 'Merriweather', note: 'Sturdy book serif' },
   { name: 'Nunito', note: 'Rounded and warm' },
   { name: 'IBM Plex Sans', note: 'Technical, engineering look' },
+  { name: 'Calibri', note: 'Classic Microsoft Office default' },
+  { name: 'Arial', note: 'Universal clean PowerPoint sans' },
+  { name: 'Aptos', note: 'Modern Microsoft Office default' },
+  { name: 'Times New Roman', note: 'Traditional academic serif' },
+  { name: 'Cambria', note: 'Classic academic serif for math' },
+  { name: 'Georgia', note: 'Warm, screen-friendly serif' },
+  { name: 'Verdana', note: 'Wide, high-legibility sans' },
+  { name: 'Tahoma', note: 'Compact, crisp sans' },
+  { name: 'Trebuchet MS', note: 'Humanist presentation sans' },
 ];
 
 let nextId = 0;
@@ -93,11 +102,15 @@ let nextId = 0;
   styles: `
     :host {
       display: block;
+      min-width: 0;
+      max-width: 100%;
     }
     .frame {
       display: flex;
       align-items: center;
       gap: var(--space-2);
+      min-width: 0;
+      max-width: 100%;
     }
     .track {
       flex: 1;
@@ -181,6 +194,11 @@ let nextId = 0;
       font: 400 12px/1.4 var(--font-sans);
       color: var(--color-text-secondary);
     }
+    @media (max-width: 1200px) {
+      .track {
+        grid-auto-columns: calc((100% - 2 * var(--space-3)) / 3);
+      }
+    }
     @media (max-width: 640px) {
       .track {
         grid-auto-columns: calc((100% - var(--space-3)) / 2);
@@ -217,7 +235,12 @@ export class FontPicker {
   }
 
   protected family(name: CourseFont): string {
-    const serif = name === 'Source Serif 4' || name === 'Merriweather';
+    const serif =
+      name === 'Source Serif 4' ||
+      name === 'Merriweather' ||
+      name === 'Times New Roman' ||
+      name === 'Cambria' ||
+      name === 'Georgia';
     return `'${name}', ${serif ? 'serif' : 'sans-serif'}`;
   }
 

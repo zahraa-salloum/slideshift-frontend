@@ -4,11 +4,19 @@ import { CourseRef } from './course.model';
  * Creative slides are template slides too: new ones, written from the deck's text, with AI pictures.
  * Video is a narrated, animated video for each chapter of a book or deck.
  */
-export type ProjectMode = 'slides' | 'lesson' | 'creative' | 'video';
+export type ProjectMode = 'slides' | 'pdf_slides' | 'lesson' | 'creative' | 'video';
 
-/** Slides and creative slides share the slide editor, checks and downloads. */
+/** Slides, PDF to slides and creative slides share the slide editor, checks and downloads. */
 export function makesSlides(mode: ProjectMode | null | undefined): boolean {
-  return mode === 'slides' || mode === 'creative';
+  return mode === 'slides' || mode === 'pdf_slides' || mode === 'creative';
+}
+
+/**
+ * PDF to slides is Slides where a PDF page too full for one slide becomes several (backend split.py):
+ * the same Slides choices, course defaults and editor.
+ */
+export function slidesChoices(mode: ProjectMode | null | undefined): boolean {
+  return mode === 'slides' || mode === 'pdf_slides';
 }
 export type ProjectStatus = 'processing' | 'needs_review' | 'ready' | 'failed';
 export type ProjectSort = 'last_edited' | 'created' | 'title';
@@ -54,6 +62,7 @@ export interface ProjectQuery {
 
 export const MODE_LABEL: Record<ProjectMode, string> = {
   slides: 'Slides',
+  pdf_slides: 'PDF to slides',
   lesson: 'Interactive lecture',
   creative: 'Creative slides',
   video: 'Video',
