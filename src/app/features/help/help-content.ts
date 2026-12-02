@@ -120,7 +120,7 @@ export const GUIDES: Guide[] = [
         steps: [
           'Choose PDF to Slides and upload your notes, chapter or worksheet as a PDF.',
           'Select the pages to turn into teaching slides and choose a template.',
-          'Choose Smart Auto Visuals for new illustrations where they help explain the material. Choose Source Only Verification to keep verification based on your upload.',
+          'Let the AI decide, keep to only your file (no new pictures, no outside checks), or ask for more visuals.',
           'Review the explanation, equations and figures in the editor. Download the presentation as PDF or PowerPoint.',
         ],
       },

@@ -10,7 +10,7 @@ import {
   WizardStore,
 } from '../wizard.store';
 import { AiChoices } from './ai-choices';
-import { GenerationControls } from './generation-controls';
+import { GenerationControls, choiceConfig } from './generation-controls';
 import { VideoOptions } from './video-options';
 
 /** Step 5: how far the AI may go. Every change is still approved in the editor. */
@@ -49,7 +49,10 @@ export class AiStep {
     } else if (this.store.mode() === 'creative') {
       // The footer is part of the look, not an AI setting, so it stays as chosen.
       this.store.creativeAi.update((ai) => ({ ...RECOMMENDED_CREATIVE_AI, footer: ai.footer }));
-    } else if (slidesChoices(this.store.mode())) this.store.slidesAi.set(RECOMMENDED_SLIDES_AI);
+    } else if (slidesChoices(this.store.mode())) {
+      this.store.slidesAi.set(RECOMMENDED_SLIDES_AI);
+      if (this.store.mode() === 'pdf_slides') this.store.generationConfig.update((c) => choiceConfig('ai', c));
+    }
     // The page style is how students read the lecture, not an AI setting, so it stays as chosen.
     else this.store.lessonAi.set({ ...RECOMMENDED_LESSON_AI });
   }

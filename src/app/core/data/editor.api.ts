@@ -29,9 +29,18 @@ export interface AcademicReviewItem {
   id: string;
   slide: number;
   source_page: number;
-  item_type: 'claim' | 'equation' | 'constant_unit' | 'illustration' | 'outdated';
+  item_type: 'claim' | 'equation' | 'constant_unit' | 'illustration' | 'outdated' | 'figure';
   severity: 'critical' | 'warning' | 'info';
-  verification_status: 'source_supported' | 'externally_supported' | 'potential_error' | 'outdated' | 'unclear' | 'unverified';
+  verification_status:
+    | 'source_supported'
+    | 'externally_supported'
+    | 'potential_error'
+    | 'outdated'
+    | 'unclear'
+    | 'unverified'
+    | 'source_figure'
+    | 'ai_explanation'
+    | 'figure_checked';
   approval_status: 'pending' | 'accepted' | 'rejected' | 'kept_original' | 'edited' | 'not_needed';
   original_source: string;
   current_generated: string;
@@ -62,6 +71,11 @@ export interface AcademicReviewSummary {
   accepted_corrections: number;
   rejected_corrections: number;
   unresolved_critical_issues: number;
+  /** Added 2 December 2026; absent in older reports. */
+  figures_listed?: number;
+  figures_from_source?: number;
+  ai_explanations?: number;
+  figure_descriptions?: number;
 }
 
 export interface AcademicRevisionEntry {

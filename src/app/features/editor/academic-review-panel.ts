@@ -5,6 +5,25 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { AcademicReviewData, AcademicReviewItem, EditorApi } from '../../core/data/editor.api';
 import { toApiError } from '../../core/http/api-error';
 
+const LEVEL_LABEL: Record<string, string> = {
+  source_only: 'Only your file',
+  smart_academic: 'Your file and outside sources',
+  deep_scientific: 'Your file and outside sources, in depth',
+};
+
+/** What each result means, in plain words (2 December 2026). */
+const STATUS_LABEL: Record<string, string> = {
+  source_supported: 'in your file',
+  externally_supported: 'confirmed by an outside source',
+  potential_error: 'possible error',
+  outdated: 'outdated',
+  unclear: 'unclear',
+  unverified: 'not found in your file',
+  source_figure: 'describes a figure from your file',
+  ai_explanation: 'AI explanation, read before teaching',
+  figure_checked: 'picture checked',
+};
+
 @Component({
   selector: 'ss-academic-review-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,8 +86,13 @@ import { toApiError } from '../../core/http/api-error';
             <h2>Academic Review Center</h2>
             @if (data(); as d) {
               <span style="font-size: 0.78rem; color: #64748b;">
-                Level: {{ levelLabel(d) }} ·
-                Evidence: {{ d.evidence_retrieval_status }} ({{ d.external_queries_executed }} queries)
+                {{ levelLabel(d) }} ·
+                @if (sourceOnly()) {
+                  No outside checks: everything is compared with your file only
+                } @else {
+                  Outside sources searched {{ d.external_queries_executed }}
+                  {{ d.external_queries_executed === 1 ? 'time' : 'times' }}
+                }
               </span>
             }
           </div>
@@ -101,28 +125,31 @@ import { toApiError } from '../../core/http/api-error';
             @if (tab() === 'review') {
               <!-- Summary Metrics (100% calculated from persisted records) -->
               <section class="ar-summary" aria-label="Verification Summary">
-                <div class="ar-stat"><strong>{{ d.summary.total_claims_evaluated }}</strong><span>Claims Evaluated</span></div>
-                <div class="ar-stat"><strong>{{ d.summary.equations_evaluated }}</strong><span>Equations Evaluated</span></div>
-                <div class="ar-stat ok"><strong>{{ d.summary.scientifically_verified_equations }}</strong><span>Verified Equations</span></div>
-                <div class="ar-stat ok"><strong>{{ d.summary.source_supported_claims + d.summary.externally_supported_claims }}</strong><span>Supported Claims</span></div>
+                <div class="ar-stat ok"><strong>{{ d.summary.source_supported_claims }}</strong><span>In your file</span></div>
+                <div class="ar-stat ok"><strong>{{ d.summary.scientifically_verified_equations }} / {{ d.summary.equations_evaluated }}</strong><span>Equations from your file</span></div>
+                <div class="ar-stat ok"><strong>{{ d.summary.figures_from_source ?? 0 }} / {{ d.summary.figures_listed ?? 0 }}</strong><span>Figures from your file</span></div>
+                <div class="ar-stat"><strong>{{ d.summary.ai_explanations ?? 0 }}</strong><span>AI explanations to read</span></div>
+                <div class="ar-stat"><strong>{{ d.summary.unverified_claims }}</strong><span>Not found in your file</span></div>
+                @if (!sourceOnly()) {
+                  <div class="ar-stat ok"><strong>{{ d.summary.externally_supported_claims }}</strong><span>Confirmed by outside sources</span></div>
+                  <div class="ar-stat"><strong>{{ d.summary.outdated_information }}</strong><span>Outdated</span></div>
+                }
                 <div class="ar-stat" [class.danger]="d.summary.potential_scientific_errors > 0">
-                  <strong>{{ d.summary.potential_scientific_errors }}</strong><span>Potential Errors</span>
+                  <strong>{{ d.summary.potential_scientific_errors }}</strong><span>Possible errors</span>
                 </div>
-                <div class="ar-stat"><strong>{{ d.summary.outdated_information }}</strong><span>Outdated Info</span></div>
                 <div class="ar-stat" [class.danger]="d.summary.pending_user_decisions > 0">
-                  <strong>{{ d.summary.pending_user_decisions }}</strong><span>Pending Decisions</span>
+                  <strong>{{ d.summary.pending_user_decisions }}</strong><span>Waiting for you</span>
                 </div>
-                <div class="ar-stat ok"><strong>{{ d.summary.accepted_corrections }}</strong><span>Accepted</span></div>
-                <div class="ar-stat"><strong>{{ d.summary.rejected_corrections }}</strong><span>Rejected / Kept</span></div>
               </section>
 
               @if (d.summary.unresolved_critical_issues > 0) {
                 <div class="ar-banner warn">
                   <strong>{{ d.summary.unresolved_critical_issues }} unresolved critical issue(s)</strong> require your decision before this presentation can be considered scientifically verified.
                 </div>
-              } @else if (d.evidence_retrieval_status === 'skipped_source_only') {
+              } @else if (sourceOnly()) {
                 <div class="ar-banner">
-                  Source-only verification mode active: external literature search was disabled as configured.
+                  Only your file: no outside checks, searches or references. Each line is compared with your
+                  file, and equations are checked by math only.
                 </div>
               }
 
@@ -146,6 +173,7 @@ import { toApiError } from '../../core/http/api-error';
                   <option value="claim">Scientific Claims</option>
                   <option value="constant_unit">Constants &amp; Units</option>
                   <option value="outdated">Outdated Info</option>
+                  <option value="figure">Figures</option>
                 </select>
                 <select aria-label="Filter by approval" [value]="approvalFilter()" (change)="approvalFilter.set($any($event.target).value)">
                   <option value="all">All decisions</option>
@@ -167,7 +195,7 @@ import { toApiError } from '../../core/http/api-error';
                         Slide {{ item.slide }} (p.{{ item.source_page }})
                       </button>
                       <span class="ar-pill" [class.critical]="item.severity === 'critical'" [class.warning]="item.severity === 'warning'">
-                        {{ item.item_type.replace('_', ' ') }} · {{ item.verification_status.replace('_', ' ') }}
+                        {{ item.item_type.replace('_', ' ') }} · {{ statusLabel(item.verification_status) }}
                       </span>
                       @if (item.approval_status !== 'not_needed') {
                         <span class="ar-pill" [class.accepted]="item.approval_status === 'accepted' || item.approval_status === 'edited'" [class.rejected]="item.approval_status === 'rejected' || item.approval_status === 'kept_original'">
@@ -230,12 +258,12 @@ import { toApiError } from '../../core/http/api-error';
                     @if (item.approval_status === 'accepted' || item.approval_status === 'edited') {
                       <button type="button" class="ar-btn" [disabled]="busy()" (click)="decide(item.id, 'restore')">Restore original</button>
                     }
-                    @if (canSearch()) {
+                    @if (canSearch() && item.item_type !== 'figure') {
                       <button type="button" class="ar-btn" [disabled]="busy()" (click)="reverify(item.id)">Search for more references</button>
                     }
                   </div>
 
-                  <details>
+                  <details [hidden]="item.item_type === 'figure' || sourceOnly()">
                     <summary style="cursor:pointer; font-size:0.78rem; font-weight:600; color:#475569;">
                       Evidence, Math &amp; Dimensional Details ({{ item.references.length }} ref{{ item.references.length === 1 ? '' : 's' }})
                     </summary>
@@ -301,6 +329,10 @@ export class AcademicReviewPanel {
   protected readonly tab = signal<'review' | 'revisions'>('review');
   protected readonly busy = signal(false);
   protected readonly actionError = signal<string | null>(null);
+  /** Source only: nothing beyond the file was used, so no outside counters or references are shown. */
+  protected readonly sourceOnly = computed(
+    () => this.data()?.config?.['verification_level'] === 'source_only',
+  );
   protected readonly canSearch = computed(() => {
     const config = this.data()?.config;
     return config?.['verification_level'] !== 'source_only' &&
@@ -341,7 +373,11 @@ export class AcademicReviewPanel {
 
   protected levelLabel(d: AcademicReviewData): string {
     const raw = d.config?.['verification_level'];
-    return (typeof raw === 'string' && raw ? raw : 'smart_academic').replace(/_/g, ' ');
+    return LEVEL_LABEL[typeof raw === 'string' ? raw : ''] ?? 'Your file and outside sources';
+  }
+
+  protected statusLabel(status: string): string {
+    return STATUS_LABEL[status] ?? status.replace(/_/g, ' ');
   }
 
   protected startEdit(item: AcademicReviewItem): void {
