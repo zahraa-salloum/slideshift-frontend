@@ -45,8 +45,8 @@ const STATE: Record<VideoChapterState, { icon: IconName; word: string }> = {
 };
 
 /** The player page's own size (video_render.py): it is scaled down to fit the centre. */
-const PLAYER_W = 1100;
-const PLAYER_H = 790;
+const PLAYER_W = 1200;
+const PLAYER_H = 760;          // close to the player's own 1600 by 960 frame: less empty margin around the video
 const AI_PICTURE = /^AI generated image:\s*/i;
 
 type Workspace = 'preview' | 'studio' | 'verification';
@@ -305,6 +305,36 @@ export function isAiPicture(t: VideoAiText): boolean {
                       }
                     </ul>
                   }
+                  <!-- The checks under what to approve, closed: the evidence the video was checked, one click away
+                       (the tabs were removed on 1 December 2026, which hid them). -->
+                  <details class="quality">
+                    <summary>
+                      <span class="quality__title">Quality checks</span>
+                      <span class="quality__count">{{ checkCount(c) }}</span>
+                    </summary>
+                    <ul class="checks" role="list">
+                      @for (check of checks(c); track check.name) {
+                        <li [class]="'check check--' + check.status">
+                          @if (check.status !== 'pass' && check.findings.length) {
+                            <details>
+                              <summary>
+                                <ss-icon [name]="checkIcon(check)" [size]="16" [class]="'mark--' + check.status" />
+                                <span><strong>{{ check.label }}</strong><span class="check__sum">{{ check.summary }}</span></span>
+                              </summary>
+                              <ul class="findings">
+                                @for (f of check.findings.slice(0, 8); track $index) { <li>{{ f }}</li> }
+                              </ul>
+                            </details>
+                          } @else {
+                            <div class="check__line">
+                              <ss-icon [name]="checkIcon(check)" [size]="16" [class]="'mark--' + check.status" />
+                              <span><strong>{{ check.label }}</strong><span class="check__sum">{{ check.summary }}</span></span>
+                            </div>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  </details>
                 }
                 @case ('checks') {
                   <ul class="checks" role="list">
@@ -808,6 +838,21 @@ export function isAiPicture(t: VideoAiText): boolean {
       overflow: hidden;
       background: var(--color-surface);
     }
+    .quality {
+      margin-top: var(--space-6);
+      border-top: 1px solid var(--color-border);
+      padding-top: var(--space-3);
+    }
+    .quality > summary {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-2);
+      cursor: pointer;
+      list-style-position: outside;
+    }
+    .quality__title { font: 600 14px/1.4 var(--font-sans); }
+    .quality__count { font: 400 12px/1.4 var(--font-sans); color: var(--color-text-secondary); }
+    .quality .checks { margin-top: var(--space-3); }
     .hint {
       max-width: 720px;
       margin: var(--space-3) auto 0;
@@ -1279,6 +1324,12 @@ export class VideoPage implements OnInit {
 
   protected checks(c: VideoChapter): VideoCheck[] {
     return orderedChecks(c.checks);
+  }
+
+  /** "18 of 21 passed" for the closed checks list. */
+  protected checkCount(c: VideoChapter): string {
+    const ran = c.checks.filter((check) => check.status !== 'skipped');
+    return `${ran.filter((check) => check.status === 'pass').length} of ${ran.length} passed`;
   }
 
   protected problems(c: VideoChapter): number {
