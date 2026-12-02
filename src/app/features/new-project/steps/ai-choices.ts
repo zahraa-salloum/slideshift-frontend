@@ -11,6 +11,7 @@ import {
   LessonOptions,
 } from '../../../shared/ui/ai-options/ai-options';
 import { CreativeOptions } from '../../../shared/ui/creative-options/creative-options';
+import { PictureOptions } from '../../../shared/ui/picture-options/picture-options';
 import { WizardStore } from '../wizard.store';
 
 /**
@@ -27,6 +28,7 @@ import { WizardStore } from '../wizard.store';
     LayoutOptions,
     LessonOptions,
     FigureOptions,
+    PictureOptions,
   ],
   styleUrls: ['./step.css'],
   template: `
@@ -49,6 +51,12 @@ import { WizardStore } from '../wizard.store';
         [value]="store.slidesAi()"
         (changed)="setSlidesFigures($event.figure_mode!)"
       />
+
+      <ss-picture-options
+        [value]="store.slidesAi().pictures"
+        [note]="pictureNote()"
+        (changed)="setSlidesPictures($event)"
+      />
     } @else {
       <!-- The AI always regroups the slides: keeping one screen per slide is no longer offered. -->
       <fieldset class="group">
@@ -61,15 +69,17 @@ import { WizardStore } from '../wizard.store';
 
       <ss-lesson-options [value]="store.lessonAi()" (changed)="setLessonOptions($event)" />
 
-      @if (mode() === 'lesson') {
-        <p class="hint">Worked steps reveal source lines and equations. Original figures stay with their topic.</p>
-      } @else {
-        <ss-figure-options
-          [lesson]="true"
-          [value]="store.lessonAi()"
-          (changed)="setLessonFigureOptions($event)"
-        />
-      }
+      <ss-figure-options
+        [lesson]="true"
+        [value]="store.lessonAi()"
+        (changed)="setLessonFigureOptions($event)"
+      />
+
+      <ss-picture-options
+        [value]="store.lessonAi().pictures"
+        [note]="pictureNote()"
+        (changed)="setLessonPictures($event)"
+      />
     }
   `,
 })
