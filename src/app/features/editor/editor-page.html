@@ -60,29 +60,23 @@
         ></span
       >
     </button>
-    <button type="button" class="menu__item" cdkMenuItem (cdkMenuItemTriggered)="download('pptx')">
+    <!-- One PowerPoint download: the SmartArt file for slide projects, the plain one otherwise. -->
+    <button
+      type="button"
+      class="menu__item"
+      cdkMenuItem
+      (cdkMenuItemTriggered)="download('pptx', nativePowerPoint() ? 'native_powerpoint' : undefined)"
+    >
       <span class="menu__icon"><ss-icon name="monitor" [size]="20" /></span>
       <span
         ><span class="menu__label">PowerPoint (.pptx)</span
-        ><span class="menu__meta"
-          >Editable text, lists, tables, and diagram shapes. Opens in PowerPoint and Google Slides.</span
-        ></span
+        ><span class="menu__meta">{{
+          nativePowerPoint()
+            ? 'Editable text, SmartArt diagrams and equations. Best in Microsoft PowerPoint.'
+            : 'Editable text, lists, tables, and diagram shapes. Opens in PowerPoint and Google Slides.'
+        }}</span></span
       >
     </button>
-    @if (nativePowerPoint()) {
-      <button
-        type="button"
-        class="menu__item"
-        cdkMenuItem
-        (cdkMenuItemTriggered)="download('pptx', 'native_powerpoint')"
-      >
-        <span class="menu__icon"><ss-icon name="monitor" [size]="20" /></span>
-        <span>
-          <span class="menu__label">PowerPoint with SmartArt (.pptx)</span>
-          <span class="menu__meta">Edit supported diagrams and equations in Microsoft PowerPoint.</span>
-        </span>
-      </button>
-    }
     <hr />
     <button
       type="button"

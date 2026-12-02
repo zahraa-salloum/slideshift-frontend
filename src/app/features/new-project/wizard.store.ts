@@ -357,7 +357,11 @@ export class WizardStore {
       mode: this.mode(),
       slides: [...this.selected()].sort((a, b) => a - b),
       look: this.look(),
-      slides_ai: this.slidesAi(),
+      // PDF to Slides has no figure or picture choice of its own: Visual control decides, source figures are kept.
+      slides_ai:
+        this.mode() === 'pdf_slides'
+          ? { ...this.slidesAi(), figure_mode: 'keep', pictures: DEFAULT_PICTURES }
+          : this.slidesAi(),
       lesson_ai: this.lessonAi(),
       creative_ai: this.creativeAi(),
       video_ai: this.videoAi(),

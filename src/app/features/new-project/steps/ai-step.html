@@ -25,9 +25,11 @@
       <ss-video-options />
     } @else {
       @if (store.mode() === 'pdf_slides') {
+        <!-- Visual control decides the pictures here: the Slides figure and picture choices would contradict it. -->
         <ss-generation-controls />
+      } @else {
+        <ss-ai-choices [mode]="store.mode()" />
       }
-      <ss-ai-choices [mode]="store.mode()" />
     }
   </div>
 
