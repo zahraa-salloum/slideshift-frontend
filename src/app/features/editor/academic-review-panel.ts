@@ -169,14 +169,16 @@ import { toApiError } from '../../core/http/api-error';
                       <span class="ar-pill" [class.critical]="item.severity === 'critical'" [class.warning]="item.severity === 'warning'">
                         {{ item.item_type.replace('_', ' ') }} · {{ item.verification_status.replace('_', ' ') }}
                       </span>
-                      <span class="ar-pill" [class.accepted]="item.approval_status === 'accepted' || item.approval_status === 'edited'" [class.rejected]="item.approval_status === 'rejected' || item.approval_status === 'kept_original'">
-                        {{ item.approval_status.replace('_', ' ') }}
-                      </span>
+                      @if (item.approval_status !== 'not_needed') {
+                        <span class="ar-pill" [class.accepted]="item.approval_status === 'accepted' || item.approval_status === 'edited'" [class.rejected]="item.approval_status === 'rejected' || item.approval_status === 'kept_original'">
+                          {{ item.approval_status.replace('_', ' ') }}
+                        </span>
+                      }
                     </div>
                   </div>
 
                   <div class="ar-box">
-                    <label>Original Source</label>
+                    <label>Slide text</label>
                     @if (item.original_html_eq) {
                       <div [innerHTML]="safeHtml(item.original_html_eq)"></div>
                     } @else {
@@ -196,6 +198,13 @@ import { toApiError } from '../../core/http/api-error';
                   }
 
                   <div style="font-size:0.82rem; color:#334155;"><strong>Reason:</strong> {{ item.reason }}</div>
+
+                  @if (item.source_evidence; as evidence) {
+                    <div class="ar-box">
+                      <label>Uploaded PDF, page {{ evidence.page }}</label>
+                      <div>{{ evidence.quote }}</div>
+                    </div>
+                  }
 
                   @if (editingId() === item.id) {
                     <div>
@@ -245,7 +254,12 @@ import { toApiError } from '../../core/http/api-error';
                             <div class="ar-ref">
                               <a [href]="ref.url" target="_blank" rel="noopener noreferrer">{{ ref.title }}</a>
                               <div>{{ ref.authors }} ({{ ref.year || 'n.d.' }}) · {{ ref.source }}</div>
-                              <div style="color:#64748b;">{{ ref.snippet }}</div>
+                              @if (ref.quote) {
+                                <div><strong>{{ ref.stance === 'supports' ? 'Supports this claim' : 'Contradictory evidence' }}</strong></div>
+                                <div>{{ ref.quote }}</div>
+                              } @else {
+                                <div style="color:#64748b;">Related reference. {{ ref.snippet }}</div>
+                              }
                             </div>
                           }
                         </div>

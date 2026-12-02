@@ -21,6 +21,8 @@ export interface AcademicReference {
   url: string;
   doi?: string;
   snippet: string;
+  stance?: 'supports' | 'contradicts' | 'related';
+  quote?: string;
 }
 
 export interface AcademicReviewItem {
@@ -30,13 +32,14 @@ export interface AcademicReviewItem {
   item_type: 'claim' | 'equation' | 'constant_unit' | 'illustration' | 'outdated';
   severity: 'critical' | 'warning' | 'info';
   verification_status: 'source_supported' | 'externally_supported' | 'potential_error' | 'outdated' | 'unclear' | 'unverified';
-  approval_status: 'pending' | 'accepted' | 'rejected' | 'kept_original' | 'edited';
+  approval_status: 'pending' | 'accepted' | 'rejected' | 'kept_original' | 'edited' | 'not_needed';
   original_source: string;
   current_generated: string;
   proposed_correction: string;
   original_html_eq?: string;
   proposed_html_eq?: string;
   reason: string;
+  source_evidence?: { page: number; quote: string } | null;
   math_verification?: { verifiable?: boolean; equivalent?: boolean | null; method?: string; reason?: string };
   dimensional_verification?: { status?: string; detail?: string };
   scientific_verification?: { status?: string; detail?: string };
