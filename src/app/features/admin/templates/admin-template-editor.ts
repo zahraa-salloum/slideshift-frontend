@@ -250,7 +250,12 @@ export class AdminTemplateEditor {
   protected readonly roles = ['Main', 'Second', 'Text', 'Background'];
   /** The palette saved with the template for its card, or null for SlideShift's. */
   protected readonly cardColors = signal<string[] | null>(null);
-  protected readonly cardIsShown = computed(() => sameColors(this.cardColors(), this.colors()));
+  /**
+   * "Show its card in these colours", on by default: the card takes the colours on screen, and
+   * follows them as other palettes are tried, until the admin turns it off.
+   */
+  protected readonly cardFollows = signal(true);
+  protected readonly cardIsShown = computed(() => this.cardFollows());
 
   /** What the preview is asked for: the kind, the CSS and the colours as they are now. */
   private readonly previewKey = computed(() =>
@@ -297,6 +302,14 @@ export class AdminTemplateEditor {
 
   constructor() {
     effect(() => {
+      const colors = this.colors();
+      if (this.cardFollows()) {
+        untracked(() => {
+          if (!sameColors(this.cardColors(), colors)) this.cardColors.set([...colors]);
+        });
+      }
+    });
+    effect(() => {
       const value = this.previewed();
       if (value && Array.isArray(value.pages)) {
         const { kind, pages } = value;
@@ -331,6 +344,8 @@ export class AdminTemplateEditor {
     this.description.set(t.description);
     this.css.set(t.css);
     this.cardColors.set(t.colors ?? null);
+    // A template saved with the box off opens with it off; every other one has it on.
+    this.cardFollows.set(!!t.colors);
   }
 
   protected useColors(colors: string[]): void {
@@ -349,6 +364,7 @@ export class AdminTemplateEditor {
 
   /** Save the colours on screen as the card's, or take them off (SlideShift's again). */
   protected setCardColors(on: boolean): void {
+    this.cardFollows.set(on);
     this.cardColors.set(on ? [...this.colors()] : null);
   }
 
