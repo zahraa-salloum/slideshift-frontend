@@ -195,6 +195,24 @@ a:hover {
   box-shadow: var(--shadow-popover);
 }
 
+/* The course switcher: at most half the screen high, the courses scroll between
+   All courses and Manage courses. */
+.menu--courses {
+  max-height: 50vh;
+}
+
+.menu--courses > :not(.menu__scroll) {
+  flex-shrink: 0;
+}
+
+.menu__scroll {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .menu hr {
   width: 100%;
   margin: var(--space-2) 0;

@@ -114,20 +114,23 @@
     >
       <span class="menu__label">All courses</span>
     </button>
-    @for (course of store.courses() ?? []; track course.id) {
-      <button
-        type="button"
-        class="menu__item menu__item--compact"
-        cdkMenuItem
-        [attr.aria-current]="store.selectedCourseId() === course.id ? 'true' : null"
-        (cdkMenuItemTriggered)="store.selectCourse(course.id)"
-      >
-        <span
-          ><span class="menu__label">{{ course.code }}</span
-          ><span class="menu__meta">{{ course.name }}</span></span
+    <!-- The courses scroll; All courses and Manage courses stay in view. -->
+    <div class="menu__scroll">
+      @for (course of store.courses() ?? []; track course.id) {
+        <button
+          type="button"
+          class="menu__item menu__item--compact"
+          cdkMenuItem
+          [attr.aria-current]="store.selectedCourseId() === course.id ? 'true' : null"
+          (cdkMenuItemTriggered)="store.selectCourse(course.id)"
         >
-      </button>
-    }
+          <span
+            ><span class="menu__label">{{ course.code }}</span
+            ><span class="menu__meta">{{ course.name }}</span></span
+          >
+        </button>
+      }
+    </div>
     <hr />
     <a class="menu__item menu__item--compact" cdkMenuItem routerLink="/courses">
       <span class="menu__label">Manage courses</span>
