@@ -120,7 +120,7 @@ export const GUIDES: Guide[] = [
         steps: [
           'Choose PDF to Slides and upload your notes, chapter or worksheet as a PDF.',
           'Select the pages to turn into teaching slides and choose a template.',
-          'Let the AI decide, keep to only your file (no new pictures, no outside checks), or ask for more visuals.',
+          'Let the AI decide, keep to only your file (no new pictures, no outside checks), or ask for a fully illustrated deck.',
           'Review the explanation, equations and figures in the editor. Download the presentation as PDF or PowerPoint.',
         ],
       },

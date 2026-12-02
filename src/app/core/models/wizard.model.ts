@@ -268,7 +268,8 @@ export const DEFAULT_GENERATION_CONFIG: GenerationConfig = {
     visual_density: 'adaptive',
   },
   output: {
-    institutional_branding: false,
+    // The course logo on PDF to Slides (Razan, 2 December 2026); the course's logo place "none" still leaves it out.
+    institutional_branding: true,
     export_format: 'both',
     export_profile: 'universal',
     editable_equations: false,

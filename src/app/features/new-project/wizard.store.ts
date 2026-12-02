@@ -433,7 +433,8 @@ export class WizardStore {
       this.generationConfig.set({
         presentation: { ...DEFAULT_GENERATION_CONFIG.presentation, ...saved.generationConfig.presentation },
         visualization: { ...DEFAULT_GENERATION_CONFIG.visualization, ...saved.generationConfig.visualization },
-        output: { ...DEFAULT_GENERATION_CONFIG.output, ...saved.generationConfig.output },
+        // The branding switch is gone from step 5: a draft saved with it off still gets the course logo.
+        output: { ...DEFAULT_GENERATION_CONFIG.output, ...saved.generationConfig.output, institutional_branding: true },
         plan_action: saved.generationConfig.plan_action ?? 'accept',
       });
     }
