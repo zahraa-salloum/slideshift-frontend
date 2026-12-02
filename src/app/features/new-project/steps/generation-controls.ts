@@ -32,8 +32,8 @@ const CHOICES: readonly Choice[] = [
   },
   {
     id: 'more',
-    label: 'More visuals',
-    desc: 'A graphic on most slides, from known sources first, generated only when none is found.',
+    label: 'Fully illustrated',
+    desc: 'A graphic on every content slide, from known sources first. Takes longer and costs a little more.',
     checks: 'Checked against your file and outside references, equations in depth.',
   },
 ];
