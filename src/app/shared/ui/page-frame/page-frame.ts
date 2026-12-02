@@ -32,6 +32,8 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
           [src]="url"
           [title]="label()"
           sandbox="allow-scripts"
+          allow="fullscreen; autoplay"
+          allowfullscreen
           referrerpolicy="no-referrer"
           loading="lazy"
           [style.width.px]="width()"

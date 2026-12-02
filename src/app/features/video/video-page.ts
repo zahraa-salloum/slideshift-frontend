@@ -278,11 +278,12 @@ export function isAiPicture(t: VideoAiText): boolean {
                   } @else {
                     <p class="empty">No remarks. Every word in this video comes from your slides.</p>
                   }
-                  @if (toApprove(c)) {
+                  @if (toApproveAll()) {
+                    <!-- Every chapter, not only the one on screen (Razan, 2 December 2026). -->
                     <button ssButton variant="primary" type="button" class="approve-all" [disabled]="busy()"
-                            (click)="approveAll(c)">Approve all</button>
+                            (click)="approveAll()">Approve all chapters ({{ toApproveAll() }})</button>
                   } @else if (c.ai_texts.length) {
-                    <p class="approved"><ss-icon name="check-circle" [size]="16" /> Approved</p>
+                    <p class="approved"><ss-icon name="check-circle" [size]="16" /> Every chapter approved</p>
                   }
                   <!-- The checks under what to approve, closed: the evidence the video was checked, one click away
                        (the tabs were removed on 1 December 2026, which hid them). -->
@@ -1322,13 +1323,19 @@ export class VideoPage implements OnInit {
     return [...added, ...warned].slice(0, 12);
   }
 
-  /** Approves every AI addition of the chapter, one after another. */
-  protected approveAll(c: VideoChapter): void {
-    const left = c.ai_texts.filter((t) => !t.approved).map((t) => t.id);
+  /** What is left to approve in the whole video, every chapter. */
+  protected toApproveAll(): number {
+    return (this.video()?.chapters ?? []).reduce((n, ch) => n + ch.ai_texts.filter((t) => !t.approved).length, 0);
+  }
+
+  /** Approves every AI addition of every chapter, one after another. */
+  protected approveAll(): void {
+    const left = (this.video()?.chapters ?? []).flatMap((ch) =>
+      ch.ai_texts.filter((t) => !t.approved).map((t) => ({ chapter: ch.number, id: t.id })));
     const next = (): void => {
-      const id = left.shift();
-      if (!id) { this.busy.set(false); return; }
-      this.api.decide(this.id(), c.number, id, true).subscribe({
+      const item = left.shift();
+      if (!item) { this.busy.set(false); return; }
+      this.api.decide(this.id(), item.chapter, item.id, true).subscribe({
         next: (video) => { this.video.set(video); next(); },
         error: (e: unknown) => { this.error.set(toApiError(e).message); this.busy.set(false); },
       });
