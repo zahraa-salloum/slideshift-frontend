@@ -253,7 +253,7 @@ export function isAiPicture(t: VideoAiText): boolean {
         @if (current(); as c) {
           <aside class="inspector" [attr.aria-label]="workspace() === 'studio' ? 'Scene editor' : 'Video review'">
             @if (workspace() !== 'studio') {
-            <h2 class="scene-editor-title">To approve{{ toApprove(c) ? ' (' + toApprove(c) + ')' : '' }}</h2>
+            <h2 class="scene-editor-title">About this video</h2>
 
             } @else {
               <h2 class="scene-editor-title">Scene editor</h2>
@@ -261,49 +261,28 @@ export function isAiPicture(t: VideoAiText): boolean {
             <div class="inspector__body" [attr.role]="workspace() === 'studio' ? null : 'tabpanel'">
               @switch (tab()) {
                 @case ('review') {
-                  @if (!c.ai_texts.length) {
-                    <p class="empty">Nothing to approve. Every word in this video comes from your slides.</p>
-                  }
-                  @if (explanations(c).length) {
-                    <h3 class="small">Explanations in the AI's own words</h3>
-                    <p class="note">Shown in the video with an "AI added" tag.</p>
-                    <ul class="ai" role="list">
-                      @for (t of explanations(c); track t.id) {
-                        <li class="ai__item" [class.ai__item--ok]="t.approved">
-                          <p class="ai__text">“{{ t.text }}”</p>
-                          <div class="ai__row">
-                            <span class="note">Part {{ t.beat }}</span>
-                            @if (t.approved) {
-                              <button ssButton size="sm" variant="ghost" type="button" [disabled]="busy()"
-                                      (click)="decide(c, t.id, false)">Take back</button>
-                            } @else {
-                              <button ssButton size="sm" variant="primary" type="button" [disabled]="busy()"
-                                      (click)="decide(c, t.id, true)">Approve</button>
-                            }
-                          </div>
-                        </li>
+                  <!-- One notice instead of a card per item (Razan, 2 December 2026): the video is made by AI, here
+                       are the remarks, and one button approves them all. -->
+                  <div class="made-by-ai">
+                    <p class="made-by-ai__title"><ss-icon name="alert" [size]="20" /> This video is made by AI</p>
+                    <p class="note">The narration and drawings were made by AI from your slides, then checked by code.
+                      Read the remarks below before you share it.</p>
+                  </div>
+                  @if (remarks(c).length) {
+                    <h3 class="small">Remarks</h3>
+                    <ul class="remarks" role="list">
+                      @for (r of remarks(c); track $index) {
+                        <li class="remarks__item" [class.remarks__item--ok]="r.ok">{{ r.text }}</li>
                       }
                     </ul>
+                  } @else {
+                    <p class="empty">No remarks. Every word in this video comes from your slides.</p>
                   }
-                  @if (pictures(c).length) {
-                    <h3 class="small small--gap">Pictures made by AI</h3>
-                    <p class="note">Check that each one shows the right thing.</p>
-                    <ul class="ai" role="list">
-                      @for (t of pictures(c); track t.id) {
-                        <li class="ai__item" [class.ai__item--ok]="t.approved">
-                          <div class="ai__row">
-                            <span class="ai__text"><ss-icon name="image" [size]="16" /> {{ pictureName(t) }}</span>
-                            @if (t.approved) {
-                              <button ssButton size="sm" variant="ghost" type="button" [disabled]="busy()"
-                                      (click)="decide(c, t.id, false)">Take back</button>
-                            } @else {
-                              <button ssButton size="sm" variant="primary" type="button" [disabled]="busy()"
-                                      (click)="decide(c, t.id, true)">Approve</button>
-                            }
-                          </div>
-                        </li>
-                      }
-                    </ul>
+                  @if (toApprove(c)) {
+                    <button ssButton variant="primary" type="button" class="approve-all" [disabled]="busy()"
+                            (click)="approveAll(c)">Approve all</button>
+                  } @else if (c.ai_texts.length) {
+                    <p class="approved"><ss-icon name="check-circle" [size]="16" /> Approved</p>
                   }
                   <!-- The checks under what to approve, closed: the evidence the video was checked, one click away
                        (the tabs were removed on 1 December 2026, which hid them). -->
@@ -838,6 +817,18 @@ export function isAiPicture(t: VideoAiText): boolean {
       overflow: hidden;
       background: var(--color-surface);
     }
+    .made-by-ai {
+      padding: var(--space-3);
+      border-radius: var(--radius-md);
+      background: var(--color-warning-tint, #fdf3e7);
+      margin-bottom: var(--space-4);
+    }
+    .made-by-ai__title { display: flex; align-items: center; gap: var(--space-2); font: 600 14px/1.4 var(--font-sans); margin: 0 0 var(--space-1); }
+    .remarks { display: grid; gap: var(--space-2); margin: var(--space-2) 0 var(--space-4); padding-left: 18px; }
+    .remarks__item { font: 400 13px/1.5 var(--font-sans); }
+    .remarks__item--ok { color: var(--color-text-secondary); }
+    .approve-all { width: 100%; }
+    .approved { display: flex; align-items: center; gap: var(--space-2); color: var(--color-success); font: 600 13px/1.4 var(--font-sans); }
     .quality {
       margin-top: var(--space-6);
       border-top: 1px solid var(--color-border);
@@ -1316,6 +1307,34 @@ export class VideoPage implements OnInit {
 
   protected pictureName(t: VideoAiText): string {
     return t.text.replace(AI_PICTURE, '');
+  }
+
+  /** The remarks under "This video is made by AI": what the AI added in its own words or drew, then what the
+   *  checks warn about. */
+  protected remarks(c: VideoChapter): { text: string; ok: boolean }[] {
+    const added = c.ai_texts.map((t) => ({
+      text: isAiPicture(t) ? `Picture made by AI: ${this.pictureName(t)}` : `Part ${t.beat}, in the AI's own words: “${t.text}”`,
+      ok: t.approved,
+    }));
+    const warned = c.checks
+      .filter((check) => (check.status === 'warn' || check.status === 'fail') && check.name !== 'ai_text')
+      .map((check) => ({ text: `${check.label}: ${check.summary}`, ok: false }));
+    return [...added, ...warned].slice(0, 12);
+  }
+
+  /** Approves every AI addition of the chapter, one after another. */
+  protected approveAll(c: VideoChapter): void {
+    const left = c.ai_texts.filter((t) => !t.approved).map((t) => t.id);
+    const next = (): void => {
+      const id = left.shift();
+      if (!id) { this.busy.set(false); return; }
+      this.api.decide(this.id(), c.number, id, true).subscribe({
+        next: (video) => { this.video.set(video); next(); },
+        error: (e: unknown) => { this.error.set(toApiError(e).message); this.busy.set(false); },
+      });
+    };
+    this.busy.set(true);
+    next();
   }
 
   protected toApprove(c: VideoChapter): number {
