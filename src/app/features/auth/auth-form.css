@@ -8,20 +8,6 @@
   color: var(--color-text-secondary);
 }
 
-.login-formats {
-  display: grid;
-  gap: var(--space-1);
-  margin-bottom: var(--space-6);
-  color: var(--color-text-secondary);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.login-formats strong {
-  margin-right: var(--space-1);
-  color: var(--color-brand-black);
-}
-
 .form {
   display: grid;
   gap: var(--space-6);

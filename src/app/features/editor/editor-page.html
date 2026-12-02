@@ -472,13 +472,17 @@
               } @else {
                 <section class="pane">
                   <h3 class="pane__label">Original slide</h3>
-                  <img
-                    class="original"
-                    [src]="originalUrl(item.source_slides[0])"
-                    [alt]="'Original slide ' + item.source_slides[0] + ': ' + item.title"
-                    width="1280"
-                    height="720"
-                  />
+                  @if (item.source_slides.length) {
+                    <img
+                      class="original"
+                      [src]="originalUrl(item.source_slides[0])"
+                      [alt]="'Original slide ' + item.source_slides[0] + ': ' + item.title"
+                      width="1280"
+                      height="720"
+                    />
+                  } @else {
+                    <p class="pane__note">Opening slide for this presentation.</p>
+                  }
                 </section>
               }
               <section class="pane">

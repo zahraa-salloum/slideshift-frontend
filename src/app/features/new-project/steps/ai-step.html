@@ -9,6 +9,8 @@
     <p>
       New slides are written from the text of your deck. You approve every AI picture in the editor.
     </p>
+  } @else if (store.mode() === 'pdf_slides') {
+    <p>Choose how the PDF becomes a presentation, which visuals to include, and how to verify the content.</p>
   } @else {
     <p>
       Choose how far your {{ store.mode() === 'slides' ? 'slides' : 'lecture' }} may change. You
@@ -64,6 +66,12 @@
           </li>
         }
         <li>You review each slide, see any text left out, and download it as PDF or PowerPoint.</li>
+      </ol>
+    } @else if (store.mode() === 'pdf_slides') {
+      <ol>
+        <li>SlideShift plans a teaching sequence from the selected PDF pages.</li>
+        <li>It builds the presentation, preserves source material, and checks the equations and layout.</li>
+        <li>Open Academic Review for references and unresolved findings, then download the PowerPoint.</li>
       </ol>
     } @else if (store.mode() === 'slides') {
       <ol>
