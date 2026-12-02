@@ -52,6 +52,7 @@ export function choiceConfig(choice: PdfSlidesChoice, current: GenerationConfig)
       ...current,
       plan_action: 'accept',
       presentation,
+      output: { ...current.output, institutional_branding: true },
       visualization: { visual_mode: 'source_only', allowed_categories: [], visual_density: 'minimal' },
       academic: {
         ...DEFAULT_ACADEMIC_CONFIG,
@@ -65,6 +66,7 @@ export function choiceConfig(choice: PdfSlidesChoice, current: GenerationConfig)
     ...current,
     plan_action: 'accept',
     presentation,
+    output: { ...current.output, institutional_branding: true },
     visualization: {
       visual_mode: 'smart_auto',
       allowed_categories: ALL_VISUAL_CATEGORIES.map((c) => c.id),
