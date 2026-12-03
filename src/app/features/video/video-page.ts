@@ -146,7 +146,8 @@ export function isAiPicture(t: VideoAiText): boolean {
         <div class="skeleton"></div>
       </div>
     } @else {
-      <div class="layout" [class.layout--studio]="workspace() === 'studio'"
+      <div class="layout" [class.layout--preview]="workspace() === 'preview'"
+           [class.layout--studio]="workspace() === 'studio'"
            [class.layout--verification]="workspace() === 'verification'">
         @if (workspace() === 'studio') {
           <nav class="list scene-rail" aria-label="Scenes">
@@ -174,39 +175,15 @@ export function isAiPicture(t: VideoAiText): boolean {
               </ol>
             }
           </nav>
-        } @else {
-        <nav class="list" aria-label="Chapters">
-          <div class="list__head"><h2>Chapters</h2></div>
-          <ol role="list">
-            @for (c of video()!.chapters; track c.number) {
-              <li>
-                <button
-                  type="button"
-                  class="row"
-                  [class.row--on]="c.number === current()?.number"
-                  [attr.aria-current]="c.number === current()?.number ? 'true' : null"
-                  (click)="pick(c.number)"
-                >
-                  <span class="row__number">{{ c.number }}</span>
-                  <span class="row__text">
-                    <span class="row__title">{{ c.title }}</span>
-                    <span class="row__kind">
-                      <ss-icon [name]="state[c.state].icon" [size]="16" [class]="'state--' + c.state" />
-                      {{ word(c) }}{{ c.seconds ? ' · ' + clock(c.seconds) : '' }}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            }
-          </ol>
-        </nav>
-
         }
         @if (workspace() !== 'verification') {
         <main class="canvas" id="video-main">
           @if (current(); as c) {
             <div class="bar">
-              <span class="bar__title">Chapter {{ c.number }}: {{ c.title }}</span>
+              <div class="bar__heading">
+                <p class="bar__chapter">Chapter {{ c.number }} of {{ video()!.chapters.length }}</p>
+                <h2 class="bar__title">{{ c.title }}</h2>
+              </div>
               <span class="bar__spacer"></span>
               <span class="bar__meta">
                 <ss-icon [name]="state[c.state].icon" [size]="16" [class]="'state--' + c.state" />
@@ -239,8 +216,7 @@ export function isAiPicture(t: VideoAiText): boolean {
                   }
                 </div>
                 <p class="hint">
-                  Press Play. Questions wait for an answer. Click a part marked + to read more.
-                  @if (!c.has_mp4) { The MP4 is switched off for this project. }
+                  Questions pause playback. Select a + marker to explore a detail.
                 </p>
               } @else {
                 <ss-alert tone="error">{{ c.note || 'This chapter has no video.' }}</ss-alert>
@@ -250,23 +226,49 @@ export function isAiPicture(t: VideoAiText): boolean {
         </main>
         }
 
+        @if (workspace() !== 'studio') {
+        <nav class="list" aria-label="Chapters">
+          <div class="list__head"><h2>Chapters</h2><span>{{ video()!.chapters.length }}</span></div>
+          <ol role="list">
+            @for (c of video()!.chapters; track c.number) {
+              <li>
+                <button
+                  type="button"
+                  class="row"
+                  [class.row--on]="c.number === current()?.number"
+                  [attr.aria-current]="c.number === current()?.number ? 'true' : null"
+                  (click)="pick(c.number)"
+                >
+                  <span class="row__number">{{ c.number }}</span>
+                  <span class="row__text">
+                    <span class="row__title">{{ c.title }}</span>
+                    <span class="row__kind">
+                      <ss-icon [name]="state[c.state].icon" [size]="16" [class]="'state--' + c.state" />
+                      {{ word(c) }}{{ c.seconds ? ' · ' + clock(c.seconds) : '' }}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ol>
+        </nav>
+        }
+
         @if (current(); as c) {
           <aside class="inspector" [attr.aria-label]="workspace() === 'studio' ? 'Scene editor' : 'Video review'">
             @if (workspace() !== 'studio') {
-            <h2 class="scene-editor-title">About this video</h2>
-
+              <h2 class="scene-editor-title">Video review</h2>
             } @else {
               <h2 class="scene-editor-title">Scene editor</h2>
             }
-            <div class="inspector__body" [attr.role]="workspace() === 'studio' ? null : 'tabpanel'">
+            <div class="inspector__body">
               @switch (tab()) {
                 @case ('review') {
                   <!-- One notice instead of a card per item (Razan, 2 December 2026): the video is made by AI, here
                        are the remarks, and one button approves them all. -->
                   <div class="made-by-ai">
                     <p class="made-by-ai__title"><ss-icon name="alert" [size]="20" /> This video is made by AI</p>
-                    <p class="note">The narration and drawings were made by AI from your slides, then checked by code.
-                      Read the remarks below before you share it.</p>
+                    <p class="note">Review the AI-generated narration and illustrations before sharing.</p>
                   </div>
                   @if (remarks(c).length) {
                     <h3 class="small">Remarks</h3>
@@ -276,7 +278,7 @@ export function isAiPicture(t: VideoAiText): boolean {
                       }
                     </ul>
                   } @else {
-                    <p class="empty">No remarks. Every word in this video comes from your slides.</p>
+                    <p class="empty">No remarks for this chapter.</p>
                   }
                   @if (toApproveAll()) {
                     <!-- Every chapter, not only the one on screen (Razan, 2 December 2026). -->
@@ -591,6 +593,7 @@ export function isAiPicture(t: VideoAiText): boolean {
       </div>
     }
   `,
+  styleUrl: './video-preview.css',
   styles: `
     :host {
       display: flex;
@@ -656,7 +659,7 @@ export function isAiPicture(t: VideoAiText): boolean {
     .workspace-tabs button.active { color: var(--color-brand-primary); border-color: currentColor; font-weight: 600; }
     .layout {
       display: grid;
-      grid-template-columns: var(--sidebar-width) minmax(0, 1fr) 360px;
+      grid-template-columns: minmax(0, 1fr);
       flex: 1;
       min-height: 0;
     }
@@ -676,7 +679,7 @@ export function isAiPicture(t: VideoAiText): boolean {
     .change-list { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2); margin-block: var(--space-4); }
     .change-list dt { font-weight: 600; }
     @media (max-width: 1100px) {
-      .layout, .layout--studio, .layout--verification {
+      .layout--studio, .layout--verification {
         grid-template-columns: minmax(0, 1fr);
         overflow-y: auto;
       }
@@ -698,6 +701,12 @@ export function isAiPicture(t: VideoAiText): boolean {
     .list__head {
       margin: 0 0 var(--space-2) var(--space-2);
     }
+    .list__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .list__head span { color: var(--color-text-secondary); font-size: 12px; }
     .list__head h2 {
       font: 600 14px/1.4 var(--font-sans);
     }
@@ -789,7 +798,14 @@ export function isAiPicture(t: VideoAiText): boolean {
       border-bottom: 1px solid var(--color-border);
       background: var(--color-surface);
     }
+    .bar__heading { min-width: 0; overflow-wrap: anywhere; }
+    .bar__chapter {
+      margin: 0 0 4px;
+      color: var(--color-text-secondary);
+      font: 500 12px/1.4 var(--font-sans);
+    }
     .bar__title {
+      margin: 0;
       font: 600 14px/1.4 var(--font-sans);
       color: var(--color-brand-black);
     }
@@ -819,7 +835,7 @@ export function isAiPicture(t: VideoAiText): boolean {
       background: var(--color-surface);
     }
     .made-by-ai {
-      padding: var(--space-3);
+      padding: 10px 12px;
       border-radius: var(--radius-md);
       background: var(--color-warning-tint, #fdf3e7);
       margin-bottom: var(--space-4);

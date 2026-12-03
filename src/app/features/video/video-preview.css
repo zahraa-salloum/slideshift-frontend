@@ -1,0 +1,63 @@
+.layout--preview {
+  grid-template-columns: minmax(0, 1fr) clamp(245px, 25%, 330px);
+  grid-template-areas: "player chapters" "player review";
+  grid-template-rows: auto 1fr;
+  align-content: start;
+  gap: 16px 24px;
+  overflow: auto;
+  padding: clamp(12px, 3vw, 40px);
+  background: color-mix(in srgb, var(--color-page-background) 94%, var(--color-brand-primary));
+}
+.layout--preview .canvas { grid-area: player; align-self: start; background: transparent; }
+.layout--preview .list, .layout--preview .inspector {
+  min-width: 0;
+  overflow: visible;
+  align-self: start;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+}
+.layout--preview .list { grid-area: chapters; padding: 14px; }
+.layout--preview .inspector { grid-area: review; }
+.layout--preview .inspector__body { overflow: visible; padding-top: 0; }
+.layout--preview .row__number {
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--color-page-background);
+}
+.layout--preview .row--on .row__number { color: white; background: #0b6e85; }
+.layout--preview .row__title { display: block; overflow-wrap: anywhere; }
+.layout--preview .row:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: -2px;
+}
+.layout--preview .bar {
+  padding: 0 0 16px;
+  border: 0;
+  background: transparent;
+}
+.layout--preview .bar__title {
+  color: var(--color-text);
+  font-size: clamp(19px, 2.2vw, 30px);
+}
+.layout--preview .bar__meta { flex-shrink: 0; }
+.layout--preview .stage { padding: 0; overflow: visible; }
+.layout--preview .player {
+  max-width: 1224px;
+  border: 0;
+  border-radius: 16px;
+  padding: clamp(4px, 1vw, 12px);
+  background: #142831;
+  box-shadow: 0 12px 28px #14283126;
+}
+@media (max-width: 860px) {
+  .layout.layout--preview {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "player" "chapters" "review";
+    grid-template-rows: repeat(3, auto);
+  }
+  .layout--preview .bar { flex-wrap: wrap; }
+}
