@@ -202,6 +202,7 @@ export function isAiPicture(t: VideoAiText): boolean {
                         [label]="'Video of chapter ' + c.number + ': ' + c.title"
                         [width]="playerW"
                         [height]="playerH"
+                        [nativeViewport]="true"
                       />
                     </div>
                   </div>
@@ -210,7 +211,7 @@ export function isAiPicture(t: VideoAiText): boolean {
                       <h3 class="small">Proposed scene</h3>
                       <div class="player">
                         <ss-page-frame [src]="studioPlayer(c, comparison)" label="Proposed scene"
-                                       [width]="playerW" [height]="playerH" />
+                                       [width]="playerW" [height]="playerH" [nativeViewport]="true" />
                       </div>
                     </div>
                   }

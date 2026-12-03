@@ -36,9 +36,9 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
           allowfullscreen
           referrerpolicy="no-referrer"
           loading="lazy"
-          [style.width.px]="width()"
-          [style.height.px]="height()"
-          [style.transform]="'scale(' + scale() + ')'"
+          [style.width.px]="useNativeViewport() ? available() : width()"
+          [style.height.px]="useNativeViewport() ? boxHeight() : height()"
+          [style.transform]="useNativeViewport() ? null : 'scale(' + scale() + ')'"
         ></iframe>
       }
     </div>
@@ -72,9 +72,12 @@ export class PageFrame {
   readonly height = input(720);
   /** Never scale up, only down. */
   readonly maxScale = input(1);
+  /** Responsive players can fit themselves without a second transform on desktop. */
+  readonly nativeViewport = input(false);
 
   private readonly sanitizer = inject(DomSanitizer);
-  private readonly available = signal(0);
+  protected readonly available = signal(0);
+  protected readonly useNativeViewport = computed(() => this.nativeViewport() && this.available() > 700);
 
   protected readonly safeSrc = computed<SafeResourceUrl | null>(() => {
     const src = this.src();
@@ -86,7 +89,10 @@ export class PageFrame {
     const space = this.available();
     return space ? Math.min(this.maxScale(), space / this.width()) : 1;
   });
-  protected readonly boxHeight = computed(() => Math.round(this.height() * this.scale()));
+  protected readonly boxHeight = computed(() => {
+    const scale = this.useNativeViewport() ? this.available() / this.width() : this.scale();
+    return Math.round(this.height() * scale);
+  });
 
   constructor() {
     if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
