@@ -260,7 +260,7 @@
         (saveNumbers)="saveNumbers($event)"
         (generate)="generatePicture($event)"
         (crop)="cropFigure(figure.id, $event)"
-        (cut)="cutFigure(figure.id, $event)"
+        (recut)="cutFigure(figure.id, $event)"
         (redraw)="redrawFigure(figure.id)"
         (background)="figureBackground(figure.id, $event)"
       />
@@ -623,7 +623,7 @@
     [data]="academicData()"
     [loading]="academicLoading()"
     [error]="academicError()"
-    (close)="academicOpen.set(false)"
+    (dismissed)="academicOpen.set(false)"
     (navigateSlide)="goToSlide($event); academicOpen.set(false)"
     (updated)="onAcademicUpdated($event)"
   />

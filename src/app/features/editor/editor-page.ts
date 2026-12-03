@@ -329,7 +329,9 @@ export class EditorPage {
         this.state.set(st);
         if (revised) this.academicPageVersion.update((version) => version + 1);
       },
-      error: () => {},
+      error: () => {
+        // Keep the academic review result available if refreshing the editor fails.
+      },
     });
   }
 
@@ -996,7 +998,7 @@ export class EditorPage {
     const slide = this.lesson() ? (item.source_slides[0] ?? 0) : item.number;
     if (!slide) return;
     const taken = (this.state()?.figures ?? [])
-      .map((f) => new RegExp(`^s${slide}a(\d+)$`).exec(f.id))
+      .map((f) => new RegExp(`^s${slide}a([0-9]+)$`).exec(f.id))
       .map((m) => (m ? Number(m[1]) : 0));
     const id = `s${slide}a${Math.max(0, ...taken) + 1}`;
     this.draftFigure.set({ figure: newPlace(id, slide), section: this.lesson() ? item.key : '' });

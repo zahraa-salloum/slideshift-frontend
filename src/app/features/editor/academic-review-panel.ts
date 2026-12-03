@@ -1,3 +1,4 @@
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -35,7 +36,7 @@ const STATUS_LABEL: Record<string, string> = {
 @Component({
   selector: 'ss-academic-review-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule],
+  imports: [CommonModule, CdkTrapFocus],
   styles: `
     .ar-backdrop {
       position: fixed;
@@ -45,7 +46,14 @@ const STATUS_LABEL: Record<string, string> = {
       display: flex;
       justify-content: flex-end;
     }
+    .ar-dismiss {
+      position: absolute;
+      inset: 0;
+      border: 0;
+      background: transparent;
+    }
     .ar-drawer {
+      position: relative;
       width: min(680px, 96vw);
       height: 100vh;
       background: #fff;
@@ -228,7 +236,7 @@ const STATUS_LABEL: Record<string, string> = {
       background: #f0fdf4;
       border-color: #bbf7d0;
     }
-    .ar-box label {
+    .ar-box-title {
       display: block;
       font-size: 0.7rem;
       font-weight: 700;
@@ -311,13 +319,24 @@ const STATUS_LABEL: Record<string, string> = {
     }
   `,
   template: `
-    <div
-      class="ar-backdrop"
-      role="dialog"
-      aria-label="Academic Review Center"
-      (click)="close.emit()"
-    >
-      <aside class="ar-drawer" (click)="$event.stopPropagation()">
+    <div class="ar-backdrop">
+      <button
+        type="button"
+        class="ar-dismiss"
+        tabindex="-1"
+        aria-label="Dismiss academic review backdrop"
+        (click)="dismissed.emit()"
+      ></button>
+      <aside
+        class="ar-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Academic Review Center"
+        tabindex="-1"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+        (keydown.escape)="dismissed.emit()"
+      >
         <header class="ar-head">
           <div>
             <h2>Academic Review Center</h2>
@@ -355,7 +374,8 @@ const STATUS_LABEL: Record<string, string> = {
               type="button"
               class="ar-btn"
               aria-label="Close Academic Review Center"
-              (click)="close.emit()"
+              cdkFocusInitial
+              (click)="dismissed.emit()"
             >
               ✕
             </button>
@@ -544,7 +564,7 @@ const STATUS_LABEL: Record<string, string> = {
                   </div>
 
                   <div class="ar-box">
-                    <label>Slide text</label>
+                    <span class="ar-box-title">Slide text</span>
                     @if (item.original_html_eq) {
                       <div [innerHTML]="safeHtml(item.original_html_eq)"></div>
                     } @else {
@@ -554,7 +574,7 @@ const STATUS_LABEL: Record<string, string> = {
 
                   @if (item.proposed_correction) {
                     <div class="ar-box proposed">
-                      <label>Proposed Correction</label>
+                      <span class="ar-box-title">Proposed Correction</span>
                       @if (item.proposed_html_eq) {
                         <div [innerHTML]="safeHtml(item.proposed_html_eq)"></div>
                       } @else {
@@ -569,7 +589,7 @@ const STATUS_LABEL: Record<string, string> = {
 
                   @if (item.source_evidence; as evidence) {
                     <div class="ar-box">
-                      <label>Uploaded PDF, page {{ evidence.page }}</label>
+                      <span class="ar-box-title">Uploaded PDF, page {{ evidence.page }}</span>
                       <div>{{ evidence.quote }}</div>
                     </div>
                   }
@@ -746,7 +766,7 @@ export class AcademicReviewPanel {
   readonly loading = input(false);
   readonly error = input<string | null>(null);
 
-  readonly close = output<void>();
+  readonly dismissed = output<void>();
   readonly navigateSlide = output<number>();
   readonly updated = output<AcademicReviewData>();
 

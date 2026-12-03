@@ -112,7 +112,7 @@ export class FigureEditor {
   /** Keep a part of the selected picture. The whole picture, FULL_BOX, takes a crop back. */
   readonly crop = output<{ version: string; box: CropBox }>();
   /** Cut the figure again from the original slide: the box is a part of the slide. */
-  readonly cut = output<CropBox>();
+  readonly recut = output<CropBox>();
   readonly redraw = output<void>();
   /** Remove the flat background of the selected picture (true) or put it back (false). */
   readonly background = output<{ version: string; remove: boolean }>();
@@ -228,7 +228,7 @@ export class FigureEditor {
   }
 
   protected saveCut(): void {
-    this.cut.emit(this.cutDraft());
+    this.recut.emit(this.cutDraft());
     this.cutting.set(false);
   }
 

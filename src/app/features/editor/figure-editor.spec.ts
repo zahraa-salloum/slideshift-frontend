@@ -123,7 +123,7 @@ describe('FigureEditor errors', () => {
     );
     expect(cutButton).toBeTruthy();
     const boxes: number[][] = [];
-    fixture.componentInstance.cut.subscribe((box) => boxes.push(box));
+    fixture.componentInstance.recut.subscribe((box) => boxes.push(box));
     cutButton!.click();
     fixture.detectChanges();
     expect(el.querySelector('ss-crop-box img')?.getAttribute('src')).toBe('slide-3.png');

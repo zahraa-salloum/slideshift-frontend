@@ -97,7 +97,7 @@ export interface AcademicRevisionEntry {
 export interface AcademicReviewData {
   project_id: string;
   run_id: string;
-  config: Record<string, any>;
+  config: Record<string, unknown>;
   evidence_retrieval_status: string;
   external_queries_executed: number;
   summary: AcademicReviewSummary;

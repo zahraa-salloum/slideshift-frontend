@@ -1578,7 +1578,6 @@ export class VideoPage implements OnInit {
     this.api.get(id).subscribe({
       next: (video) => {
         this.video.set(video);
-        const first = video.chapters[0];
       },
       error: (e: unknown) => {
         const err = toApiError(e);

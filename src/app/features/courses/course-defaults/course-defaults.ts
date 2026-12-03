@@ -33,7 +33,6 @@ import { toApiError } from '../../../core/http/api-error';
 import {
   Course,
   CourseDefaults,
-  CourseFont,
   DEFAULT_CREATIVE,
   DEFAULT_PICTURES,
   SlidesFooter,
