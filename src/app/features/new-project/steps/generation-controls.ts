@@ -53,7 +53,11 @@ export function choiceConfig(choice: PdfSlidesChoice, current: GenerationConfig)
       plan_action: 'accept',
       presentation,
       output: { ...current.output, institutional_branding: true },
-      visualization: { visual_mode: 'source_only', allowed_categories: [], visual_density: 'minimal' },
+      visualization: {
+        visual_mode: 'source_only',
+        allowed_categories: [],
+        visual_density: 'minimal',
+      },
       academic: {
         ...DEFAULT_ACADEMIC_CONFIG,
         verification_level: 'source_only',
@@ -95,12 +99,37 @@ export function currentChoice(config: GenerationConfig): PdfSlidesChoice {
   selector: 'ss-generation-controls',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .gc-grid { display: grid; gap: 10px; margin-bottom: 22px; }
-    .gc-opt { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 14px 16px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #fff; cursor: pointer; }
-    .gc-opt.on { border-color: var(--primary, #0b6e85); background: #f0f9ff; }
-    .gc-opt strong { font-size: 0.95rem; }
-    .gc-opt span { font-size: 0.84rem; color: #475569; }
-    .gc-opt .gc-checks { font-size: 0.8rem; color: #0f766e; }
+    .gc-grid {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .gc-opt {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      cursor: pointer;
+    }
+    .gc-opt.on {
+      border-color: var(--primary, #0b6e85);
+      background: #f0f9ff;
+    }
+    .gc-opt strong {
+      font-size: 0.95rem;
+    }
+    .gc-opt span {
+      font-size: 0.84rem;
+      color: #475569;
+    }
+    .gc-opt .gc-checks {
+      font-size: 0.8rem;
+      color: #0f766e;
+    }
   `,
   template: `
     <div class="gc-grid" role="radiogroup" aria-label="How the slides are made">

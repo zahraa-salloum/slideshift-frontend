@@ -63,11 +63,17 @@ import { WizardStore } from '../wizard.store';
       <section class="group" aria-labelledby="video-art">
         <h2 id="video-art" class="text-h3">Source for illustrations</h2>
         <label class="toggle">
-          <input type="checkbox" [checked]="ai().online_art ?? false"
-            (change)="set({ online_art: checked($event) })" />
+          <input
+            type="checkbox"
+            [checked]="ai().online_art ?? false"
+            (change)="set({ online_art: checked($event) })"
+          />
           <span>
             <strong>Look up public illustrations</strong>
-            <span class="hint">Uses public topic terms to find diagrams on Wikimedia Commons. When a suitable image is unavailable, SlideShift draws a simple illustration.</span>
+            <span class="hint"
+              >Uses public topic terms to find diagrams on Wikimedia Commons. When a suitable image
+              is unavailable, SlideShift draws a simple illustration.</span
+            >
           </span>
         </label>
       </section>
@@ -88,20 +94,35 @@ import { WizardStore } from '../wizard.store';
             </button>
           }
         </div>
-        <p class="hint">Each scene uses the book's own figure first, then a diagram drawn from the slide, then a matching illustration.</p>
+        <p class="hint">
+          Each scene uses the book's own figure first, then a diagram drawn from the slide, then a
+          matching illustration.
+        </p>
         <label class="toggle">
-          <input type="checkbox" [checked]="ai().ai_images ?? false"
-            (change)="set({ ai_images: checked($event) })" />
+          <input
+            type="checkbox"
+            [checked]="ai().ai_images ?? false"
+            (change)="set({ ai_images: checked($event) })"
+          />
           <span>
             <strong>AI images for the other scenes</strong>
-            <span class="hint">An image model draws a picture with no writing in it, captioned "AI generated image". You approve each one. A short description of the scene is sent to the image provider, and each image costs about 3 cents.</span>
+            <span class="hint"
+              >An image model draws a picture with no writing in it, captioned "AI generated image".
+              You approve each one. A short description of the scene is sent to the image provider,
+              and each image costs about 3 cents.</span
+            >
           </span>
         </label>
         @if (ai().ai_images ?? false) {
           <label class="limit">
             <span>At most</span>
-            <input type="number" min="0" max="20" [value]="ai().ai_image_limit ?? 10"
-              (change)="set({ ai_image_limit: limit($event) })" />
+            <input
+              type="number"
+              min="0"
+              max="20"
+              [value]="ai().ai_image_limit ?? 10"
+              (change)="set({ ai_image_limit: limit($event) })"
+            />
             <span>AI images per chapter</span>
           </label>
         }
@@ -111,11 +132,17 @@ import { WizardStore } from '../wizard.store';
     <section class="group" aria-labelledby="video-export">
       <h2 id="video-export" class="text-h3">Video files</h2>
       <label class="toggle">
-        <input type="checkbox" [checked]="ai().mp4 ?? ai().animation !== 'illustrated'"
-          (change)="set({ mp4: checked($event) })" />
+        <input
+          type="checkbox"
+          [checked]="ai().mp4 ?? ai().animation !== 'illustrated'"
+          (change)="set({ mp4: checked($event) })"
+        />
         <span>
           <strong>Also export MP4 downloads</strong>
-          <span class="hint">Leave this off for a faster preview in the interactive player. Captions are still included.</span>
+          <span class="hint"
+            >Leave this off for a faster preview in the interactive player. Captions are still
+            included.</span
+          >
         </span>
       </label>
     </section>
@@ -136,21 +163,36 @@ import { WizardStore } from '../wizard.store';
           </button>
         }
       </div>
-      <p class="hint">Ava and Emma are natural voices. The narration text is sent to Microsoft to make the sound.</p>
+      <p class="hint">
+        Ava and Emma are natural voices. The narration text is sent to Microsoft to make the sound.
+      </p>
       <label class="toggle">
-        <input type="checkbox" [checked]="ai().spoken_words ?? true"
-          (change)="set({ spoken_words: checked($event) })" />
+        <input
+          type="checkbox"
+          [checked]="ai().spoken_words ?? true"
+          (change)="set({ spoken_words: checked($event) })"
+        />
         <span>
           <strong>Say symbols in words</strong>
-          <span class="hint">The voice says v_BE as "the base to emitter voltage", as the book defines it. Captions keep the book's symbols. One small extra AI call per chapter.</span>
+          <span class="hint"
+            >The voice says v_BE as "the base to emitter voltage", as the book defines it. Captions
+            keep the book's symbols. One small extra AI call per chapter.</span
+          >
         </span>
       </label>
       <label class="toggle">
-        <input type="checkbox" [checked]="ai().evidence ?? true"
-          (change)="set({ evidence: checked($event) })" />
+        <input
+          type="checkbox"
+          [checked]="ai().evidence ?? true"
+          (change)="set({ evidence: checked($event) })"
+        />
         <span>
           <strong>Check facts in published papers</strong>
-          <span class="hint">Each fact is searched in OpenAlex, Crossref and Europe PMC with a short query made from the claim only, never your document. A claim a paper contradicts is shown to you, not deleted. One small extra AI call per chapter.</span>
+          <span class="hint"
+            >Each fact is searched in OpenAlex, Crossref and Europe PMC with a short query made from
+            the claim only, never your document. A claim a paper contradicts is shown to you, not
+            deleted. One small extra AI call per chapter.</span
+          >
         </span>
       </label>
     </section>
@@ -158,10 +200,17 @@ import { WizardStore } from '../wizard.store';
     <section class="group">
       <h2 class="text-h3">While students watch</h2>
       <label class="toggle">
-        <input type="checkbox" [checked]="ai().questions" (change)="set({ questions: checked($event) })" />
+        <input
+          type="checkbox"
+          [checked]="ai().questions"
+          (change)="set({ questions: checked($event) })"
+        />
         <span>
           <strong>Questions that pause the video</strong>
-          <span class="hint">Quiz questions from the chapter appear after their section and wait for an answer.</span>
+          <span class="hint"
+            >Quiz questions from the chapter appear after their section and wait for an
+            answer.</span
+          >
         </span>
       </label>
       <label class="toggle">
@@ -172,7 +221,10 @@ import { WizardStore } from '../wizard.store';
         />
         <span>
           <strong>Explanations in the AI's own words</strong>
-          <span class="hint">One short example per section at most, labelled AI added, and you approve each one.</span>
+          <span class="hint"
+            >One short example per section at most, labelled AI added, and you approve each
+            one.</span
+          >
         </span>
       </label>
     </section>
@@ -247,8 +299,12 @@ export class VideoOptions {
   }
 
   protected set(change: Partial<VideoAiSettings>): void {
-    this.store.videoAi.update((ai) => ({ ...ai, ...change,
-      ...((ai.voice ?? 'worker') === 'worker' && !change.voice ? { voice: 'edge_ava' as const } : {}),
+    this.store.videoAi.update((ai) => ({
+      ...ai,
+      ...change,
+      ...((ai.voice ?? 'worker') === 'worker' && !change.voice
+        ? { voice: 'edge_ava' as const }
+        : {}),
     }));
   }
 

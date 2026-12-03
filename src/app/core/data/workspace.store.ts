@@ -45,11 +45,13 @@ export class WorkspaceStore {
 
   /** Change a course's code, name or term; the list shows it at once (row 256). */
   updateCourse(id: string, body: CourseUpdate): Observable<Course> {
-    return this.coursesApi.update(id, body).pipe(
-      tap((course) =>
-        this.coursesState.update((list) => list?.map((c) => (c.id === id ? course : c)) ?? list),
-      ),
-    );
+    return this.coursesApi
+      .update(id, body)
+      .pipe(
+        tap((course) =>
+          this.coursesState.update((list) => list?.map((c) => (c.id === id ? course : c)) ?? list),
+        ),
+      );
   }
 
   selectCourse(id: string | null): void {

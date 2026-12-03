@@ -267,7 +267,9 @@ const TOO_TALL = {
               }
             </div>
             @if ((figure.place ?? 'auto') === 'auto' && figure.shown_place) {
-              <p class="look__now">Auto put it {{ placeWord(figure.shown_place) }} on this slide.</p>
+              <p class="look__now">
+                Auto put it {{ placeWord(figure.shown_place) }} on this slide.
+              </p>
             }
           }
         }
@@ -501,7 +503,8 @@ export class FigureCards {
 
   protected setLook(figure: Figure, look: { size: FigureSize } | { place: FigurePlace }): void {
     const now = 'size' in look ? (figure.size ?? 'large') : (figure.place ?? 'auto');
-    if (now !== ('size' in look ? look.size : look.place)) this.look.emit({ figure: figure.id, look });
+    if (now !== ('size' in look ? look.size : look.place))
+      this.look.emit({ figure: figure.id, look });
   }
 
   protected readonly waiting = computed(() => this.figures().filter((f) => f.status === 'waiting'));

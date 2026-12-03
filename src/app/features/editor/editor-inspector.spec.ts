@@ -86,7 +86,12 @@ describe('EditorInspector', () => {
 
   it('offers no new AI picture on a screen that already shows a figure (row 279)', () => {
     const fixture = TestBed.createComponent(EditorInspector);
-    fixture.componentRef.setInput('item', { ...ITEM, kind: 'figure', figure_ids: ['s45f1'], figures: 1 });
+    fixture.componentRef.setInput('item', {
+      ...ITEM,
+      kind: 'figure',
+      figure_ids: ['s45f1'],
+      figures: 1,
+    });
     fixture.componentRef.setInput('lesson', true);
     (fixture.componentInstance as unknown as { tab: { set(t: string): void } }).tab.set('figures');
     fixture.detectChanges();
@@ -149,10 +154,18 @@ describe('EditorInspector', () => {
     (fixture.nativeElement.querySelector('button.approve') as HTMLButtonElement).click();
     expect(accepted).toEqual([{ check: 'structure', page: false, accept: true }]);
     fixture.componentRef.setInput('checks', [
-      { name: 'structure', label: 'Structure kept', status: 'fail', summary: '1 split', accepted: true },
+      {
+        name: 'structure',
+        label: 'Structure kept',
+        status: 'fail',
+        summary: '1 split',
+        accepted: true,
+      },
     ]);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Accepted by you. The check found: 1 split');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Accepted by you. The check found: 1 split',
+    );
     const undo = [...fixture.nativeElement.querySelectorAll('button.link')].find(
       (b: HTMLButtonElement) => b.textContent!.trim() === 'Undo',
     ) as HTMLButtonElement;
@@ -175,13 +188,20 @@ describe('EditorInspector', () => {
     fixture.componentRef.setInput('checks', checks);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    const buttons = Array.from(el.querySelectorAll('button.approve')).map((b) => b.textContent!.trim());
+    const buttons = Array.from(el.querySelectorAll('button.approve')).map((b) =>
+      b.textContent!.trim(),
+    );
     expect(buttons).toEqual(['Open Figures']);
   });
 
   it('says what the title screen is made from, not "Made from ." (row 311)', () => {
     const fixture = TestBed.createComponent(EditorInspector);
-    fixture.componentRef.setInput('item', { ...ITEM, kind: 'title', source_slides: [], state: 'pass' });
+    fixture.componentRef.setInput('item', {
+      ...ITEM,
+      kind: 'title',
+      source_slides: [],
+      state: 'pass',
+    });
     fixture.componentRef.setInput('lesson', true);
     fixture.componentRef.setInput('checks', []);
     fixture.detectChanges();

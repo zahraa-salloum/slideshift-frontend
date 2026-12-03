@@ -38,7 +38,6 @@
   margin-left: auto;
 }
 
-
 .layout {
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr) 360px;

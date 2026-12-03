@@ -51,7 +51,9 @@ export class CoursesApi {
 
   /** The cover logo found by "Match a previous deck" (a white seal for a dark cover, for example). */
   coverLogo(id: string): Observable<Blob> {
-    return this.http.get(`${this.base}/${encodeURIComponent(id)}/logo/cover`, { responseType: 'blob' });
+    return this.http.get(`${this.base}/${encodeURIComponent(id)}/logo/cover`, {
+      responseType: 'blob',
+    });
   }
 
   /** The cover then shows the main logo. */

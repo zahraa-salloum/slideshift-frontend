@@ -32,14 +32,15 @@ const FOUND_BY: Record<DetectedChapters['found_by'], string> = {
     } @else {
       @if (splitCount()) {
         <ss-alert tone="info">
-          {{ splitCount() }} long chapter{{ splitCount() === 1 ? ' was' : 's were' }} split into parts, so every video
-          stays under {{ maxMinutes() }} minutes and each step can be explained with a drawing.
+          {{ splitCount() }} long chapter{{ splitCount() === 1 ? ' was' : 's were' }} split into
+          parts, so every video stays under {{ maxMinutes() }} minutes and each step can be
+          explained with a drawing.
         </ss-alert>
       }
       @if (kept().length > maxVideos()) {
         <ss-alert tone="error">
-          This document needs {{ kept().length }} videos and one project makes at most {{ maxVideos() }}. Leave some
-          chapters out, or upload a shorter part of the document.
+          This document needs {{ kept().length }} videos and one project makes at most
+          {{ maxVideos() }}. Leave some chapters out, or upload a shorter part of the document.
         </ss-alert>
       }
       @if (joinError()) {
@@ -68,8 +69,12 @@ const FOUND_BY: Record<DetectedChapters['found_by'], string> = {
               [attr.aria-label]="'Title of chapter ' + (i + 1)"
               (change)="rename(i, $event)"
             />
-            <span class="pages">pages {{ chapter.first }} to {{ chapter.last }}
-              @if (chapter.minutes) { · about {{ chapter.minutes }} min }</span>
+            <span class="pages"
+              >pages {{ chapter.first }} to {{ chapter.last }}
+              @if (chapter.minutes) {
+                · about {{ chapter.minutes }} min
+              }
+            </span>
             @if (i > 0) {
               <button type="button" class="link" (click)="join(i)">Join with the one above</button>
             }
@@ -151,14 +156,20 @@ export class ChaptersStep {
   protected readonly store = inject(WizardStore);
   private readonly api = inject(WizardApi);
 
-  protected readonly chapters = signal<(VideoChapter & { on: boolean; minutes?: number; split?: boolean })[]>([]);
+  protected readonly chapters = signal<
+    (VideoChapter & { on: boolean; minutes?: number; split?: boolean })[]
+  >([]);
   protected readonly foundBy = signal('');
   protected readonly error = signal('');
   protected readonly joinError = signal('');
   protected readonly maxMinutes = signal(10);
   protected readonly maxVideos = signal(30);
   protected readonly splitCount = computed(() => {
-    const titles = new Set(this.chapters().filter((c) => c.split).map((c) => c.title.replace(/ \(part \d+ of \d+\)$/, '')));
+    const titles = new Set(
+      this.chapters()
+        .filter((c) => c.split)
+        .map((c) => c.title.replace(/ \(part \d+ of \d+\)$/, '')),
+    );
     return titles.size;
   });
   protected readonly kept = computed(() => this.chapters().filter((c) => c.on));
@@ -184,12 +195,18 @@ export class ChaptersStep {
         this.maxVideos.set(found.max_videos ?? 30);
         this.chapters.set(
           found.chapters.map((c) => ({
-            title: c.title, first: c.first, last: c.last, on: true, minutes: c.minutes, split: c.split,
+            title: c.title,
+            first: c.first,
+            last: c.last,
+            on: true,
+            minutes: c.minutes,
+            split: c.split,
           })),
         );
         this.commit();
       },
-      error: () => this.error.set('The chapters could not be found. Go back and upload the deck again.'),
+      error: () =>
+        this.error.set('The chapters could not be found. Go back and upload the deck again.'),
     });
   }
 
@@ -201,7 +218,9 @@ export class ChaptersStep {
 
   protected rename(index: number, event: Event): void {
     const title = (event.target as HTMLInputElement).value.trim().slice(0, 120);
-    this.chapters.update((list) => list.map((c, i) => (i === index && title ? { ...c, title } : c)));
+    this.chapters.update((list) =>
+      list.map((c, i) => (i === index && title ? { ...c, title } : c)),
+    );
     this.commit();
   }
 
@@ -220,8 +239,11 @@ export class ChaptersStep {
     this.chapters.update((list) => {
       const next = [...list];
       next[index - 1] = {
-        ...next[index - 1], last: next[index].last, on: next[index - 1].on || next[index].on,
-        minutes: Math.round(((next[index - 1].minutes ?? 0) + (next[index].minutes ?? 0)) * 10) / 10,
+        ...next[index - 1],
+        last: next[index].last,
+        on: next[index - 1].on || next[index].on,
+        minutes:
+          Math.round(((next[index - 1].minutes ?? 0) + (next[index].minutes ?? 0)) * 10) / 10,
       };
       next.splice(index, 1);
       return next;

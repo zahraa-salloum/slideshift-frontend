@@ -12,13 +12,20 @@ const text = (t: string): VideoAiText => ({ id: t, beat: 1, text: t, approved: f
 
 describe('video page', () => {
   it('lists the checks that need a look first (R57)', () => {
-    const order = orderedChecks([check('a', 'pass'), check('b', 'warn'), check('c', 'fail'), check('d', 'skipped')]);
+    const order = orderedChecks([
+      check('a', 'pass'),
+      check('b', 'warn'),
+      check('c', 'fail'),
+      check('d', 'skipped'),
+    ]);
     expect(order.map((c) => c.name)).toEqual(['c', 'b', 'a', 'd']);
   });
 
   it('tells AI pictures to approve from explanations', () => {
     expect(isAiPicture(text('AI generated image: Course Introduction'))).toBe(true);
-    expect(isAiPicture(text('Unlike a calculator script, an agent figures out the steps.'))).toBe(false);
+    expect(isAiPicture(text('Unlike a calculator script, an agent figures out the steps.'))).toBe(
+      false,
+    );
   });
 
   it('shows lengths as minutes and seconds', () => {

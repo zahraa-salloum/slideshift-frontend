@@ -501,7 +501,14 @@ export class EditorPage {
 
   protected pageUrl(name: string): string {
     const s = this.state();
-    return s ? this.api.pageUrl(s.project_id, name, s.page_token, this.version() + this.academicPageVersion()) : '';
+    return s
+      ? this.api.pageUrl(
+          s.project_id,
+          name,
+          s.page_token,
+          this.version() + this.academicPageVersion(),
+        )
+      : '';
   }
 
   protected currentPage(): string {
@@ -711,7 +718,10 @@ export class EditorPage {
   protected redrawFigure(figureId: string): void {
     const state = this.state();
     if (!state) return;
-    this.run('Preparing a redraw from the source page', this.api.redrawFigure(state.project_id, figureId)).subscribe();
+    this.run(
+      'Preparing a redraw from the source page',
+      this.api.redrawFigure(state.project_id, figureId),
+    ).subscribe();
   }
 
   protected cutFigure(figureId: string, box: number[]): void {
@@ -719,7 +729,8 @@ export class EditorPage {
     if (!s) return;
     this.run('Cutting from the slide', this.api.cutFigure(s.project_id, figureId, box)).subscribe(
       (next) => {
-        if (next) this.notice.set({ text: 'Figure cut from the slide and checked again.', undo: true });
+        if (next)
+          this.notice.set({ text: 'Figure cut from the slide and checked again.', undo: true });
       },
     );
   }
@@ -769,7 +780,11 @@ export class EditorPage {
       .subscribe((next) => {
         if (!next) return;
         if (again) this.explainSlide();
-        else this.notice.set({ text: 'The explanation was discarded. The slide is as before.', undo: false });
+        else
+          this.notice.set({
+            text: 'The explanation was discarded. The slide is as before.',
+            undo: false,
+          });
       });
   }
 
@@ -947,7 +962,9 @@ export class EditorPage {
     const draft = this.draftFigure();
     const section = draft?.figure.id === id ? draft.section : '';
     this.run(
-      draft?.figure.id === id ? 'Checking for room, then asking the image model' : 'Asking the image model',
+      draft?.figure.id === id
+        ? 'Checking for room, then asking the image model'
+        : 'Asking the image model',
       this.api.newPicture(s.project_id, id, prompt, section),
     ).subscribe((next) => {
       if (next && draft?.figure.id === id) this.draftFigure.set(null);
@@ -1010,11 +1027,13 @@ export class EditorPage {
     const s = this.state();
     const key = this.current()?.key;
     if (!s || !key) return;
-    this.run('Removing the question', this.api.deleteQuestion(s.project_id, key, question)).subscribe(
-      (next) => {
-        if (next) this.notice.set({ text: 'Question removed and the quiz numbered again.', undo: true });
-      },
-    );
+    this.run(
+      'Removing the question',
+      this.api.deleteQuestion(s.project_id, key, question),
+    ).subscribe((next) => {
+      if (next)
+        this.notice.set({ text: 'Question removed and the quiz numbered again.', undo: true });
+    });
   }
 
   protected markReviewed(reviewed: boolean): void {
@@ -1057,8 +1076,7 @@ export class EditorPage {
       .other('Preparing the download', this.api.download(s.project_id, kind, slide, profile))
       .subscribe((blob) => {
         if (!blob) return;
-        const extension =
-          kind === 'slide_pdf' ? 'pdf' : kind === 'pptx_template' ? 'pptx' : kind;
+        const extension = kind === 'slide_pdf' ? 'pdf' : kind === 'pptx_template' ? 'pptx' : kind;
         const name = downloadName(p.course.code, p.title, slide, extension);
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');

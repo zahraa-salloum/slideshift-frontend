@@ -82,7 +82,11 @@ export function planSlidesPhase(r: Run | null): Phase {
           ? 'After the figures'
           : (r.message ?? ''),
     state:
-      done || checked === slides ? 'done' : r && r.status !== 'queued' && !reading ? 'working' : 'waiting',
+      done || checked === slides
+        ? 'done'
+        : r && r.status !== 'queued' && !reading
+          ? 'working'
+          : 'waiting',
   };
 }
 
@@ -152,7 +156,10 @@ export function videoPhases(r: Run | null): Phase[] {
     return [
       {
         title: 'Find the chapters',
-        detail: !r || r.status === 'queued' ? 'Waiting for a free worker' : r.message || 'Reading the book',
+        detail:
+          !r || r.status === 'queued'
+            ? 'Waiting for a free worker'
+            : r.message || 'Reading the book',
         state: r && r.status !== 'queued' ? 'working' : 'waiting',
       },
     ];
@@ -185,7 +192,8 @@ export function runPercent(r: Run | null): number {
   if (chapters.length) {
     const steps = chapters.reduce((sum, c) => {
       if (c.state !== 'waiting' && c.state !== 'working') return sum + 1;
-      if (c.state === 'working') return sum + Math.max(0, VIDEO_STAGES.indexOf(c.stage)) / VIDEO_STAGES.length;
+      if (c.state === 'working')
+        return sum + Math.max(0, VIDEO_STAGES.indexOf(c.stage)) / VIDEO_STAGES.length;
       return sum;
     }, 0);
     return Math.min(99, Math.round((steps / chapters.length) * 100));
@@ -201,7 +209,8 @@ export function timeTaken(run: Run, now: number = Date.now()): string | null {
   if (!run.started_at) return null;
   const end = run.finished_at ? new Date(run.finished_at).getTime() : now;
   const minutes = Math.round((end - new Date(run.started_at).getTime()) / 60_000);
-  const span = minutes < 1 ? 'less than a minute' : minutes === 1 ? '1 minute' : `${minutes} minutes`;
+  const span =
+    minutes < 1 ? 'less than a minute' : minutes === 1 ? '1 minute' : `${minutes} minutes`;
   return run.finished_at ? `Took ${span}` : `Running for ${span}`;
 }
 

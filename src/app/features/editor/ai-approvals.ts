@@ -20,9 +20,8 @@ import { Icon } from '../../shared/ui/icon/icon';
       <div class="item" [class.item--done]="text.approved">
         <p class="kind">
           <ss-icon [name]="text.approved ? 'check-circle' : 'sparkle'" [size]="16" />
-          {{ text.from_slides ? 'Quiz question · from the slides' : label[text.kind] }}{{
-            text.approved && !text.from_slides ? ' · approved' : ''
-          }}
+          {{ text.from_slides ? 'Quiz question · from the slides' : label[text.kind]
+          }}{{ text.approved && !text.from_slides ? ' · approved' : '' }}
         </p>
         <p class="text">{{ text.text }}</p>
         <div class="actions">
@@ -57,7 +56,8 @@ import { Icon } from '../../shared/ui/icon/icon';
     }
     @if (waiting().length) {
       <p class="hint">
-        To reword or remove it, use Edit text or describe the change under "Change this {{ noun() }}".
+        To reword or remove it, use Edit text or describe the change under "Change this
+        {{ noun() }}".
       </p>
     }
   `,

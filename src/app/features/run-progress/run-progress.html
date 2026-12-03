@@ -68,27 +68,27 @@
     </ol>
 
     @if (project()?.mode !== 'video') {
-    <div class="slides-head">
-      <h2 class="slides-title">{{ project()?.mode === 'creative' ? 'New slides' : 'Slides' }}</h2>
-      <span>{{ counts() }}</span>
-    </div>
-    <ul class="slides" role="list">
-      @for (slide of shown(); track slide.number) {
-        <li class="slide">
-          <span [class]="'thumb thumb--' + slide.state" aria-hidden="true"><i></i><i></i></span>
-          <span class="slide__label">
-            {{ slide.number }}
-            @if (stateIcon[slide.state]; as icon) {
-              <ss-icon [name]="icon" [size]="16" [class]="'mark mark--' + slide.state" />
-            }
-            <span class="sr-only">{{ stateWord[slide.state] }}</span>
-          </span>
-        </li>
+      <div class="slides-head">
+        <h2 class="slides-title">{{ project()?.mode === 'creative' ? 'New slides' : 'Slides' }}</h2>
+        <span>{{ counts() }}</span>
+      </div>
+      <ul class="slides" role="list">
+        @for (slide of shown(); track slide.number) {
+          <li class="slide">
+            <span [class]="'thumb thumb--' + slide.state" aria-hidden="true"><i></i><i></i></span>
+            <span class="slide__label">
+              {{ slide.number }}
+              @if (stateIcon[slide.state]; as icon) {
+                <ss-icon [name]="icon" [size]="16" [class]="'mark mark--' + slide.state" />
+              }
+              <span class="sr-only">{{ stateWord[slide.state] }}</span>
+            </span>
+          </li>
+        }
+      </ul>
+      @if (hidden()) {
+        <p class="more">+ {{ hidden() }} more slides</p>
       }
-    </ul>
-    @if (hidden()) {
-      <p class="more">+ {{ hidden() }} more slides</p>
-    }
     }
 
     <div class="actions">

@@ -24,7 +24,13 @@ const SPOTS = new Map<string, ListSpot>();
 let opened = 0;
 
 /** Opening a row: its list, the list's address, the row and where it stands. */
-export function rememberSpot(list: string, url: string, key: string, event: Event, shown?: number): void {
+export function rememberSpot(
+  list: string,
+  url: string,
+  key: string,
+  event: Event,
+  shown?: number,
+): void {
   const row = (event.currentTarget as HTMLElement | null)?.closest('[data-spot]');
   SPOTS.set(list, { url, key, top: row?.getBoundingClientRect().top ?? 0, shown, at: ++opened });
 }
@@ -53,7 +59,8 @@ export function restoreSpot(list: string, injector: Injector): void {
     () => {
       SPOTS.delete(list);
       const row = document.querySelector(`[data-spot="${CSS.escape(spot.key)}"]`);
-      if (row) window.scrollTo({ top: row.getBoundingClientRect().top + window.scrollY - spot.top });
+      if (row)
+        window.scrollTo({ top: row.getBoundingClientRect().top + window.scrollY - spot.top });
     },
     { injector },
   );

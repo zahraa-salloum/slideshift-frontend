@@ -1,5 +1,12 @@
 import { Run } from '../../core/models/wizard.model';
-import { figurePhase, lessonPhases, planSlidesPhase, runPercent, timeTaken, videoPhases } from './run-progress';
+import {
+  figurePhase,
+  lessonPhases,
+  planSlidesPhase,
+  runPercent,
+  timeTaken,
+  videoPhases,
+} from './run-progress';
 
 const run = (done: number, total: number, startedMinutesAgo: number | null): Run => ({
   id: 'r',
@@ -37,7 +44,9 @@ describe('timeTaken', () => {
   it('says how long the run has gone, then how long it took', () => {
     expect(timeTaken(run(10, 40, 5), now)).toBe('Running for 5 minutes');
     expect(timeTaken(run(1, 40, 0.2), now)).toBe('Running for less than a minute');
-    expect(timeTaken({ ...run(40, 40, 5), finished_at: '2026-11-10T10:10:00Z' }, now)).toBe('Took 5 minutes');
+    expect(timeTaken({ ...run(40, 40, 5), finished_at: '2026-11-10T10:10:00Z' }, now)).toBe(
+      'Took 5 minutes',
+    );
   });
 
   it('says nothing before the run starts', () => {
@@ -109,7 +118,11 @@ describe('figurePhase', () => {
 });
 
 describe('video mode', () => {
-  const chapter = (number: number, state: 'waiting' | 'working' | 'pass' | 'review' | 'fail', stage = '') => ({
+  const chapter = (
+    number: number,
+    state: 'waiting' | 'working' | 'pass' | 'review' | 'fail',
+    stage = '',
+  ) => ({
     number,
     title: `Chapter ${number}`,
     first: number * 10 - 9,
@@ -119,7 +132,12 @@ describe('video mode', () => {
   });
 
   it('shows one row per chapter with the step it is on', () => {
-    const r = { ...run(1, 3, 2), video: { chapters: [chapter(1, 'review'), chapter(2, 'working', 'animation'), chapter(3, 'waiting')] } };
+    const r = {
+      ...run(1, 3, 2),
+      video: {
+        chapters: [chapter(1, 'review'), chapter(2, 'working', 'animation'), chapter(3, 'waiting')],
+      },
+    };
     const phases = videoPhases(r);
     expect(phases.map((p) => p.state)).toEqual(['done', 'working', 'waiting']);
     expect(phases[0].detail).toContain('explanation waits for your approval');
@@ -127,12 +145,17 @@ describe('video mode', () => {
   });
 
   it('counts a chapter in hand by its steps, not only finished chapters', () => {
-    const r = { ...run(0, 2, 2), video: { chapters: [chapter(1, 'pass'), chapter(2, 'working', 'voice')] } };
+    const r = {
+      ...run(0, 2, 2),
+      video: { chapters: [chapter(1, 'pass'), chapter(2, 'working', 'voice')] },
+    };
     expect(runPercent(r)).toBe(70);
   });
 
   it('waits for the chapters before any is known', () => {
-    expect(videoPhases({ ...run(0, 1, null), status: 'queued' })[0].detail).toBe('Waiting for a free worker');
+    expect(videoPhases({ ...run(0, 1, null), status: 'queued' })[0].detail).toBe(
+      'Waiting for a free worker',
+    );
   });
 });
 

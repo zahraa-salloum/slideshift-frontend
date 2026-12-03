@@ -56,11 +56,7 @@ interface ModeOption {
     @if (store.fromTemplate(); as from) {
       <p class="from">
         Started from the {{ from.kind === 'slides' ? 'slide' : 'lesson' }} template you chose:
-        {{
-          from.kind === 'slides'
-            ? 'it makes slides.'
-            : 'it makes an interactive lecture.'
-        }}
+        {{ from.kind === 'slides' ? 'it makes slides.' : 'it makes an interactive lecture.' }}
       </p>
     }
   `,

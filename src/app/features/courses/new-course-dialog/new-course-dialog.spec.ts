@@ -27,7 +27,12 @@ describe('Edit course (row 256)', () => {
   });
 
   it('opens on the course and saves its new code, name, term and year', () => {
-    const course = { id: 'c1', code: 'CENG400', name: 'Computer Organization', term: 'Spring 2025' } as Course;
+    const course = {
+      id: 'c1',
+      code: 'CENG400',
+      name: 'Computer Organization',
+      term: 'Spring 2025',
+    } as Course;
     const updateCourse = vi.fn().mockReturnValue(of(course));
     const close = vi.fn();
     TestBed.configureTestingModule({
@@ -44,8 +49,17 @@ describe('Edit course (row 256)', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('Edit course');
     expect(text).not.toContain('Create and set defaults');
-    const form = (fixture.componentInstance as unknown as { form: { getRawValue(): object; patchValue(v: object): void } }).form;
-    expect(form.getRawValue()).toEqual({ code: 'CENG400', term: 'Spring', year: '2025', name: 'Computer Organization' });
+    const form = (
+      fixture.componentInstance as unknown as {
+        form: { getRawValue(): object; patchValue(v: object): void };
+      }
+    ).form;
+    expect(form.getRawValue()).toEqual({
+      code: 'CENG400',
+      term: 'Spring',
+      year: '2025',
+      name: 'Computer Organization',
+    });
     form.patchValue({ name: 'Computer Organization and Design', term: 'Fall', year: '2026' });
     fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
     expect(updateCourse).toHaveBeenCalledWith('c1', {

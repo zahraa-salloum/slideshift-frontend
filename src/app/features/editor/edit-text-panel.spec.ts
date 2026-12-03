@@ -4,7 +4,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TextField } from '../../core/models/editor.model';
 import { EditTextPanel, removable } from './edit-text-panel';
 
-const field = (path: string, label: string, value: string): TextField => ({ path, label, value, was: null });
+const field = (path: string, label: string, value: string): TextField => ({
+  path,
+  label,
+  value,
+  was: null,
+});
 
 // Row 286: every text but the title and a quiz question can be removed, and the last one too.
 describe('EditTextPanel remove', () => {
@@ -27,21 +32,34 @@ describe('EditTextPanel remove', () => {
     Array.from(el.querySelectorAll<HTMLButtonElement>('button[aria-label^="Remove"]'));
 
   it('offers Remove on every text but the title', () => {
-    const el = setup([field('title', 'Title', 'T'), field('items.0.text', 'Step 1', 'a'), field('items.1.text', 'Step 2', 'b')]);
-    expect(removeButtons(el).map((b) => b.getAttribute('aria-label'))).toEqual(['Remove Step 1', 'Remove Step 2']);
+    const el = setup([
+      field('title', 'Title', 'T'),
+      field('items.0.text', 'Step 1', 'a'),
+      field('items.1.text', 'Step 2', 'b'),
+    ]);
+    expect(removeButtons(el).map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Remove Step 1',
+      'Remove Step 2',
+    ]);
     removeButtons(el)[1].click();
     expect(emitted).toEqual([{ path: 'items.1.text', value: '' }]);
   });
 
   it('shows a removed text with Keep it, and lets the last text go too', () => {
     const el = setup(
-      [field('title', 'Title', 'T'), field('items.0.text', 'Step 1', 'a'), field('items.1.text', 'Step 2', 'b')],
+      [
+        field('title', 'Title', 'T'),
+        field('items.0.text', 'Step 1', 'a'),
+        field('items.1.text', 'Step 2', 'b'),
+      ],
       { 'items.0.text': '' },
     );
     expect(el.textContent).toContain('Removed: "a"');
     // The last text left was refused ("Keep at least one text besides the title").
     expect(removeButtons(el).map((b) => b.getAttribute('aria-label'))).toEqual(['Remove Step 2']);
-    const keep = Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes('Keep it'))!;
+    const keep = Array.from(el.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Keep it'),
+    )!;
     keep.click();
     expect(emitted).toEqual([{ path: 'items.0.text', value: 'a' }]);
   });
@@ -58,7 +76,10 @@ describe('EditTextPanel remove', () => {
 describe('EditTextPanel add text', () => {
   function setup(draft: Record<string, string>, canAdd = true) {
     const fixture = TestBed.createComponent(EditTextPanel);
-    fixture.componentRef.setInput('fields', [field('title', 'Title', 'T'), field('items.0.text', 'Bullet 1', 'a')]);
+    fixture.componentRef.setInput('fields', [
+      field('title', 'Title', 'T'),
+      field('items.0.text', 'Bullet 1', 'a'),
+    ]);
     fixture.componentRef.setInput('draft', draft);
     fixture.componentRef.setInput('canAdd', canAdd);
     const emitted: { path: string; value: string }[] = [];
@@ -90,7 +111,11 @@ describe('EditTextPanel add text', () => {
   it('allows one addition: hidden while the added paragraph is there, back once it is removed', () => {
     const fixture = TestBed.createComponent(EditTextPanel);
     const added = { ...field('items.1.text', 'Line 2', 'My line'), added: true };
-    fixture.componentRef.setInput('fields', [field('title', 'Title', 'T'), field('items.0.text', 'Bullet 1', 'a'), added]);
+    fixture.componentRef.setInput('fields', [
+      field('title', 'Title', 'T'),
+      field('items.0.text', 'Bullet 1', 'a'),
+      added,
+    ]);
     fixture.componentRef.setInput('draft', {});
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;

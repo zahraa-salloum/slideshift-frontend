@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, Injector } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  Injector,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
@@ -47,7 +54,9 @@ export function statusOf(t: AdminTemplate): { label: string; tone: 'ok' | 'draft
             @for (t of group.items; track t.id) {
               <li class="row" [attr.data-spot]="t.id">
                 <div class="row__text">
-                  <a class="row__name" [routerLink]="t.id" (click)="remember(t.id, $event)">{{ t.name }}</a>
+                  <a class="row__name" [routerLink]="t.id" (click)="remember(t.id, $event)">{{
+                    t.name
+                  }}</a>
                   <span class="row__key">{{ t.key }}</span>
                   <p class="row__description">{{ t.description || 'No description yet.' }}</p>
                 </div>
@@ -57,7 +66,9 @@ export function statusOf(t: AdminTemplate): { label: string; tone: 'ok' | 'draft
                 <span class="row__used">
                   {{ t.default_in.length ? 'Default in ' + t.default_in.length : 'Not a default' }}
                 </span>
-                <a ssButton size="sm" [routerLink]="t.id" (click)="remember(t.id, $event)">{{ t.built_in ? 'View' : 'Edit' }}</a>
+                <a ssButton size="sm" [routerLink]="t.id" (click)="remember(t.id, $event)">{{
+                  t.built_in ? 'View' : 'Edit'
+                }}</a>
               </li>
             }
           </ul>

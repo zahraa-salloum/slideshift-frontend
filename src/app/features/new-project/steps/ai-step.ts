@@ -51,7 +51,8 @@ export class AiStep {
       this.store.creativeAi.update((ai) => ({ ...RECOMMENDED_CREATIVE_AI, footer: ai.footer }));
     } else if (slidesChoices(this.store.mode())) {
       this.store.slidesAi.set(RECOMMENDED_SLIDES_AI);
-      if (this.store.mode() === 'pdf_slides') this.store.generationConfig.update((c) => choiceConfig('ai', c));
+      if (this.store.mode() === 'pdf_slides')
+        this.store.generationConfig.update((c) => choiceConfig('ai', c));
     }
     // The page style is how students read the lecture, not an AI setting, so it stays as chosen.
     else this.store.lessonAi.set({ ...RECOMMENDED_LESSON_AI });

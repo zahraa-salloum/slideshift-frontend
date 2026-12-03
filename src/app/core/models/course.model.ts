@@ -29,7 +29,8 @@ export type CourseFont =
 /** Footer of a template slide: the number on the right, and with "course" the course and chapter on the left. */
 export type SlidesFooter = 'number' | 'course';
 /** Where SlideShift draws the course logo on slides. A lecture shows it above its title. */
-export type SlidesLogo = 'cover_footer' | 'cover_top_right' | 'top_right' | 'cover' | 'footer' | 'none';
+export type SlidesLogo =
+  'cover_footer' | 'cover_top_right' | 'top_right' | 'cover' | 'footer' | 'none';
 
 /** The course logo as stored. The picture itself is GET /courses/{id}/logo. */
 export interface CourseLogo {

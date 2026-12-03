@@ -48,7 +48,11 @@ describe('FigureCards size and place', () => {
     expect(fixture.nativeElement.textContent).toContain('Size');
     expect(fixture.nativeElement.textContent).not.toContain('Place');
     fixture.componentRef.setInput('figures', [
-      { ...PICTURE, slot: true, versions: [{ key: 'original', label: 'No picture', on_page: true }] },
+      {
+        ...PICTURE,
+        slot: true,
+        versions: [{ key: 'original', label: 'No picture', on_page: true }],
+      },
     ]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.look')).toBeNull();

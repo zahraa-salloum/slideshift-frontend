@@ -15,11 +15,7 @@ import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 
 import { toApiError } from '../../core/http/api-error';
-import {
-  FIGURE_KIND_LABEL,
-  Figure,
-  PictureDraft,
-} from '../../core/models/editor.model';
+import { FIGURE_KIND_LABEL, Figure, PictureDraft } from '../../core/models/editor.model';
 import { Alert } from '../../shared/ui/alert/alert';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';

@@ -49,7 +49,12 @@ export interface AcademicReviewItem {
   proposed_html_eq?: string;
   reason: string;
   source_evidence?: { page: number; quote: string } | null;
-  math_verification?: { verifiable?: boolean; equivalent?: boolean | null; method?: string; reason?: string };
+  math_verification?: {
+    verifiable?: boolean;
+    equivalent?: boolean | null;
+    method?: string;
+    reason?: string;
+  };
   dimensional_verification?: { status?: string; detail?: string };
   scientific_verification?: { status?: string; detail?: string };
   references: AcademicReference[];
@@ -103,7 +108,8 @@ export interface AcademicReviewData {
 }
 
 // The names the API serves, with the closing Thank you slide (row 237: Preview threw on it).
-const PAGE_NAME = /^(lesson|slide-\d{1,3}|look-slide-\d{1,3}|screen-s\d{1,3}|patch-before|patch-after|thank-you)$/;
+const PAGE_NAME =
+  /^(lesson|slide-\d{1,3}|look-slide-\d{1,3}|screen-s\d{1,3}|patch-before|patch-after|thank-you)$/;
 
 @Injectable({ providedIn: 'root' })
 export class EditorApi {
@@ -210,8 +216,16 @@ export class EditorApi {
   /** Transform slide (style transform: the slide's own lines rebuilt as a diagram) or Explain with an
    * animation (style illustrate: a drawing of the slide's concept). Both are timed builds put on the slide.
    * One small model call. */
-  explainSlide(projectId: string, slide: number, style: 'transform' | 'illustrate' = 'transform'): Observable<EditorState> {
-    return this.http.post<EditorState>(this.url(projectId, `/slides/${slide}/explain`), {}, { params: { style } });
+  explainSlide(
+    projectId: string,
+    slide: number,
+    style: 'transform' | 'illustrate' = 'transform',
+  ): Observable<EditorState> {
+    return this.http.post<EditorState>(
+      this.url(projectId, `/slides/${slide}/explain`),
+      {},
+      { params: { style } },
+    );
   }
 
   /** Cut the figure again from its original slide: box is [left, top, right, bottom] of the slide. */

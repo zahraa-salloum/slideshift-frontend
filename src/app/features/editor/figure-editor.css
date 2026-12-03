@@ -330,7 +330,6 @@ textarea {
   margin: 0 auto 0 0;
 }
 
-
 /* A picture with its background removed: a checkerboard shows what is now transparent. */
 .box--cleared img,
 .box--cleared ss-crop-box {

@@ -50,7 +50,12 @@ describe('ActionQueue (row 257)', () => {
     );
     const download = new Subject<Blob>();
     const got: unknown[] = [];
-    queue.run('Cropping', throwError(() => new Error('refused'))).subscribe((a) => got.push(a));
+    queue
+      .run(
+        'Cropping',
+        throwError(() => new Error('refused')),
+      )
+      .subscribe((a) => got.push(a));
     queue.other('Preparing the download', download).subscribe((b) => got.push(b));
     expect(errors.length).toBe(1);
     expect(queue.busy()).toBe('Preparing the download');

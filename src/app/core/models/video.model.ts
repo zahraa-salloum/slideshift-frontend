@@ -52,10 +52,10 @@ export interface VideoProject {
 
 export type VideoFile = 'html' | 'mp4' | 'srt';
 
-
 export type VideoReview = 'PENDING' | 'APPROVED' | 'REJECTED' | 'DEFERRED';
 export type VideoExport = 'draft' | 'reviewed' | 'verified';
-export type VideoRevisionAction = 'narration' | 'prompt' | 'source_visual' | 'visual' | 'visual_prompt' | 'restore_claim';
+export type VideoRevisionAction =
+  'narration' | 'prompt' | 'source_visual' | 'visual' | 'visual_prompt' | 'restore_claim';
 export interface VisualEdit {
   title: string;
   figure: string;

@@ -13,10 +13,19 @@ import { Project } from './project.model';
 export type ChangeLevel = 'faithful' | 'light' | 'rich';
 export type FigureMode = 'keep' | 'rebuild';
 export type ColorSource = 'slides' | 'course' | 'palette' | 'custom';
-export const DIAGRAM_SLIDE_LAYOUTS = ['process', 'cycle', 'hub', 'pyramid', 'timeline', 'matrix', 'blocks', 'hexagons'] as const;
+export const DIAGRAM_SLIDE_LAYOUTS = [
+  'process',
+  'cycle',
+  'hub',
+  'pyramid',
+  'timeline',
+  'matrix',
+  'blocks',
+  'hexagons',
+] as const;
 
 export type SlideLayout =
-  'title'
+  | 'title'
   | 'bullets'
   | 'steps'
   | 'two_column'
@@ -41,12 +50,7 @@ export type LessonComponent =
   | 'figure'
   | 'quiz';
 export type DiagramKind =
-  | 'bar_chart'
-  | 'line_chart'
-  | 'equation'
-  | 'flow'
-  | 'function_plot'
-  | 'code';
+  'bar_chart' | 'line_chart' | 'equation' | 'flow' | 'function_plot' | 'code';
 
 export interface DeckSlide {
   number: number;

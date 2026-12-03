@@ -53,18 +53,18 @@ export function removable(path: string): boolean {
             @if (removed(field)) {
               <p class="removed">Removed: "{{ field.value }}". The items after it move up.</p>
             } @else {
-            <textarea
-              [id]="'text-' + field.path"
-              rows="1"
-              maxlength="600"
-              [class.changed]="changed(field)"
-              [value]="valueOf(field)"
-              [attr.aria-describedby]="hint(field) ? 'hint-' + field.path : null"
-              (input)="edited.emit({ path: field.path, value: $any($event.target).value })"
-            ></textarea>
-            @if (hint(field); as text) {
-              <p class="hint" [id]="'hint-' + field.path">{{ text }}</p>
-            }
+              <textarea
+                [id]="'text-' + field.path"
+                rows="1"
+                maxlength="600"
+                [class.changed]="changed(field)"
+                [value]="valueOf(field)"
+                [attr.aria-describedby]="hint(field) ? 'hint-' + field.path : null"
+                (input)="edited.emit({ path: field.path, value: $any($event.target).value })"
+              ></textarea>
+              @if (hint(field); as text) {
+                <p class="hint" [id]="'hint-' + field.path">{{ text }}</p>
+              }
             }
           </div>
         } @empty {
@@ -111,8 +111,11 @@ export function removable(path: string): boolean {
       </div>
       <p class="foot">
         Only the words change. The layout, colours and font stay. When you save, the
-        {{ noun() === 'screen' ? 'page is built and checked again at all three widths' : 'slide is built and checked again' }},
-        and you can undo it.
+        {{
+          noun() === 'screen'
+            ? 'page is built and checked again at all three widths'
+            : 'slide is built and checked again'
+        }}, and you can undo it.
       </p>
     </aside>
   `,

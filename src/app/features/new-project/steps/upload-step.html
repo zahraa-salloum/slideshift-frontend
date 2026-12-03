@@ -85,12 +85,17 @@
             <span class="drop__meta">Step 1 of 2: sending the file.</span>
           } @else if (phase() === 'reading') {
             <strong>Reading your slides… {{ clock(elapsed()) }}</strong>
-            <span class="bar bar--busy" role="progressbar" aria-label="Reading the slides" aria-valuetext="Reading">
+            <span
+              class="bar bar--busy"
+              role="progressbar"
+              aria-label="Reading the slides"
+              aria-valuetext="Reading"
+            >
               <span class="bar__fill"></span>
             </span>
             <span class="drop__meta" aria-live="polite"
-              >Step 2 of 2: uploaded. We read every slide, its text and its pictures. A long deck can take a
-              few minutes. You can fill in the rest of this page meanwhile.</span
+              >Step 2 of 2: uploaded. We read every slide, its text and its pictures. A long deck
+              can take a few minutes. You can fill in the rest of this page meanwhile.</span
             >
           } @else if (pending(); as file) {
             <strong>{{ file.name }}</strong>

@@ -36,7 +36,6 @@ import { ProjectActions } from '../../projects/project-actions.service';
 /** Projects loaded at a time; more come as the list is scrolled to its end (row 219). */
 const PAGE = 12;
 
-
 /** Figma "Course · CMPS 200": the course defaults and its projects. */
 @Component({
   selector: 'ss-course-detail',

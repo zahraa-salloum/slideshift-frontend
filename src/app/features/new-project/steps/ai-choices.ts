@@ -23,13 +23,7 @@ import { WizardStore } from '../wizard.store';
 @Component({
   selector: 'ss-ai-choices',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    CreativeOptions,
-    LayoutOptions,
-    LessonOptions,
-    FigureOptions,
-    PictureOptions,
-  ],
+  imports: [CreativeOptions, LayoutOptions, LessonOptions, FigureOptions, PictureOptions],
   styleUrls: ['./step.css'],
   template: `
     @if (mode() === 'creative') {

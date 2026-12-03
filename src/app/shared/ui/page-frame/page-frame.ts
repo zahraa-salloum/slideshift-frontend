@@ -77,7 +77,9 @@ export class PageFrame {
 
   private readonly sanitizer = inject(DomSanitizer);
   protected readonly available = signal(0);
-  protected readonly useNativeViewport = computed(() => this.nativeViewport() && this.available() > 700);
+  protected readonly useNativeViewport = computed(
+    () => this.nativeViewport() && this.available() > 700,
+  );
 
   protected readonly safeSrc = computed<SafeResourceUrl | null>(() => {
     const src = this.src();

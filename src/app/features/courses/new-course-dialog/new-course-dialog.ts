@@ -54,7 +54,8 @@ export class NewCourseDialog {
   private readonly store = inject(WorkspaceStore);
   private readonly router = inject(Router);
   /** The course being edited, or null for a new course. */
-  protected readonly editing = inject<CourseDialogData | null>(DIALOG_DATA, { optional: true })?.course ?? null;
+  protected readonly editing =
+    inject<CourseDialogData | null>(DIALOG_DATA, { optional: true })?.course ?? null;
   private readonly start = this.editing ? splitTerm(this.editing.term) : null;
 
   protected readonly termOptions: DropdownOption[] = TERMS.map((t) => ({ value: t, label: t }));

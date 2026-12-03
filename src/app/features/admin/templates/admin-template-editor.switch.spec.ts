@@ -113,9 +113,22 @@ describe('AdminTemplateEditor failed check', () => {
       notice: { set(v: string | null): void };
     };
     editor.take({
-      id: 'x', kind: 'slides', key: 'origami_fold', name: 'Origami', description: '', css: '.cover{}',
-      built_in: false, published: false, changed_since_publish: false, default_in: [],
-      check: { passed: false, current: true, pages: 24, problems: ['Title slide: footer hard to read', 'Title slide: page number hard to read'] },
+      id: 'x',
+      kind: 'slides',
+      key: 'origami_fold',
+      name: 'Origami',
+      description: '',
+      css: '.cover{}',
+      built_in: false,
+      published: false,
+      changed_since_publish: false,
+      default_in: [],
+      check: {
+        passed: false,
+        current: true,
+        pages: 24,
+        problems: ['Title slide: footer hard to read', 'Title slide: page number hard to read'],
+      },
     });
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;

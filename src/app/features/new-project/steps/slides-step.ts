@@ -14,85 +14,85 @@ import { ChaptersStep } from './chapters-step';
     @if (store.mode() === 'video') {
       <ss-chapters-step />
     } @else {
-    <div class="intro">
-      <h1 class="text-h1">Choose the slides</h1>
-      <p>Only the slides you choose are turned into the {{ target() }}.</p>
-    </div>
-
-    @if (store.deck(); as deck) {
-      @if (store.pptxInPdfMode()) {
-        <ss-alert tone="error" class="warnings">
-          PDF to slides needs a PDF. A PowerPoint slide stays one slide: go back and choose Slides,
-          or upload a PDF.
-        </ss-alert>
-      }
-      @if (deck.warnings.length) {
-        <ss-alert tone="warning" class="warnings">
-          <strong
-            >{{ deck.warnings.length }} {{ deck.warnings.length === 1 ? 'thing' : 'things' }} we
-            found while reading the deck</strong
-          >
-          <ul>
-            @for (warning of deck.warnings; track $index) {
-              <li>{{ warning }}</li>
-            }
-          </ul>
-        </ss-alert>
-      }
-
-      <div class="bar">
-        <p class="count" aria-live="polite">
-          {{ store.selectedCount() }} of {{ deck.slide_count }}
-          {{ deck.kind === 'pdf' ? 'pages' : 'slides' }} selected
-          @if (store.expectedSlides() !== store.selectedCount()) {
-            · about {{ store.expectedSlides() }} slides: full pages are split
-          }
-        </p>
-        <div class="actions">
-          <button type="button" class="link" (click)="store.selectAll(true)">Select all</button>
-          <button type="button" class="link" (click)="store.selectAll(false)">Clear</button>
-        </div>
+      <div class="intro">
+        <h1 class="text-h1">Choose the slides</h1>
+        <p>Only the slides you choose are turned into the {{ target() }}.</p>
       </div>
 
-      <ul class="grid" role="list">
-        @for (slide of deck.slides; track slide.number) {
-          <li>
-            <label class="slide" [class.slide--off]="!store.selected().has(slide.number)">
-              <span
-                class="thumb"
-                [class.thumb--picture]="pictureOf(slide.number)"
-                [style.aspect-ratio]="shape()"
-              >
-                @if (pictureOf(slide.number); as src) {
-                  <img
-                    [src]="src"
-                    [alt]="'Slide ' + slide.number + ': ' + slide.title"
-                    loading="lazy"
-                    decoding="async"
-                    (load)="measure($event)"
-                    (error)="noPicture(slide.number)"
-                  />
-                } @else {
-                  <span class="thumb__title">{{ slide.title }}</span>
-                  <i></i><i></i><i class="short"></i>
-                }
-              </span>
-              <span class="pick">
-                <input
-                  type="checkbox"
-                  [checked]="store.selected().has(slide.number)"
-                  (change)="toggle(slide.number, $event)"
-                />
-                Slide {{ slide.number }}
-                @if (!slide.has_text) {
-                  <span class="tag">no text</span>
-                }
-              </span>
-            </label>
-          </li>
+      @if (store.deck(); as deck) {
+        @if (store.pptxInPdfMode()) {
+          <ss-alert tone="error" class="warnings">
+            PDF to slides needs a PDF. A PowerPoint slide stays one slide: go back and choose
+            Slides, or upload a PDF.
+          </ss-alert>
         }
-      </ul>
-    }
+        @if (deck.warnings.length) {
+          <ss-alert tone="warning" class="warnings">
+            <strong
+              >{{ deck.warnings.length }} {{ deck.warnings.length === 1 ? 'thing' : 'things' }} we
+              found while reading the deck</strong
+            >
+            <ul>
+              @for (warning of deck.warnings; track $index) {
+                <li>{{ warning }}</li>
+              }
+            </ul>
+          </ss-alert>
+        }
+
+        <div class="bar">
+          <p class="count" aria-live="polite">
+            {{ store.selectedCount() }} of {{ deck.slide_count }}
+            {{ deck.kind === 'pdf' ? 'pages' : 'slides' }} selected
+            @if (store.expectedSlides() !== store.selectedCount()) {
+              · about {{ store.expectedSlides() }} slides: full pages are split
+            }
+          </p>
+          <div class="actions">
+            <button type="button" class="link" (click)="store.selectAll(true)">Select all</button>
+            <button type="button" class="link" (click)="store.selectAll(false)">Clear</button>
+          </div>
+        </div>
+
+        <ul class="grid" role="list">
+          @for (slide of deck.slides; track slide.number) {
+            <li>
+              <label class="slide" [class.slide--off]="!store.selected().has(slide.number)">
+                <span
+                  class="thumb"
+                  [class.thumb--picture]="pictureOf(slide.number)"
+                  [style.aspect-ratio]="shape()"
+                >
+                  @if (pictureOf(slide.number); as src) {
+                    <img
+                      [src]="src"
+                      [alt]="'Slide ' + slide.number + ': ' + slide.title"
+                      loading="lazy"
+                      decoding="async"
+                      (load)="measure($event)"
+                      (error)="noPicture(slide.number)"
+                    />
+                  } @else {
+                    <span class="thumb__title">{{ slide.title }}</span>
+                    <i></i><i></i><i class="short"></i>
+                  }
+                </span>
+                <span class="pick">
+                  <input
+                    type="checkbox"
+                    [checked]="store.selected().has(slide.number)"
+                    (change)="toggle(slide.number, $event)"
+                  />
+                  Slide {{ slide.number }}
+                  @if (!slide.has_text) {
+                    <span class="tag">no text</span>
+                  }
+                </span>
+              </label>
+            </li>
+          }
+        </ul>
+      }
     }
   `,
   styleUrls: ['./step.css'],

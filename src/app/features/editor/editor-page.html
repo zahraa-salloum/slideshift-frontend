@@ -65,7 +65,9 @@
       type="button"
       class="menu__item"
       cdkMenuItem
-      (cdkMenuItemTriggered)="download('pptx', nativePowerPoint() ? 'native_powerpoint' : undefined)"
+      (cdkMenuItemTriggered)="
+        download('pptx', nativePowerPoint() ? 'native_powerpoint' : undefined)
+      "
     >
       <span class="menu__icon"><ss-icon name="monitor" [size]="20" /></span>
       <span
@@ -100,9 +102,7 @@
       <span class="menu__icon"><ss-icon name="check-circle" [size]="20" /></span>
       <span
         ><span class="menu__label">Academic Verification Report (.md)</span
-        ><span class="menu__meta"
-          >Claims, equations, references, and user approval log.</span
-        ></span
+        ><span class="menu__meta">Claims, equations, references, and user approval log.</span></span
       >
     </button>
     @if (academicUnresolvedCrit()) {
@@ -410,7 +410,13 @@
               <button ssButton size="sm" type="button" (click)="discardExplanation(true)">
                 Try again
               </button>
-              <button ssButton variant="primary" size="sm" type="button" (click)="keepExplanation()">
+              <button
+                ssButton
+                variant="primary"
+                size="sm"
+                type="button"
+                (click)="keepExplanation()"
+              >
                 Keep it
               </button>
             </div>
@@ -420,7 +426,9 @@
               @if (!editing() && !onTitle() && item.kind) {
                 <aside class="suggested-look" aria-label="Suggested slide look">
                   <div>
-                    <p class="suggested-look__title">{{ look.template_name }} with {{ look.font }}</p>
+                    <p class="suggested-look__title">
+                      {{ look.template_name }} with {{ look.font }}
+                    </p>
                     <p>{{ look.reason }}</p>
                   </div>
                   <button
@@ -492,7 +500,11 @@
                   <div class="result">
                     <ss-page-frame
                       [src]="comparingLook() ? pageUrl('look-slide-' + item.key) : currentPage()"
-                      [label]="'Slide ' + item.number + (comparingLook() ? ', suggested look' : ', new version')"
+                      [label]="
+                        'Slide ' +
+                        item.number +
+                        (comparingLook() ? ', suggested look' : ', new version')
+                      "
                     />
                   </div>
                 } @else {

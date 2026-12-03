@@ -89,8 +89,7 @@ export class ReviewStep {
     } else {
       const l = this.store.lessonAi();
       ai =
-        `AI may regroup slides · ` +
-        `${chosenOf(l.components.length, 'components')} · ${figures}`;
+        `AI may regroup slides · ` + `${chosenOf(l.components.length, 'components')} · ${figures}`;
     }
     const deck = this.store.deck();
     return [

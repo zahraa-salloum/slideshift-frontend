@@ -55,7 +55,9 @@
               <p class="chosen__reason">{{ item.reason }}</p>
             } @else if (lesson() && !item.source_slides.length) {
               <!-- The title screen comes from no one slide (row 311): it said "Made from ." -->
-              <p class="chosen__reason">The lecture's title and subtitle, made from the whole deck.</p>
+              <p class="chosen__reason">
+                The lecture's title and subtitle, made from the whole deck.
+              </p>
             } @else if (lesson()) {
               <p class="chosen__reason">Made from {{ slidesText(item.source_slides) }}.</p>
             } @else if (creative()) {
@@ -160,8 +162,8 @@
           @if (pageOpen().length) {
             <p class="small-note page-open">
               Whole lecture: {{ pageOpen().length }}
-              {{ pageOpen().length === 1 ? 'check needs' : 'checks need' }} a look. They are the same
-              on every screen and do not change this screen's state.
+              {{ pageOpen().length === 1 ? 'check needs' : 'checks need' }} a look. They are the
+              same on every screen and do not change this screen's state.
             </p>
           }
           <button type="button" class="link" (click)="tab.set('checks')">
@@ -241,7 +243,9 @@
                     }
                     {{ check.label }}
                   </p>
-                  <p class="check__summary">Accepted by you. The check found: {{ check.summary }}</p>
+                  <p class="check__summary">
+                    Accepted by you. The check found: {{ check.summary }}
+                  </p>
                   <button
                     type="button"
                     class="link"
@@ -318,8 +322,8 @@
               @if (item.kind === 'title') {
                 <!-- A cover shows the course, the chapter and the logo, never a picture (row 247). -->
                 <p class="check__summary">
-                  This is the cover. It shows the course logo and no picture. To add a picture,
-                  ask for another layout in Change this slide.
+                  This is the cover. It shows the course logo and no picture. To add a picture, ask
+                  for another layout in Change this slide.
                 </p>
               } @else {
                 <p class="check__summary">
@@ -354,43 +358,43 @@
 
   <!-- The title screen is made by code from the title and subtitle: changed with Edit text (row 276). -->
   @if (item()?.key !== 'title-screen') {
-  <form class="change" (ngSubmit)="send()">
-    <div class="change__head">
-      <label class="change__label" for="change-input">Change this {{ noun() }}</label>
-      <button
-        type="button"
-        class="change__info"
-        aria-haspopup="dialog"
-        [attr.aria-label]="'What Change this ' + noun() + ' can do'"
-        [title]="'What Change this ' + noun() + ' can do'"
-        (click)="openHelp()"
-      >
-        <ss-icon name="help" [size]="16" />
-      </button>
-    </div>
-    <div class="change__row">
-      <input
-        id="change-input"
-        name="prompt"
-        type="text"
-        maxlength="500"
-        autocomplete="off"
-        placeholder="Make the step titles shorter"
-        [(ngModel)]="prompt"
-        [disabled]="locked() || !item()"
-      />
-      <button
-        ssButton
-        variant="primary"
-        type="submit"
-        [disabled]="locked() || prompt.trim().length < 3"
-      >
-        <ss-icon name="send" [size]="20" /> Send
-      </button>
-    </div>
-    <p class="change__hint">
-      The model only sees this {{ noun() }}. You see the result before anything changes.
-    </p>
-  </form>
+    <form class="change" (ngSubmit)="send()">
+      <div class="change__head">
+        <label class="change__label" for="change-input">Change this {{ noun() }}</label>
+        <button
+          type="button"
+          class="change__info"
+          aria-haspopup="dialog"
+          [attr.aria-label]="'What Change this ' + noun() + ' can do'"
+          [title]="'What Change this ' + noun() + ' can do'"
+          (click)="openHelp()"
+        >
+          <ss-icon name="help" [size]="16" />
+        </button>
+      </div>
+      <div class="change__row">
+        <input
+          id="change-input"
+          name="prompt"
+          type="text"
+          maxlength="500"
+          autocomplete="off"
+          placeholder="Make the step titles shorter"
+          [(ngModel)]="prompt"
+          [disabled]="locked() || !item()"
+        />
+        <button
+          ssButton
+          variant="primary"
+          type="submit"
+          [disabled]="locked() || prompt.trim().length < 3"
+        >
+          <ss-icon name="send" [size]="20" /> Send
+        </button>
+      </div>
+      <p class="change__hint">
+        The model only sees this {{ noun() }}. You see the result before anything changes.
+      </p>
+    </form>
   }
 </aside>

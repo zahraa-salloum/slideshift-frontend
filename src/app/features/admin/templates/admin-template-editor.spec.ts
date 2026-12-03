@@ -19,7 +19,12 @@ const template = (extra: Partial<AdminTemplate>): AdminTemplate => ({
 
 describe('admin templates', () => {
   it('drops the generator problems once the CSS changes or a saved check is current', () => {
-    const failed = { passed: false, problems: ['words are hard to read: "1"'], pages: 9, current: true };
+    const failed = {
+      passed: false,
+      problems: ['words are hard to read: "1"'],
+      pages: 9,
+      current: true,
+    };
     expect(generatorProblems(failed, 'a{}', 'a{}', false)).toEqual(['words are hard to read: "1"']);
     expect(generatorProblems(failed, 'a{}', 'a{color:var(--text)}', false)).toEqual([]);
     expect(generatorProblems(failed, 'a{}', 'a{}', true)).toEqual([]);
@@ -30,7 +35,12 @@ describe('admin templates', () => {
   it('opens in the colours lecturers see it in (row 287)', () => {
     const vanguard = ['#d8c4b6', '#3e5879', '#f5efe7', '#213555'];
     expect(openingColors(template({ colors: vanguard }))).toEqual(vanguard);
-    expect(openingColors(template({ colors: null }))).toEqual(['#0b6e85', '#4f9eaf', '#000000', '#ffffff']);
+    expect(openingColors(template({ colors: null }))).toEqual([
+      '#0b6e85',
+      '#4f9eaf',
+      '#000000',
+      '#ffffff',
+    ]);
   });
 
   it('suggests an id from the name', () => {

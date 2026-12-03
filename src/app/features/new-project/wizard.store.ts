@@ -36,7 +36,16 @@ export const STEPS: Step[] = [
 /** What worked best in the lab runs. "Use recommended settings" restores these. */
 export const RECOMMENDED_SLIDES_AI: SlidesAiSettings = {
   change_level: 'light',
-  layouts: ['title', 'bullets', 'steps', 'two_column', 'table', 'callout', 'cards', ...DIAGRAM_SLIDE_LAYOUTS],
+  layouts: [
+    'title',
+    'bullets',
+    'steps',
+    'two_column',
+    'table',
+    'callout',
+    'cards',
+    ...DIAGRAM_SLIDE_LAYOUTS,
+  ],
   figure_mode: 'keep',
   pictures: DEFAULT_PICTURES,
   footer: 'number',
@@ -431,10 +440,20 @@ export class WizardStore {
     if (saved.videoAi) this.videoAi.set({ ...this.videoAi(), ...saved.videoAi });
     if (saved.generationConfig) {
       this.generationConfig.set({
-        presentation: { ...DEFAULT_GENERATION_CONFIG.presentation, ...saved.generationConfig.presentation },
-        visualization: { ...DEFAULT_GENERATION_CONFIG.visualization, ...saved.generationConfig.visualization },
+        presentation: {
+          ...DEFAULT_GENERATION_CONFIG.presentation,
+          ...saved.generationConfig.presentation,
+        },
+        visualization: {
+          ...DEFAULT_GENERATION_CONFIG.visualization,
+          ...saved.generationConfig.visualization,
+        },
         // The branding switch is gone from step 5: a draft saved with it off still gets the course logo.
-        output: { ...DEFAULT_GENERATION_CONFIG.output, ...saved.generationConfig.output, institutional_branding: true },
+        output: {
+          ...DEFAULT_GENERATION_CONFIG.output,
+          ...saved.generationConfig.output,
+          institutional_branding: true,
+        },
         plan_action: saved.generationConfig.plan_action ?? 'accept',
       });
     }
