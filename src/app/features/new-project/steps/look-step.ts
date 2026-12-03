@@ -7,7 +7,6 @@ import {
   signal,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 
 import { TemplatesApi } from '../../../core/data/templates.api';
@@ -26,19 +25,19 @@ import { WizardStore } from '../wizard.store';
 const HEX = /^#[0-9a-f]{6}$/i;
 const ROLE_NAMES = ['Main', 'Second', 'Text', 'Background'];
 const LOGO_PLACE: Record<SlidesLogo, string> = {
-  cover_footer: 'big on the first slide, small in the footer of every other slide',
-  cover_top_right: 'big on the first slide, small at the top right of every other slide',
-  top_right: 'small at the top right of every slide',
-  cover: 'big on the first slide only',
-  footer: 'small in the footer of every slide',
-  none: 'not on the slides',
+  cover_footer: 'Cover and footer',
+  cover_top_right: 'Cover and top right',
+  top_right: 'Top right',
+  cover: 'Cover only',
+  footer: 'Footer',
+  none: 'Hide logo',
 };
 
 /** Step 4: slide look or lesson template, the four locked colours and the font. */
 @Component({
   selector: 'ss-look-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FontPicker, RouterLink, ChoiceCard, ExampleFrame, Icon, TemplateCarousel],
+  imports: [FontPicker, ChoiceCard, ExampleFrame, Icon, TemplateCarousel],
   templateUrl: './look-step.html',
   styleUrls: ['./step.css', './look-step.css'],
 })
@@ -52,6 +51,16 @@ export class LookStep {
     initialValue: [],
   });
   protected readonly custom = signal<string[]>([...this.store.look().colors]);
+  protected readonly course = computed(
+    () => this.workspace.courses()?.find((c) => c.id === this.store.courseId()) ?? null,
+  );
+  protected readonly logoPlace = computed(() => {
+    const course = this.course();
+    if (!course?.logo) return null;
+    return this.store.look().logo_place ?? course.defaults.slides_logo ?? 'cover_footer';
+  });
+  protected readonly logoOptions = Object.entries(LOGO_PLACE);
+  protected readonly previewCover = signal(false);
 
   private readonly templatesApi = inject(TemplatesApi);
   /** The built in templates, from the same list as the Templates pages. */
@@ -67,31 +76,43 @@ export class LookStep {
    * The example beside the choices: a real page from the pipeline in the chosen template and
    * colours (the cover of the example deck or lecture), made again when either changes.
    */
-  protected readonly example = toSignal(
+  private readonly examples = toSignal(
     toObservable(
       computed(() => {
         const look = this.store.look();
         const slides = this.store.slideBased();
         const id = slides ? look.slides_look : look.lesson_template;
-        return `${slides ? 'slides' : 'lesson'}|${id}|${look.colors.join(',')}|${look.font}`;
+        const place = slides ? this.logoPlace() : null;
+        const courseId = place ? this.course()?.id : '';
+        return `${slides ? 'slides' : 'lesson'}|${id}|${look.colors.join(',')}|${look.font}|${courseId ?? ''}|${place ?? ''}`;
       }),
     ).pipe(
       distinctUntilChanged(),
       debounceTime(300),
       switchMap((key) => {
-        const [kind, id, joined, font] = key.split('|');
+        const [kind, id, joined, font, courseId, logoPlace] = key.split('|');
         const colors = joined.split(',');
         const valid = colors.length === 4 && colors.every((c) => HEX.test(c));
         return this.templatesApi
-          .example(kind === 'slides' ? 'slides' : 'lesson', id, valid ? colors : null, font)
+          .example(
+            kind === 'slides' ? 'slides' : 'lesson',
+            id,
+            valid ? colors : null,
+            font,
+            courseId ? { courseId, logoPlace } : undefined,
+          )
           .pipe(
-            // The first page of the example, the cover, as the deck or lecture opens (row 237).
-            map((ex) => ex.pages[0]),
+            map((ex) => ex.pages),
             catchError(() => of(undefined)),
           );
       }),
     ),
   );
+  protected readonly example = computed(() => {
+    const pages = this.examples();
+    const showContent = this.store.slideBased() && this.logoPlace() && !this.previewCover();
+    return (showContent ? pages?.find((page) => page.key === 'bullets') : undefined) ?? pages?.[0];
+  });
 
   /** Preview link: the template's examples in the colours chosen here, in a new tab. */
   protected previewQuery(): Record<string, string> {
@@ -99,9 +120,6 @@ export class LookStep {
     return { colors: this.store.look().colors.join(','), from: 'choice' };
   }
 
-  protected readonly course = computed(
-    () => this.workspace.courses()?.find((c) => c.id === this.store.courseId()) ?? null,
-  );
   protected readonly colors = computed(() => this.store.look().colors);
 
   /** Readability check from the API, the same rule the colour check uses on every slide. */
@@ -159,12 +177,10 @@ export class LookStep {
       : this.store.slidesAi().footer,
   );
 
-  /** Where the course logo goes on slides, as set in Course defaults. Null: the course has none. */
-  protected readonly logoPlace = computed(() => {
-    const course = this.course();
-    if (!course?.logo) return null;
-    return LOGO_PLACE[course.defaults.slides_logo ?? 'cover_footer'];
-  });
+  protected setLogoPlace(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.store.look.update((look) => ({ ...look, logo_place: (value as SlidesLogo) || null }));
+  }
 
   protected setFooter(value: string): void {
     const footer = value as SlidesFooter;

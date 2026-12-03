@@ -48,10 +48,14 @@ export class TemplatesApi {
     id: string,
     colors: string[] | null,
     font: string | null = null,
+    branding?: { courseId: string; logoPlace: string },
   ): Observable<TemplateExample> {
     let params = new HttpParams();
     for (const color of colors ?? []) params = params.append('colors', color);
     if (font) params = params.set('font', font);
+    if (branding) {
+      params = params.set('course_id', branding.courseId).set('logo_place', branding.logoPlace);
+    }
     return this.http.get<TemplateExample>(
       `${this.base}/${kind}/${encodeURIComponent(id)}/example`,
       { params },

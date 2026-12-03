@@ -182,13 +182,21 @@
         </div>
       </fieldset>
 
-      @if (logoPlace(); as place) {
+      @if (logoPlace()) {
         <fieldset class="group">
           <legend>Logo</legend>
-          <p class="hint">
-            The logo of {{ course()?.code }} goes {{ place }}. Change it, or where it goes, in
-            <a [routerLink]="['/courses', store.courseId(), 'defaults']">Course defaults</a>.
-          </p>
+          <label for="logo-placement">Logo placement</label>
+          <select
+            id="logo-placement"
+            [value]="store.look().logo_place ?? ''"
+            (change)="setLogoPlace($event)"
+          >
+            <option value="">Course default</option>
+            @for (option of logoOptions; track option[0]) {
+              <option [value]="option[0]">{{ option[1] }}</option>
+            }
+          </select>
+          <p class="hint">Long titles move the top right logo into the footer.</p>
         </fieldset>
       }
     }
@@ -196,6 +204,16 @@
 
   <aside class="aside" aria-label="Example">
     <h2>Example {{ store.slideBased() ? 'slide' : 'screen' }}</h2>
+    @if (store.slideBased() && logoPlace()) {
+      <label>
+        <input
+          type="checkbox"
+          [checked]="previewCover()"
+          (change)="previewCover.set(!previewCover())"
+        />
+        Show cover
+      </label>
+    }
     @if (example(); as page) {
       <ss-example-frame
         class="example"

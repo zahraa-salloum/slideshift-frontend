@@ -6,6 +6,7 @@ import {
   PageStyle,
   PictureSettings,
   SlidesFooter,
+  SlidesLogo,
   SlidesLook,
 } from './course.model';
 import { Project } from './project.model';
@@ -87,6 +88,7 @@ export interface ColorCheck {
 }
 
 export interface LookSettings {
+  logo_place?: SlidesLogo | null;
   slides_look: SlidesLook;
   lesson_template: LessonTemplate;
   color_source: ColorSource;
