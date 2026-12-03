@@ -60,10 +60,16 @@
 }
 @media (max-width: 860px) {
   .layout.layout--preview {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "player" "chapters" "review";
-    grid-template-rows: repeat(3, auto);
+    display: flex;
+    flex-direction: column;
   }
+  .layout--preview .canvas,
+  .layout--preview .list,
+  .layout--preview .inspector {
+    flex: 0 0 auto;
+    align-self: stretch;
+  }
+  .layout--preview .canvas { display: block; }
   .layout--preview .bar { flex-wrap: wrap; }
   .layout--preview .player { max-width: 100%; }
 }
