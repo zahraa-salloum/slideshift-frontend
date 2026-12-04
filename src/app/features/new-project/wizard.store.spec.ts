@@ -88,6 +88,8 @@ describe('WizardStore', () => {
     expect(store.firstIncomplete()).toBe('upload'); // consent still missing
     store.consent.set(true);
     expect(store.firstIncomplete()).toBeNull();
+    store.mode.set('pdf_slides');
+    expect(store.firstIncomplete()).toBe('upload');
   });
 
   it('selects every slide, names the project and takes the slide colours', () => {

@@ -228,6 +228,7 @@ export class WizardStore {
       !this.courseId() ||
       !this.title().trim() ||
       !this.deck() ||
+      this.pptxInPdfMode() ||
       !this.consent()
     ) {
       return 'upload';

@@ -22,6 +22,7 @@ import { Icon } from '../../../shared/ui/icon/icon';
 import { WizardStore } from '../wizard.store';
 
 const MAX_MB = 80; // the server's max_upload_bytes (row 280)
+const PDF_ACCEPT = '.pdf,application/pdf';
 const ACCEPT =
   '.pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation';
 
@@ -32,8 +33,9 @@ export function megabytes(bytes: number): string {
 }
 
 /** Quick checks before anything is sent. The server checks everything again. */
-export function fileProblem(file: File): string | null {
+export function fileProblem(file: File, pdfOnly = false): string | null {
   const name = file.name.toLowerCase();
+  if (pdfOnly && !name.endsWith('.pdf')) return 'Choose a PDF for PDF to Slides.';
   if (name.endsWith('.ppt')) {
     return 'Old .ppt files are not supported. Save it as .pptx or PDF in PowerPoint first.';
   }
@@ -64,7 +66,9 @@ export class UploadStep {
   );
   private readonly api = inject(WizardApi);
 
-  protected readonly accept = ACCEPT;
+  protected readonly pdfOnly = computed(() => this.store.mode() === 'pdf_slides');
+  protected readonly accept = computed(() => (this.pdfOnly() ? PDF_ACCEPT : ACCEPT));
+  protected readonly deck = computed(() => (this.store.pptxInPdfMode() ? null : this.store.deck()));
   protected readonly maxMb = MAX_MB;
   protected readonly pending = signal<File | null>(null);
   protected readonly progress = signal<number | null>(null);
@@ -77,7 +81,7 @@ export class UploadStep {
   private upload?: Subscription;
 
   protected readonly deckMeta = computed(() => {
-    const deck = this.store.deck();
+    const deck = this.deck();
     if (!deck) return '';
     const unit = deck.kind === 'pdf' ? 'pages' : 'slides';
     return `${deck.slide_count} ${unit} · ${megabytes(deck.size_bytes)} · read`;
@@ -116,7 +120,7 @@ export class UploadStep {
     this.store.consent.set(on);
     this.store.save();
     const file = this.pending();
-    if (on && file) this.send(file);
+    if (on && file) this.take(file);
   }
 
   protected onPick(event: Event): void {
@@ -139,7 +143,7 @@ export class UploadStep {
   }
 
   private take(file: File): void {
-    const problem = fileProblem(file);
+    const problem = fileProblem(file, this.pdfOnly());
     this.error.set(problem);
     if (problem) return;
     this.pending.set(file);

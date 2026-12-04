@@ -20,12 +20,6 @@ import { ChaptersStep } from './chapters-step';
       </div>
 
       @if (store.deck(); as deck) {
-        @if (store.pptxInPdfMode()) {
-          <ss-alert tone="error" class="warnings">
-            PDF to slides needs a PDF. A PowerPoint slide stays one slide: go back and choose
-            Slides, or upload a PDF.
-          </ss-alert>
-        }
         @if (deck.warnings.length) {
           <ss-alert tone="warning" class="warnings">
             <strong
