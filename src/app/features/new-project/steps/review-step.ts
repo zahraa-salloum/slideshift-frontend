@@ -64,6 +64,7 @@ export class ReviewStep {
   );
 
   protected readonly rows = computed(() => {
+    const video = this.store.mode() === 'video' ? this.store.videoAi() : null;
     const look = this.store.look();
     const lookText =
       (this.store.slideBased()
@@ -80,7 +81,9 @@ export class ReviewStep {
           (p.remove_background ? ', backgrounds removed' : '')
         : '');
     let ai: string;
-    if (this.store.mode() === 'creative') {
+    if (video) {
+      ai = (video.mp4 ?? video.animation !== 'illustrated') ? 'Interactive player and MP4' : 'Interactive player';
+    } else if (this.store.mode() === 'creative') {
       ai = creativeSummary(this.store.creativeAi(), this.store.selectedCount());
     } else if (slidesChoices(this.store.mode())) {
       const s = this.store.slidesAi();
@@ -104,8 +107,14 @@ export class ReviewStep {
         value: `${deck?.original_name ?? ''} · ${this.store.countText()} (of ${deck?.slide_count ?? 0})`,
         step: 'slides',
       },
-      { label: 'Look', value: lookText, step: 'look' },
-      { label: 'AI options', value: ai, step: 'ai' },
+      video
+        ? {
+            label: 'Video setup',
+            value: `${video.minutes} min max per chapter · ${video.voice === 'edge_emma' ? 'Emma' : 'Ava'}`,
+            step: 'look',
+          }
+        : { label: 'Look', value: lookText, step: 'look' },
+      { label: video ? 'Playback' : 'AI options', value: ai, step: video ? 'look' : 'ai' },
     ];
   });
 

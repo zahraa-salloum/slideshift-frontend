@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
 import { VideoAiSettings } from '../../../core/models/wizard.model';
 import { ChoiceCard } from '../../../shared/ui/choice-card/choice-card';
@@ -10,8 +10,9 @@ import { WizardStore } from '../wizard.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ChoiceCard],
   template: `
+    @if (section() === "setup") {
     <section class="group" aria-labelledby="video-length">
-      <h2 id="video-length" class="text-h3">How long may a chapter's video be?</h2>
+      <h2 id="video-length" class="text-h3">Maximum duration per chapter</h2>
       <div class="segmented" role="radiogroup" aria-labelledby="video-length">
         @for (minutes of lengths; track minutes) {
           <button
@@ -30,7 +31,7 @@ import { WizardStore } from '../wizard.store';
     </section>
 
     <section class="group" aria-labelledby="video-animation">
-      <h2 id="video-animation" class="text-h3">How should the video look?</h2>
+      <h2 id="video-animation" class="text-h3">Illustration style</h2>
       <div class="cards">
         <ss-choice-card
           name="animation"
@@ -59,6 +60,37 @@ import { WizardStore } from '../wizard.store';
       </div>
     </section>
 
+    <section class="group" aria-labelledby="video-voice">
+      <h2 id="video-voice" class="text-h3">Narration voice</h2>
+      <div class="segmented" role="radiogroup" aria-labelledby="video-voice">
+        @for (choice of voices(); track choice.value) {
+          <button
+            type="button"
+            role="radio"
+            class="segment"
+            [class.segment--on]="voiceNow() === choice.value"
+            [attr.aria-checked]="voiceNow() === choice.value"
+            (click)="set({ voice: choice.value })"
+          >
+            {{ choice.label }}
+          </button>
+        }
+      </div>
+      <p class="hint">Microsoft generates the narration from your script.</p>
+    </section>
+    <section class="group" aria-labelledby="video-export">
+      <h2 id="video-export" class="text-h3">Video files</h2>
+      <label class="toggle">
+        <input type="checkbox" [checked]="ai().mp4 ?? ai().animation !== 'illustrated'"
+          (change)="set({ mp4: checked($event) })" />
+        <span>
+          <strong>Render an MP4 before opening the player</strong>
+          <span class="hint">MP4 export renders every video frame and can add several minutes. The interactive player is faster and includes captions.</span>
+        </span>
+      </label>
+    </section>
+
+    } @else {
     @if (ai().animation === 'illustrated') {
       <section class="group" aria-labelledby="video-art">
         <h2 id="video-art" class="text-h3">Source for illustrations</h2>
@@ -129,43 +161,8 @@ import { WizardStore } from '../wizard.store';
       </section>
     }
 
-    <section class="group" aria-labelledby="video-export">
-      <h2 id="video-export" class="text-h3">Video files</h2>
-      <label class="toggle">
-        <input
-          type="checkbox"
-          [checked]="ai().mp4 ?? ai().animation !== 'illustrated'"
-          (change)="set({ mp4: checked($event) })"
-        />
-        <span>
-          <strong>Also export MP4 downloads</strong>
-          <span class="hint"
-            >Leave this off for a faster preview in the interactive player. Captions are still
-            included.</span
-          >
-        </span>
-      </label>
-    </section>
-
-    <section class="group" aria-labelledby="video-voice">
-      <h2 id="video-voice" class="text-h3">Narration voice</h2>
-      <div class="segmented" role="radiogroup" aria-labelledby="video-voice">
-        @for (choice of voices(); track choice.value) {
-          <button
-            type="button"
-            role="radio"
-            class="segment"
-            [class.segment--on]="voiceNow() === choice.value"
-            [attr.aria-checked]="voiceNow() === choice.value"
-            (click)="set({ voice: choice.value })"
-          >
-            {{ choice.label }}
-          </button>
-        }
-      </div>
-      <p class="hint">
-        Ava and Emma are natural voices. The narration text is sent to Microsoft to make the sound.
-      </p>
+    <section class="group" aria-labelledby="video-checks">
+      <h2 id="video-checks" class="text-h3">Narration and fact checks</h2>
       <label class="toggle">
         <input
           type="checkbox"
@@ -228,6 +225,7 @@ import { WizardStore } from '../wizard.store';
         </span>
       </label>
     </section>
+    }
   `,
   styles: `
     .group {
@@ -272,6 +270,7 @@ import { WizardStore } from '../wizard.store';
   `,
 })
 export class VideoOptions {
+  readonly section = input<'setup' | 'advanced'>('advanced');
   private readonly store = inject(WizardStore);
   protected readonly ai = this.store.videoAi;
   protected readonly lengths = [3, 6, 10];
@@ -306,6 +305,7 @@ export class VideoOptions {
         ? { voice: 'edge_ava' as const }
         : {}),
     }));
+    this.store.save();
   }
 
   protected checked(event: Event): boolean {

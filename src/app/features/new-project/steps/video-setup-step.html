@@ -1,0 +1,68 @@
+<header class="intro">
+  <h1 class="text-h1">Set up your video</h1>
+  <p>Choose how each chapter is narrated and illustrated.</p>
+</header>
+
+<div class="setup">
+  <div class="settings">
+    <section class="chapters" aria-labelledby="chapters-summary">
+      <div class="chapter-header">
+        <h2 id="chapters-summary">Selected chapters</h2>
+        <a routerLink="../slides">Edit chapters</a>
+      </div>
+      @if (store.videoAi().chapters.length) {
+        <ul>
+          @for (chapter of store.videoAi().chapters; track $index) {
+            <li>
+              <span>{{ chapter.title }}</span>
+              <span class="range">{{ chapter.first }}–{{ chapter.last }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>SlideShift will use the chapter ranges detected from your file.</p>
+      }
+    </section>
+
+    <ss-video-options section="setup" />
+  </div>
+
+  <section class="preview" aria-labelledby="video-preview-heading">
+    <div class="preview-header">
+      <div>
+        <h2 id="video-preview-heading">Example video</h2>
+        <p>Finding the area of a triangle</p>
+      </div>
+      <span class="duration">0:15</span>
+    </div>
+    <video
+      #player
+      controls
+      playsinline
+      preload="metadata"
+      poster="/wizard/triangle-lesson.webp"
+      aria-label="Illustrated example about the area of a triangle, narrated by Jenny"
+      (timeupdate)="follow(player.currentTime)"
+      (seeked)="follow(player.currentTime)"
+    >
+      <source src="/wizard/triangle-lesson.mp4" type="video/mp4" />
+      <a href="/wizard/triangle-lesson.mp4">Play the example video</a>
+    </video>
+    <ol class="timeline" aria-label="Example video scenes">
+      @for (scene of scenes; track scene.start; let index = $index) {
+        <li>
+          <button
+            type="button"
+            [class.current]="activeScene() === index"
+            [attr.aria-current]="activeScene() === index ? 'step' : null"
+            (click)="seek(player, scene.start)"
+          >
+            <span class="timestamp">{{ scene.time }}</span>
+            {{ scene.title }}
+          </button>
+        </li>
+      }
+    </ol>
+    <p class="preview-note">Sample with Jenny narration. Your own scenes are built from your chapters.</p>
+  </section>
+</div>

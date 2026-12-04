@@ -44,8 +44,10 @@ export class AiStep {
 
   protected recommended(): void {
     if (this.store.mode() === 'video') {
-      // The chapters were chosen in step 3, so they stay.
-      this.store.videoAi.update((ai) => ({ ...RECOMMENDED_VIDEO_AI, chapters: ai.chapters }));
+      // The earlier chapter and setup steps own these choices.
+      this.store.videoAi.update(({ chapters, minutes, voice, animation, mp4 }) => ({
+        ...RECOMMENDED_VIDEO_AI, chapters, minutes, voice, animation, mp4,
+      }));
     } else if (this.store.mode() === 'creative') {
       // The footer is part of the look, not an AI setting, so it stays as chosen.
       this.store.creativeAi.update((ai) => ({ ...RECOMMENDED_CREATIVE_AI, footer: ai.footer }));

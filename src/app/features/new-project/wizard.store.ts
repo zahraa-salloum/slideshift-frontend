@@ -89,6 +89,7 @@ export const RECOMMENDED_VIDEO_AI: VideoAiSettings = {
   questions: true,
   animation: 'illustrated',
   voice: 'edge_ava',
+  mp4: false,
   online_art: true,
   visuals: 'balanced',
   ai_images: false,
@@ -492,9 +493,8 @@ export class WizardStore {
   modeAllowed(mode: ProjectMode): boolean {
     const from = this.fromTemplate();
     if (!from) return true;
-    // A video is drawn in a lesson template's look, so it goes with a lesson template.
     return from.kind === 'lesson'
-      ? mode === 'lesson' || mode === 'video'
+      ? mode === 'lesson'
       : mode === 'slides' || mode === 'pdf_slides' || mode === 'creative';
   }
 

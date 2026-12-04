@@ -1,9 +1,8 @@
 <div class="intro">
-  <h1 class="text-h1">What may the AI do?</h1>
+  <h1 class="text-h1">{{ store.mode() === 'video' ? 'Video options' : 'What may the AI do?' }}</h1>
   @if (store.mode() === 'video') {
     <p>
-      Each chapter is narrated and animated. Every word the voice says is checked against your book,
-      and you approve every explanation in the AI's own words.
+      Choose which checks, visuals, and playback options to include.
     </p>
   } @else if (store.mode() === 'creative') {
     <p>

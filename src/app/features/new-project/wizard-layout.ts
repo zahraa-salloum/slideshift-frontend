@@ -40,11 +40,11 @@ export class WizardLayout {
   private readonly courses = inject(CoursesApi);
 
   /** A video is made of chapters, so its third step is named for them. */
-  protected readonly steps = computed(() =>
-    STEPS.map((s) =>
-      s.id === 'slides' && this.store.mode() === 'video' ? { ...s, label: 'Chapters' } : s,
-    ),
-  );
+  protected readonly steps = computed(() => {
+    if (this.store.mode() !== 'video') return STEPS;
+    const labels: Partial<Record<StepId, string>> = { slides: 'Chapters', look: 'Video setup', ai: 'Video options' };
+    return STEPS.map((step) => ({ ...step, label: labels[step.id] ?? step.label }));
+  });
   protected readonly starting = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -71,7 +71,7 @@ export class WizardLayout {
   });
   /** Colours that are hard to read are the lecturer's choice: the warning stays, the button says so. */
   protected readonly continueLabel = computed(() =>
-    this.current() === 'look' && this.store.colorsReadable() === false
+    this.current() === 'look' && this.store.mode() !== 'video' && this.store.colorsReadable() === false
       ? 'Continue anyway'
       : 'Continue',
   );

@@ -39,6 +39,14 @@ export const WIZARD_ROUTES: Routes = [
   },
   {
     path: 'look',
+    title: 'Video setup',
+    canMatch: [() => inject(WizardStore).mode() === 'video'],
+    canActivate: [stepGuard('look')],
+    loadComponent: () => import('./steps/video-setup-step').then((m) => m.VideoSetupStep),
+    data: seo,
+  },
+  {
+    path: 'look',
     title: 'Choose the look',
     canActivate: [stepGuard('look')],
     loadComponent: () => import('./steps/look-step').then((m) => m.LookStep),
