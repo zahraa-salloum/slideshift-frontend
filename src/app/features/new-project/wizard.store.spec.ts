@@ -28,6 +28,27 @@ describe('WizardStore', () => {
     store = TestBed.inject(WizardStore);
   });
 
+  it('generates a finished project again as a new project, kept over a reload', () => {
+    const setup = {
+      course_id: 'c1',
+      deck_id: 'd1',
+      title: 'Chapter 1',
+      mode: 'slides' as const,
+      slides: [1],
+      look: store.look(),
+      slides_ai: store.slidesAi(),
+      lesson_ai: store.lessonAi(),
+      save_as_course_default: false,
+    };
+    store.loadAgain('p2', setup, deck, true);
+    expect(store.againOf()).toBe('p2');
+    expect(store.againAsCopy()).toBe(true);
+    const reloaded = TestBed.runInInjectionContext(() => new WizardStore());
+    expect(reloaded.againAsCopy()).toBe(true);
+    reloaded.reset();
+    expect(reloaded.againAsCopy()).toBe(false);
+  });
+
   it('opens again with the choices of a failed project, and keeps them over a reload', () => {
     store.loadAgain(
       'p1',

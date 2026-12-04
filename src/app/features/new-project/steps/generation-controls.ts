@@ -111,24 +111,29 @@ export function currentChoice(config: GenerationConfig): PdfSlidesChoice {
       text-align: left;
       padding: 14px 16px;
       border-radius: 10px;
-      border: 1.5px solid #cbd5e1;
-      background: #fff;
+      border: 1.5px solid var(--color-border);
+      background: var(--color-surface);
+      color: inherit;
+      font: inherit;
       cursor: pointer;
     }
+    .gc-opt:hover {
+      background: var(--color-hover);
+    }
     .gc-opt.on {
-      border-color: var(--primary, #0b6e85);
-      background: #f0f9ff;
+      border-color: var(--color-brand-primary);
+      background: var(--color-info-tint);
     }
     .gc-opt strong {
       font-size: 0.95rem;
     }
     .gc-opt span {
       font-size: 0.84rem;
-      color: #475569;
+      color: var(--color-text-secondary);
     }
     .gc-opt .gc-checks {
       font-size: 0.8rem;
-      color: #0f766e;
+      color: var(--color-success);
     }
   `,
   template: `

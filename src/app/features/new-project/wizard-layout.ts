@@ -113,16 +113,19 @@ export class WizardLayout {
       this.courses.get(course).subscribe({ next: (c) => this.store.applyCourse(c) });
     }
 
-    // "Generate again" from a failed project's menu: ?again=<project id>.
+    // "Generate again" from a project's menu: ?again=<project id>, with &copy=1 when the project
+    // did not fail (the new run becomes a new project).
     const again = query.get('again');
-    if (again && again !== this.store.againOf()) this.loadAgain(again);
+    const asCopy = query.get('copy') === '1';
+    if (again && (again !== this.store.againOf() || asCopy !== this.store.againAsCopy()))
+      this.loadAgain(again, asCopy);
     else if (!again && this.store.againOf() && this.index() === 0) {
       // A new project started while a "Generate again" draft was saved: start clean.
       this.store.reset();
     }
   }
 
-  private loadAgain(projectId: string): void {
+  private loadAgain(projectId: string, asCopy: boolean): void {
     this.starting.set(true);
     this.api
       .projectSetup(projectId)
@@ -131,7 +134,7 @@ export class WizardLayout {
       )
       .subscribe({
         next: ({ setup, deck }) => {
-          this.store.loadAgain(projectId, setup, deck);
+          this.store.loadAgain(projectId, setup, deck, asCopy);
           this.starting.set(false);
         },
         error: (e: unknown) => {
@@ -172,7 +175,7 @@ export class WizardLayout {
     }
     this.starting.set(true);
     this.error.set(null);
-    const again = this.store.againOf();
+    const again = this.store.againAsCopy() ? null : this.store.againOf();
     const request = this.store.request();
     const sent = again ? this.api.rerunProject(again, request) : this.api.createProject(request);
     sent.subscribe({

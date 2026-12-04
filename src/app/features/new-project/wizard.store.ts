@@ -119,6 +119,8 @@ interface Saved {
   saveAsDefault: boolean;
   /** The failed project this wizard generates again, or null for a new project. */
   againOf: string | null;
+  /** Generate again as a new project (the source did not fail, so its result stays). */
+  againAsCopy?: boolean;
   /** The template a project was started from on its preview page (row 231). */
   fromTemplate?: StartTemplate | null;
 }
@@ -169,6 +171,8 @@ export class WizardStore {
   readonly saveAsDefault = signal(false);
   /** "Generate again": the failed project that gets the new run. Null: a new project. */
   readonly againOf = signal<string | null>(null);
+  /** True: "Generate again" of a project that did not fail, made as a new project. */
+  readonly againAsCopy = signal(false);
   /**
    * Started from a template's preview: the Look step has it chosen, and the modes that can not use
    * it are off (a slide template: no interactive lecture; a lesson template: only the lecture).
@@ -285,9 +289,13 @@ export class WizardStore {
     this.save();
   }
 
-  /** Fill every step with the choices a failed project was made with. */
-  loadAgain(projectId: string, setup: ProjectCreate, deck: Deck): void {
+  /**
+   * Fill every step with the choices a project was made with. `asCopy`: the project did not fail,
+   * so the new run becomes a new project and the old result and its edits stay.
+   */
+  loadAgain(projectId: string, setup: ProjectCreate, deck: Deck, asCopy = false): void {
     this.againOf.set(projectId);
+    this.againAsCopy.set(asCopy);
     this.mode.set(setup.mode);
     this.courseId.set(setup.course_id);
     this.title.set(setup.title);
@@ -312,6 +320,7 @@ export class WizardStore {
   reset(): void {
     this.clear();
     this.againOf.set(null);
+    this.againAsCopy.set(false);
     this.mode.set('slides');
     this.courseId.set(null);
     this.title.set('');
@@ -400,6 +409,7 @@ export class WizardStore {
       generationConfig: this.generationConfig(),
       saveAsDefault: this.saveAsDefault(),
       againOf: this.againOf(),
+      againAsCopy: this.againAsCopy(),
       fromTemplate: this.fromTemplate(),
     };
     try {
@@ -459,6 +469,7 @@ export class WizardStore {
     }
     this.saveAsDefault.set(saved.saveAsDefault === true);
     this.againOf.set(typeof saved.againOf === 'string' ? saved.againOf : null);
+    this.againAsCopy.set(saved.againAsCopy === true);
     const from = saved.fromTemplate;
     this.fromTemplate.set(
       from && (from.kind === 'slides' || from.kind === 'lesson') && typeof from.id === 'string'
