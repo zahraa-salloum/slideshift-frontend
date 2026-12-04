@@ -287,6 +287,7 @@ export class EditorPage {
   protected readonly editing = signal(false);
   /** Academic & Scientific Equation Verification Review Center drawer state. */
   protected readonly academicOpen = signal(false);
+  protected readonly academicSlide = signal<number | null>(null);
   protected readonly academicData = signal<AcademicReviewData | null>(null);
   protected readonly academicLoading = signal(false);
   protected readonly academicError = signal<string | null>(null);
@@ -297,7 +298,8 @@ export class EditorPage {
     () => this.academicData()?.summary.unresolved_critical_issues ?? 0,
   );
 
-  protected openAcademicReview(): void {
+  protected openAcademicReview(slide: number | null = null): void {
+    this.academicSlide.set(slide);
     this.academicOpen.set(true);
     this.loadAcademicReview();
   }

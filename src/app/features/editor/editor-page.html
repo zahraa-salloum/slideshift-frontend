@@ -398,6 +398,11 @@
         }
 
         @if (current(); as item) {
+          @if (state()?.mode === 'pdf_slides' && !onThankYou()) {
+            <button ssButton size="sm" type="button" (click)="openAcademicReview(+item.key)">
+              Sources for this slide
+            </button>
+          }
           @if (explained() === item.key && !busy()) {
             <div class="explained" role="status">
               <ss-icon name="sparkle" [size]="20" />
@@ -588,6 +593,7 @@
     />
   } @else {
     <ss-editor-inspector
+      [pdfSlides]="state()?.mode === 'pdf_slides'"
       [item]="current()"
       [checks]="checks()"
       [lesson]="lesson()"
@@ -623,6 +629,9 @@
     [data]="academicData()"
     [loading]="academicLoading()"
     [error]="academicError()"
+    [initialSlide]="academicSlide()"
+    [originalPageUrl]="academicSlide() ? originalUrl(academicSlide()!) : ''"
+    [prioritizeDecisions]="s.mode === 'pdf_slides'"
     (dismissed)="academicOpen.set(false)"
     (navigateSlide)="goToSlide($event); academicOpen.set(false)"
     (updated)="onAcademicUpdated($event)"

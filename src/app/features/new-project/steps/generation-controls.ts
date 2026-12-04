@@ -7,8 +7,8 @@ import {
 } from '../../../core/models/wizard.model';
 import { WizardStore } from '../wizard.store';
 
-/** The three ways to make a PDF into slides. Each sets every generation setting at once. */
-export type PdfSlidesChoice = 'ai' | 'my_file' | 'more';
+/** The ways to make a PDF into slides. Each sets every generation setting at once. */
+export type PdfSlidesChoice = 'ai' | 'my_file' | 'keep' | 'more';
 
 interface Choice {
   id: PdfSlidesChoice;
@@ -20,21 +20,27 @@ interface Choice {
 const CHOICES: readonly Choice[] = [
   {
     id: 'ai',
-    label: 'Let the AI decide (Recommended)',
+    label: 'Add teaching aids',
     desc: 'The AI plans the lesson and adds a graphic where it helps. Your figures are kept.',
-    checks: 'Checked against your file, with outside references for anything not in it.',
+    checks: 'New claims are available for review. You can look up outside evidence in the editor.',
   },
   {
     id: 'my_file',
-    label: 'Only my file',
+    label: 'Use only my file (Recommended)',
     desc: 'Your text and figures only. No new pictures or diagrams.',
     checks: 'Checked against your file only. No outside checks or searches.',
+  },
+  {
+    id: 'keep',
+    label: 'Keep my content, add visuals',
+    desc: 'Your equations, tables, numbers and figures always stay, and long text is shortened into clear points. New pictures are added beside them, each with its explanation, never in their place.',
+    checks: 'Checked against your file only. No new claims or examples.',
   },
   {
     id: 'more',
     label: 'Fully illustrated',
     desc: 'A graphic on every content slide, from known sources first. Takes longer and costs a little more.',
-    checks: 'Checked against your file and outside references, equations in depth.',
+    checks: 'Uses the same evidence checks as Add teaching aids.',
   },
 ];
 
@@ -47,6 +53,27 @@ export function choiceConfig(choice: PdfSlidesChoice, current: GenerationConfig)
     audience_level: 'auto' as const,
     detail_level: 'auto' as const,
   };
+  if (choice === 'keep') {
+    // Visuals on, but the words checked against the file only: the backend keeps every point of the source
+    // and never lets a new picture take a slide's text (Razan, 4 December 2026).
+    return {
+      ...current,
+      plan_action: 'accept',
+      presentation,
+      output: { ...current.output, institutional_branding: true },
+      visualization: {
+        visual_mode: 'smart_auto',
+        allowed_categories: ALL_VISUAL_CATEGORIES.map((c) => c.id),
+        visual_density: 'adaptive',
+      },
+      academic: {
+        ...DEFAULT_ACADEMIC_CONFIG,
+        verification_level: 'source_only',
+        external_evidence_retrieval: false,
+        research_enrichment: false,
+      },
+    };
+  }
   if (choice === 'my_file') {
     return {
       ...current,
@@ -78,7 +105,11 @@ export function choiceConfig(choice: PdfSlidesChoice, current: GenerationConfig)
     },
     academic: {
       ...DEFAULT_ACADEMIC_CONFIG,
-      verification_level: choice === 'more' ? 'deep_scientific' : 'smart_academic',
+      verification_level: 'smart_academic',
+      external_evidence_retrieval: false,
+      manual_evidence_retrieval: true,
+      supplementary_explanations: true,
+      additional_examples: true,
     },
   };
 }
@@ -87,14 +118,11 @@ export function choiceConfig(choice: PdfSlidesChoice, current: GenerationConfig)
 export function currentChoice(config: GenerationConfig): PdfSlidesChoice {
   const mode = config.visualization.visual_mode;
   if (mode === 'source_only' || mode === 'none') return 'my_file';
+  if (config.academic?.verification_level === 'source_only') return 'keep';
   return config.visualization.visual_density === 'visual_rich' ? 'more' : 'ai';
 }
 
-/**
- * Step 5 for PDF to Slides: one choice of three. The finer controls (teaching mode, audience, visual
- * categories, export profile, nine verification switches) were removed on 2 December 2026: they were
- * hard to follow, and the recommended values are what the lab runs showed work best.
- */
+/** Step 5: choose how much to add to the uploaded PDF. */
 @Component({
   selector: 'ss-generation-controls',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -143,8 +171,8 @@ export function currentChoice(config: GenerationConfig): PdfSlidesChoice {
           type="button"
           role="radio"
           class="gc-opt"
-          [attr.aria-checked]="choice() === c.id"
-          [class.on]="choice() === c.id"
+          [attr.aria-checked]="(choice() === 'more' ? 'ai' : choice()) === c.id"
+          [class.on]="(choice() === 'more' ? 'ai' : choice()) === c.id"
           (click)="choose(c.id)"
         >
           <strong>{{ c.label }}</strong>
@@ -153,11 +181,25 @@ export function currentChoice(config: GenerationConfig): PdfSlidesChoice {
         </button>
       }
     </div>
+    @if (choice() === 'ai' || choice() === 'more') {
+      <details [open]="choice() === 'more'">
+        <summary>Advanced</summary>
+        <label>
+          <input
+            type="checkbox"
+            [checked]="choice() === 'more'"
+            (change)="choose(choice() === 'more' ? 'ai' : 'more')"
+          />
+          {{ more.label }}. {{ more.desc }}
+        </label>
+      </details>
+    }
   `,
 })
 export class GenerationControls {
   protected readonly store = inject(WizardStore);
-  protected readonly choices = CHOICES;
+  protected readonly choices = [CHOICES[1], CHOICES[2], CHOICES[0]];
+  protected readonly more = CHOICES[3];
   protected readonly choice = computed(() => currentChoice(this.store.generationConfig()));
 
   protected choose(choice: PdfSlidesChoice): void {

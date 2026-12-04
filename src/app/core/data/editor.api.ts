@@ -337,7 +337,7 @@ export class EditorApi {
     token: string,
     version: number,
   ): string {
-    if (!/^s\d{1,3}[fa]\d{1,3}$/.test(figureId)) throw new Error(`Unknown figure ${figureId}`);
+    if (!/^s\d{1,3}[fap]\d{1,3}$/.test(figureId)) throw new Error(`Unknown figure ${figureId}`);
     const query = new HttpParams().set('token', token).set('v', version).toString();
     return `${this.base}/projects/${encodeURIComponent(projectId)}/figures/${figureId}/${encodeURIComponent(versionKey)}?${query}`;
   }
@@ -389,7 +389,7 @@ export class EditorApi {
   decideAcademicItem(
     projectId: string,
     itemId: string,
-    action: 'accept' | 'reject' | 'keep_original' | 'edit' | 'restore' | 'undo' | 'redo',
+    action: 'accept' | 'acknowledge' | 'reject' | 'keep_original' | 'edit' | 'restore' | 'undo' | 'redo',
     editedText?: string,
   ): Observable<AcademicReviewData> {
     return this.http.post<AcademicReviewData>(

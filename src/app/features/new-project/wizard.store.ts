@@ -8,6 +8,7 @@ import {
   CreativeAiSettings,
   Deck,
   DEFAULT_GENERATION_CONFIG,
+  SOURCE_ONLY_GENERATION_CONFIG,
   DIAGRAM_SLIDE_LAYOUTS,
   GenerationConfig,
   LessonAiSettings,
@@ -168,7 +169,7 @@ export class WizardStore {
   readonly lessonAi = signal<LessonAiSettings>(RECOMMENDED_LESSON_AI);
   readonly creativeAi = signal<CreativeAiSettings>(RECOMMENDED_CREATIVE_AI);
   readonly videoAi = signal<VideoAiSettings>(RECOMMENDED_VIDEO_AI);
-  readonly generationConfig = signal<GenerationConfig>(DEFAULT_GENERATION_CONFIG);
+  readonly generationConfig = signal<GenerationConfig>(SOURCE_ONLY_GENERATION_CONFIG);
   readonly saveAsDefault = signal(false);
   /** "Generate again": the failed project that gets the new run. Null: a new project. */
   readonly againOf = signal<string | null>(null);
@@ -299,6 +300,7 @@ export class WizardStore {
     this.againOf.set(projectId);
     this.againAsCopy.set(asCopy);
     this.mode.set(setup.mode);
+    this.generationConfig.set(setup.generation_config ?? SOURCE_ONLY_GENERATION_CONFIG);
     this.courseId.set(setup.course_id);
     this.title.set(setup.title);
     this.consent.set(true); // given when this deck was uploaded
@@ -324,6 +326,7 @@ export class WizardStore {
     this.againOf.set(null);
     this.againAsCopy.set(false);
     this.mode.set('slides');
+    this.generationConfig.set(SOURCE_ONLY_GENERATION_CONFIG);
     this.courseId.set(null);
     this.title.set('');
     this.consent.set(false);
@@ -337,6 +340,19 @@ export class WizardStore {
     this.saveAsDefault.set(false);
     this.colorsReadable.set(null);
     this.fromTemplate.set(null);
+  }
+
+  private pdfSlidesGenerationConfig(): GenerationConfig {
+    const config = this.generationConfig();
+    const academic = config.academic ?? SOURCE_ONLY_GENERATION_CONFIG.academic!;
+    return {
+      ...config,
+      academic: {
+        ...academic,
+        external_evidence_retrieval: false,
+        manual_evidence_retrieval: academic.verification_level !== 'source_only',
+      },
+    };
   }
 
   setDeck(deck: Deck | null): void {
@@ -385,7 +401,8 @@ export class WizardStore {
       lesson_ai: this.lessonAi(),
       creative_ai: this.creativeAi(),
       video_ai: this.videoAi(),
-      generation_config: this.generationConfig(),
+      generation_config:
+        this.mode() === 'pdf_slides' ? this.pdfSlidesGenerationConfig() : DEFAULT_GENERATION_CONFIG,
       save_as_course_default: this.saveAsDefault(),
     };
   }
@@ -466,6 +483,7 @@ export class WizardStore {
           ...saved.generationConfig.output,
           institutional_branding: true,
         },
+        academic: saved.generationConfig.academic ?? SOURCE_ONLY_GENERATION_CONFIG.academic,
         plan_action: saved.generationConfig.plan_action ?? 'accept',
       });
     }

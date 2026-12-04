@@ -126,6 +126,8 @@ export class EditorInspector {
     });
   }
 
+  readonly pdfSlides = input(false);
+
   protected readonly noun = computed(() => (this.lesson() ? 'screen' : 'slide'));
   protected readonly needsAttention = computed(() =>
     this.checks().filter((c) => (c.status === 'warn' || c.status === 'fail') && !c.accepted),
@@ -180,9 +182,23 @@ export class EditorInspector {
     this.needsAttention().filter((c) => c.scope === 'page'),
   );
   /** The Overview's two checks of this screen to look at, without the reworded words (own card). */
+  protected readonly wordingDifferences = computed(() =>
+    this.pdfSlides()
+      ? this.needsAttention().filter(
+          (check) =>
+            check.status === 'warn' && (check.name === 'added_text' || check.name === 'lost_text'),
+        )
+      : [],
+  );
   protected readonly overviewChecks = computed(() =>
     this.needsAttention()
-      .filter((c) => c.scope !== 'page' && c.name !== 'changed_words')
+      .filter(
+        (check) =>
+          check.scope !== 'page' &&
+          check.name !== 'changed_words' &&
+          !this.wordingDifferences().includes(check),
+      )
+      .sort((a, b) => Number(b.status === 'fail') - Number(a.status === 'fail'))
       .slice(0, 2),
   );
   protected readonly passed = computed(() => this.checks().filter((c) => c.status === 'pass'));

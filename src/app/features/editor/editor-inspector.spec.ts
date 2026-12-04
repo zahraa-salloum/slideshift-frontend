@@ -40,6 +40,22 @@ describe('EditorInspector', () => {
     expect(text).not.toContain('No lost text');
   });
 
+  it('groups wording warnings for PDF slides and keeps serious failures visible', () => {
+    const fixture = TestBed.createComponent(EditorInspector);
+    fixture.componentRef.setInput('item', ITEM);
+    fixture.componentRef.setInput('pdfSlides', true);
+    fixture.componentRef.setInput('checks', [
+      { name: 'added_text', label: 'Added text', status: 'warn', summary: 'A wording difference' },
+      { name: 'layout', label: 'Overlapping labels', status: 'fail', summary: 'Labels overlap' },
+    ]);
+    fixture.detectChanges();
+
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.querySelector('details summary')?.textContent).toContain('Wording differences (1)');
+    expect(host.querySelector('details')?.open).toBe(false);
+    expect(host.querySelector('.check__label')?.textContent).toContain('Overlapping labels');
+  });
+
   it('says which lecture checks are about this screen and which about the whole page', () => {
     // Row 240: "This screen first, then the whole page" did not say which check was which.
     const checks: Check[] = [

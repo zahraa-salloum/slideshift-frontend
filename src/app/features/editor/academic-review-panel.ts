@@ -339,7 +339,7 @@ const STATUS_LABEL: Record<string, string> = {
       >
         <header class="ar-head">
           <div>
-            <h2>Academic Review Center</h2>
+            <h2>{{ initialSlide() === null ? 'Academic Review' : 'Sources for this slide' }}</h2>
             @if (data(); as d) {
               <span style="font-size: 0.78rem; color: #64748b;">
                 {{ levelLabel(d) }} ·
@@ -479,7 +479,7 @@ const STATUS_LABEL: Record<string, string> = {
                 <select
                   aria-label="Filter by slide"
                   [value]="slideFilter()"
-                  (change)="slideFilter.set($any($event.target).value)"
+                  (change)="selectedSlideFilter.set($any($event.target).value)"
                 >
                   <option value="all">All slides</option>
                   @for (s of slideNumbers(); track s) {
@@ -511,7 +511,7 @@ const STATUS_LABEL: Record<string, string> = {
                 <select
                   aria-label="Filter by approval"
                   [value]="approvalFilter()"
-                  (change)="approvalFilter.set($any($event.target).value)"
+                  (change)="selectedApprovalFilter.set($any($event.target).value)"
                 >
                   <option value="all">All decisions</option>
                   <option value="pending">Pending</option>
@@ -520,9 +520,20 @@ const STATUS_LABEL: Record<string, string> = {
                 </select>
               </div>
 
+              @if (showOriginalPage()) {
+                <p>
+                  <a [href]="originalPageUrl()" target="_blank" rel="noopener noreferrer"
+                    >Open original page</a
+                  >
+                </p>
+              }
               @if (!filteredItems().length) {
                 <p style="color:#64748b; font-size:0.86rem;">
-                  No verification items match the current filters.
+                  {{
+                    approvalFilter() === 'pending'
+                      ? 'No matching items require a decision.'
+                      : 'No evidence was recorded for this selection.'
+                  }}
                 </p>
               }
 
@@ -618,6 +629,26 @@ const STATUS_LABEL: Record<string, string> = {
                   }
 
                   <div class="ar-actions">
+                    @if (item.approval_status === 'pending' && !item.proposed_correction) {
+                      <button
+                        type="button"
+                        class="ar-btn"
+                        [disabled]="busy()"
+                        (click)="decide(item.id, 'acknowledge')"
+                      >
+                        Keep as shown
+                      </button>
+                      @if (item.item_type === 'claim') {
+                        <button
+                          type="button"
+                          class="ar-btn"
+                          [disabled]="busy()"
+                          (click)="startEdit(item)"
+                        >
+                          Edit claim
+                        </button>
+                      }
+                    }
                     @if (item.proposed_correction && item.approval_status !== 'accepted') {
                       <button
                         type="button"
@@ -656,7 +687,10 @@ const STATUS_LABEL: Record<string, string> = {
                         Edit
                       </button>
                     }
-                    @if (item.approval_status === 'accepted' || item.approval_status === 'edited') {
+                    @if (
+                      item.proposed_correction &&
+                      (item.approval_status === 'accepted' || item.approval_status === 'edited')
+                    ) {
                       <button
                         type="button"
                         class="ar-btn"
@@ -666,19 +700,25 @@ const STATUS_LABEL: Record<string, string> = {
                         Restore original
                       </button>
                     }
-                    @if (canSearch() && item.item_type !== 'figure') {
+                    @if (canSearch() && item.item_type !== 'figure' && !item.source_evidence) {
                       <button
                         type="button"
                         class="ar-btn"
                         [disabled]="busy()"
+                        title="Search scholarly indexes using the claim text"
                         (click)="reverify(item.id)"
                       >
-                        Search for more references
+                        Find outside evidence
                       </button>
                     }
                   </div>
 
-                  <details [hidden]="item.item_type === 'figure' || sourceOnly()">
+                  <details
+                    [hidden]="
+                      item.item_type === 'figure' || (sourceOnly() && item.item_type !== 'equation')
+                    "
+                    [open]="item.references.length > 0 && initialSlide() !== null"
+                  >
                     <summary
                       style="cursor:pointer; font-size:0.78rem; font-weight:600; color:#475569;"
                     >
@@ -690,6 +730,9 @@ const STATUS_LABEL: Record<string, string> = {
                       style="font-size:0.78rem; color:#334155; margin-top:6px; display:flex; flex-direction:column; gap:4px;"
                     >
                       <div>
+                        @if (item.math_verification?.reason; as mathReason) {
+                          <div><strong>Equation check:</strong> {{ mathReason }}</div>
+                        }
                         <strong>Dimensional check:</strong>
                         {{ item.dimensional_verification?.detail || 'N/A' }}
                       </div>
@@ -765,6 +808,9 @@ export class AcademicReviewPanel {
   readonly data = input<AcademicReviewData | null>(null);
   readonly loading = input(false);
   readonly error = input<string | null>(null);
+  readonly initialSlide = input<number | null>(null);
+  readonly originalPageUrl = input('');
+  readonly prioritizeDecisions = input(false);
 
   readonly dismissed = output<void>();
   readonly navigateSlide = output<number>();
@@ -784,19 +830,37 @@ export class AcademicReviewPanel {
     const config = this.data()?.config;
     return (
       config?.['verification_level'] !== 'source_only' &&
-      config?.['external_evidence_retrieval'] === true
+      (config?.['external_evidence_retrieval'] === true ||
+        config?.['manual_evidence_retrieval'] === true)
     );
   });
-  protected readonly slideFilter = signal<string>('all');
+  protected readonly selectedSlideFilter = signal<string | null>(null);
+  protected readonly slideFilter = computed(
+    () => this.selectedSlideFilter() ?? String(this.initialSlide() ?? 'all'),
+  );
   protected readonly severityFilter = signal<string>('all');
   protected readonly typeFilter = signal<string>('all');
-  protected readonly approvalFilter = signal<string>('all');
+  protected readonly selectedApprovalFilter = signal<string | null>(null);
+  protected readonly approvalFilter = computed(
+    () =>
+      this.selectedApprovalFilter() ??
+      (this.prioritizeDecisions() && this.initialSlide() === null ? 'pending' : 'all'),
+  );
+  protected readonly showOriginalPage = computed(
+    () =>
+      this.initialSlide() !== null &&
+      this.slideFilter() === String(this.initialSlide()) &&
+      !!this.originalPageUrl(),
+  );
   protected readonly editingId = signal<string | null>(null);
   protected readonly editDraft = signal<string>('');
 
   protected readonly slideNumbers = computed(() => {
     const items = this.data()?.items ?? [];
-    return [...new Set(items.map((i) => i.slide))].sort((a, b) => a - b);
+    const slide = this.initialSlide();
+    return [...new Set([...items.map((i) => i.slide), ...(slide === null ? [] : [slide])])].sort(
+      (a, b) => a - b,
+    );
   });
 
   protected readonly filteredItems = computed(() => {
@@ -805,21 +869,24 @@ export class AcademicReviewPanel {
     const sev = this.severityFilter();
     const tf = this.typeFilter();
     const af = this.approvalFilter();
-    return items.filter((i) => {
-      if (sf !== 'all' && String(i.slide) !== sf) return false;
-      if (sev !== 'all' && i.severity !== sev) return false;
-      if (tf !== 'all' && i.item_type !== tf) return false;
-      if (af === 'pending' && i.approval_status !== 'pending') return false;
-      if (af === 'accepted' && i.approval_status !== 'accepted' && i.approval_status !== 'edited')
-        return false;
-      if (
-        af === 'rejected' &&
-        i.approval_status !== 'rejected' &&
-        i.approval_status !== 'kept_original'
-      )
-        return false;
-      return true;
-    });
+    const priority = { critical: 0, warning: 1, info: 2 };
+    return items
+      .filter((i) => {
+        if (sf !== 'all' && String(i.slide) !== sf) return false;
+        if (sev !== 'all' && i.severity !== sev) return false;
+        if (tf !== 'all' && i.item_type !== tf) return false;
+        if (af === 'pending' && i.approval_status !== 'pending') return false;
+        if (af === 'accepted' && i.approval_status !== 'accepted' && i.approval_status !== 'edited')
+          return false;
+        if (
+          af === 'rejected' &&
+          i.approval_status !== 'rejected' &&
+          i.approval_status !== 'kept_original'
+        )
+          return false;
+        return true;
+      })
+      .sort((a, b) => priority[a.severity] - priority[b.severity]);
   });
 
   protected safeHtml(html: string): SafeHtml {
@@ -849,7 +916,8 @@ export class AcademicReviewPanel {
 
   protected decide(
     itemId: string,
-    action: 'accept' | 'reject' | 'keep_original' | 'edit' | 'restore' | 'undo' | 'redo',
+    action:
+      'accept' | 'acknowledge' | 'reject' | 'keep_original' | 'edit' | 'restore' | 'undo' | 'redo',
     editedText?: string,
   ): void {
     this.actionError.set(null);

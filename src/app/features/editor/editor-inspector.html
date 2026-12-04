@@ -154,10 +154,23 @@
               </div>
             </div>
           } @empty {
-            <div class="check">
-              <ss-icon name="check-circle" [size]="20" class="state state--pass" />
-              <div><p class="check__label">Every check passed</p></div>
-            </div>
+            @if (needsAttention().length === pageOpen().length) {
+              <div class="check">
+                <ss-icon name="check-circle" [size]="20" class="state state--pass" />
+                <div><p class="check__label">Every check passed</p></div>
+              </div>
+            }
+          }
+          @if (wordingDifferences().length) {
+            <details>
+              <summary>Wording differences ({{ wordingDifferences().length }})</summary>
+              @for (check of wordingDifferences(); track check.name) {
+                <p class="check__summary">{{ check.summary }}</p>
+              }
+              <button type="button" class="link" (click)="tab.set('checks')">
+                Review these checks
+              </button>
+            </details>
           }
           @if (pageOpen().length) {
             <p class="small-note page-open">

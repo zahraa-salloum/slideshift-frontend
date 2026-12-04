@@ -9,7 +9,7 @@
       New slides are written from the text of your deck. You approve every AI picture in the editor.
     </p>
   } @else if (store.mode() === 'pdf_slides') {
-    <p>Choose one. You review every slide and every check in the editor.</p>
+    <p>Choose how much SlideShift may add. Each slide has a Sources view in the editor.</p>
   } @else {
     <p>
       Choose how far your {{ store.mode() === 'slides' ? 'slides' : 'lecture' }} may change. You
@@ -76,7 +76,7 @@
           layout.
         </li>
         <li>
-          Open Academic Review for references and unresolved findings, then download the PowerPoint.
+          Open Sources on a slide to inspect its evidence, or Academic Review to see unresolved findings.
         </li>
       </ol>
     } @else if (store.mode() === 'slides') {

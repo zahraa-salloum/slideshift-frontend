@@ -213,6 +213,7 @@ export interface AcademicVerificationConfig {
   scientific_illustration_verification: boolean;
   outdated_information_detection: boolean;
   external_evidence_retrieval: boolean;
+  manual_evidence_retrieval?: boolean;
   supplementary_explanations: boolean;
   additional_examples: boolean;
   research_enrichment: boolean;
@@ -308,6 +309,16 @@ export interface ProposedPlan {
   recommended_visual_types: VisualCategory[];
   preserved_source_figures_count: number;
 }
+
+export const SOURCE_ONLY_GENERATION_CONFIG: GenerationConfig = {
+  ...DEFAULT_GENERATION_CONFIG,
+  visualization: { visual_mode: 'source_only', allowed_categories: [], visual_density: 'minimal' },
+  academic: {
+    ...DEFAULT_ACADEMIC_CONFIG,
+    verification_level: 'source_only',
+    external_evidence_retrieval: false,
+  },
+};
 
 export interface ProjectCreate {
   course_id: string;
