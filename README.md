@@ -4,6 +4,14 @@ The web app for SlideShift, built from the Figma design (file `jD4CyCuAAI0oDQA3O
 
 Course 503N / 798S Agentic Systems, Fall 2026. Zahraa Salloum and Razan Al Moughrabi.
 
+## Links
+
+* Backend: https://github.com/zahraa-salloum/slideshift-backend
+* Frontend (this repository): https://github.com/zahraa-salloum/slideshift-frontend
+* Technical report: [`SlideShift_Technical_Report.docx`](SlideShift_Technical_Report.docx) in this repository
+* SlideShift lab (where the pipeline was built and its settings measured): https://github.com/zahraa-salloum/slideshift-lab
+* Figma design: https://www.figma.com/design/jD4CyCuAAI0oDQA3Ooa2mX/SlideShift?node-id=1-2&t=bo8apRD9RkFA6NqV-1
+
 ## Run it
 
 Start the backend and its run worker first (see `slideshift-backend/README.md`). The API listens on port 8000.
